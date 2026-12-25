@@ -1152,6 +1152,7 @@ function renderCombat() {
   const rankTextCls = isClosedMobile ? 'text-title-md' : 'text-headline-md';
   const cornerIconCls = isClosedMobile ? 'w-3 h-3' : 'w-4 h-4';
   const centerIconCls = isClosedMobile ? 'w-6 h-6' : isFoldOpen ? 'w-8 h-8' : 'w-9 h-9';
+  const heartCenterIconCls = isClosedMobile ? 'w-7 h-7' : isFoldOpen ? 'w-10 h-10' : 'w-11 h-11';
 
   // Update mobile Tap Mode buttons
   const tapPlayBtn = $('tap-mode-play-btn');
@@ -1208,7 +1209,7 @@ function renderCombat() {
         ${card.devilFruit ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[40px] sm:max-w-[54px]" data-tip-title="${DEVIL_FRUITS[card.devilFruit].name}" data-tip="${DEVIL_FRUITS[card.devilFruit].cardEffect}">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
       </header>
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-        <img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${centerIconCls} object-contain select-none">
+        <img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${suitKey === 'hearts' ? heartCenterIconCls : centerIconCls} object-contain select-none">
         ${card.bonusPower > 0 ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold" data-tip-title="Sanji / Bonus Power" data-tip="This card permanently adds +${card.bonusPower} extra Power when scored and +${card.bonusPower} Guard when kept.">+${card.bonusPower} PWR</span>` : ''}
         ${card.debuff ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-primary-container text-dark-on-primary-container" data-tip-title="Seastone Bind" data-tip="${DEBUFF_TYPES[card.debuff].desc}">Bound</span>` : ''}
         ${isMarked ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-error-container text-dark-on-error-container" data-tip-title="Doflamingo's Strings" data-tip="Cannot be redrawn. Your attack must include both marked cards.">Marked</span>` : ''}
