@@ -1151,7 +1151,7 @@ function renderCombat() {
   const arcStep = isClosedMobile ? 1.1 : isFoldOpen ? 1.7 : 2.2;
   const rankTextCls = isClosedMobile ? 'text-title-md' : 'text-headline-md';
   const cornerIconCls = isClosedMobile ? 'w-3 h-3' : 'w-4 h-4';
-  const centerIconCls = isClosedMobile ? 'w-8 h-8' : isFoldOpen ? 'w-11 h-11' : 'w-12 h-12';
+  const centerIconCls = isClosedMobile ? 'w-6 h-6' : isFoldOpen ? 'w-8 h-8' : 'w-9 h-9';
 
   // Update mobile Tap Mode buttons
   const tapPlayBtn = $('tap-mode-play-btn');
