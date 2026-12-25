@@ -23,15 +23,15 @@ test('32-card 3-10 deck has 1 copy of each value 3..10 per suit', () => {
   assert.deepEqual(counts, { 3: 4, 4: 4, 5: 4, 6: 4, 7: 4, 8: 4, 9: 4, 10: 4 });
 });
 
-test('Double Match with Zoro: 9♠ 9♣ 5♠ 5♥ = (20+28) × (3+6) = 432 damage', () => {
+test('Double Match with Zoro: 9♠ 9♣ 5♠ 5♥ = (20+28) × (3+4) = 336 damage', () => {
   const hand = [card(9, 'blades'), card(9, 'fists'), card(5, 'blades'), card(5, 'hearts')];
   const res = resolveAttack(hand, {
     crew: [{ ...CREW_CATALOG.zoro, awakened: false }],
   });
   assert.equal(res.handType.id, HAND_TYPES.DOUBLE_MATCH.id);
   assert.equal(res.power, 48); // 20 + 9 + 9 + 5 + 5
-  assert.equal(res.will, 9);   // 3 + 6 (2 scoring Blades)
-  assert.equal(res.damage, 432);
+  assert.equal(res.will, 7);   // 3 + 4 (2 scoring Blades)
+  assert.equal(res.damage, 336);
   assert.equal(res.isBladeAttack, true);
 });
 
@@ -52,7 +52,9 @@ test('All 11 combos evaluate in 3-10 hierarchy', () => {
   assert.equal(evaluatePokerHand([card(8, 'blades'), card(8, 'fists'), card(8, 'hearts'), card(5, 'berries'), card(5, 'blades')]).handType.id, 'FULL_CREW');
   assert.equal(evaluatePokerHand([card(10, 'blades'), card(10, 'fists'), card(10, 'berries'), card(10, 'hearts')]).handType.id, 'CORE');
   assert.equal(evaluatePokerHand([card(6, 'blades'), card(7, 'blades'), card(8, 'blades'), card(9, 'blades'), card(10, 'blades')]).handType.id, 'OVERDRIVE');
-  assert.equal(evaluatePokerHand([card(10, 'blades', { devilFruit: 'chop_chop' }), card(10, 'fists'), card(10, 'berries'), card(10, 'hearts')]).handType.id, 'FIVE_OF_A_KIND');
+  assert.equal(evaluatePokerHand([card(10, 'blades', { buggyDoubled: true }), card(10, 'fists'), card(10, 'berries'), card(10, 'hearts')]).handType.id, 'FIVE_OF_A_KIND');
+  assert.equal(HAND_TYPES.FIVE_OF_A_KIND.basePower, 90);
+  assert.equal(HAND_TYPES.FIVE_OF_A_KIND.baseWill, 9);
 });
 
 test('Gum-Gum skips one value in 5-card 3-10 Escalation (4-5-6-8-9)', () => {
@@ -60,7 +62,7 @@ test('Gum-Gum skips one value in 5-card 3-10 Escalation (4-5-6-8-9)', () => {
   assert.equal(evaluatePokerHand([card(4, 'blades'), card(5, 'blades'), card(6, 'hearts'), card(8, 'hearts', { devilFruit: 'gum_gum' }), card(9, 'blades')]).handType.id, 'ESCALATION');
 });
 
-test('Seastone Bind disables crew for the entire attack; Zoro Awakened adds 2x Blade Power and +6 Will', () => {
+test('Seastone Bind disables crew for the entire attack; Zoro Awakened adds 2x Blade Power and +4 Will', () => {
   const bound = card(10, 'blades', { debuff: 'seastone_bind' });
   const okBlade = card(10, 'blades');
   const res = resolveAttack([bound, okBlade], { crew: [{ ...CREW_CATALOG.zoro, awakened: false }] });
@@ -74,7 +76,7 @@ test('Seastone Bind disables crew for the entire attack; Zoro Awakened adds 2x B
     crew: [{ ...CREW_CATALOG.zoro, awakened: true }],
   });
   assert.equal(zoroAwk.power, 40); // 10 base + 10*2 + 10
-  assert.equal(zoroAwk.will, 8);   // 2 + 6
+  assert.equal(zoroAwk.will, 6);   // 2 + 4
 });
 
 test('Brook retriggers leftmost scoring card (and rightmost when Awakened) including crew triggers', () => {
@@ -87,7 +89,7 @@ test('Brook retriggers leftmost scoring card (and rightmost when Awakened) inclu
   });
   assert.equal(res.retriggerCount, 1);
   assert.equal(res.power, 34); // 10 base + 8 + 8 (retrigger) + 8
-  assert.equal(res.will, 8);   // 2 base + 3 + 3 (Zoro procs twice on leftmost 8♠)
+  assert.equal(res.will, 6);   // 2 base + 2 + 2 (Zoro procs twice on leftmost 8♠)
 
   const resAwk = resolveAttack(hand, {
     crew: [
@@ -97,19 +99,19 @@ test('Brook retriggers leftmost scoring card (and rightmost when Awakened) inclu
   });
   assert.equal(resAwk.retriggerCount, 2);
   assert.equal(resAwk.power, 42); // 10 base + 8*2 + 8*2
-  assert.equal(resAwk.will, 8);   // 2 base + 3*2
+  assert.equal(resAwk.will, 6);   // 2 base + 2*2
 });
 
-test('Ace adds +4 Will per scoring Heart (+8 Will & 2x Heart Power when Awakened)', () => {
+test('Ace adds +2 Will per scoring Heart (+4 Will & 2x Heart Power when Awakened)', () => {
   const hand = [card(9, 'hearts'), card(9, 'blades')];
   const base = resolveAttack(hand, { crew: [{ ...CREW_CATALOG.ace, awakened: false }] });
   assert.equal(base.power, 28); // 10 + 9 + 9
-  assert.equal(base.will, 6);   // 2 + 4
+  assert.equal(base.will, 4);   // 2 + 2
   assert.equal(base.scoringHeartCount, 1);
 
   const awk = resolveAttack(hand, { crew: [{ ...CREW_CATALOG.ace, awakened: true }] });
   assert.equal(awk.power, 37); // 10 + 18 + 9
-  assert.equal(awk.will, 10);  // 2 + 8
+  assert.equal(awk.will, 6);   // 2 + 4
 });
 
 test('Multiplicative Will crewmates: Franky (5-card), Jinbe (Guard blocks), Hancock (Triad+)', () => {

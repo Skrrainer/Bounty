@@ -158,7 +158,7 @@ export function evaluatePokerHand(cards, options = {}) {
   const valCounts = new Map();
   const valIndices = new Map();
   effectiveCards.forEach((c, idx) => {
-    const hasChop = isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'chop_chop';
+    const hasChop = Boolean(c.buggyDoubled);
     const weight = hasChop ? 2 : 1;
     valCounts.set(c.effectiveRank, (valCounts.get(c.effectiveRank) || 0) + weight);
     if (!valIndices.has(c.effectiveRank)) valIndices.set(c.effectiveRank, []);
@@ -377,10 +377,10 @@ export function resolveAttack(playedCards, context = {}) {
 
   const { handType, scoringIndices, effectiveCards } = evalResult;
 
-  // 1. Combo base Power and Will, including training levels (+15 PWR, +2 Will per level)
+  // 1. Combo base Power and Will, including training levels (+5 PWR, +1 Will per level)
   const level = handLevels[handType.id] || 0;
-  const baseComboPower = handType.basePower + level * 15;
-  const baseComboWill = handType.baseWill + level * 2;
+  const baseComboPower = handType.basePower + level * 5;
+  const baseComboWill = handType.baseWill + level * 1;
   let power = baseComboPower;
   let will = baseComboWill;
   let coinsEarned = 0;
@@ -439,7 +439,7 @@ export function resolveAttack(playedCards, context = {}) {
           if (s === silencedSlotIdx) continue;
           const member = crew[s];
           if (member.id === 'zoro' && card.effectiveSuit === 'blades') {
-            const addW = member.awakened ? 6 : 3;
+            const addW = member.awakened ? 4 : 2;
             if (member.awakened) cardPwrAdditions = 2;
             will += addW;
             zoroWillAdded += addW;
@@ -448,7 +448,7 @@ export function resolveAttack(playedCards, context = {}) {
             prev.will += addW;
             crewSlotEffects.set(s, prev);
           } else if (member.id === 'ace' && card.effectiveSuit === 'hearts') {
-            const addW = member.awakened ? 8 : 4;
+            const addW = member.awakened ? 4 : 2;
             if (member.awakened) cardPwrAdditions = 2;
             will += addW;
             aceWillAdded += addW;
@@ -551,6 +551,9 @@ export function resolveAttack(playedCards, context = {}) {
       .map((i) => effectiveCards[i].effectiveSuit)
   );
   const scoredAllFourSuits = SUIT_ORDER.every((s) => scoringSuits.has(s));
+  const isAllBlue =
+    playedCards.length === 5 &&
+    effectiveCards.every((c) => c.effectiveSuit === 'blades');
 
   return {
     handType,
@@ -571,6 +574,7 @@ export function resolveAttack(playedCards, context = {}) {
     scoringHeartCount,
     retriggerCount,
     scoredAllFourSuits,
+    isAllBlue,
     globalFruitsOff,
     arlongRuleActive,
     silencedSlotIdx,

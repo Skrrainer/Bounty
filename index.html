@@ -274,20 +274,20 @@ globalThis.tailwind.config = {
     <!-- TOP HUD BAR -->
     <header class="flex items-center justify-between gap-1.5 sm:gap-gutter-md px-2 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded-lg bg-dark-surface-container-low border border-dark-outline-variant shadow-lg">
       <div class="flex items-center gap-1.5 sm:gap-gutter-sm min-w-0">
-        <span role="status" class="hidden lg:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40">
+        <span role="status" data-tip-title="Current Sea & Stage" data-tip="Your current boss in the 8-arc voyage to Laugh Tale." class="hidden lg:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40">
           <span class="material-symbols-outlined text-body-sm" aria-hidden="true">explore</span>
           <span id="combat-stage-badge" class="font-label text-label-sm">East Blue · Fight</span>
         </span>
 
-        <span role="status" class="inline-flex items-center gap-1 px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 shrink-0">
+        <span role="status" data-tip-title="Ship Hull" data-tip="Your ship's health. If your kept Guard is lower than the enemy's Strike, you lose 1 Hull. At 0 Hull, the run ends." class="inline-flex items-center gap-1 px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 shrink-0">
           <span class="material-symbols-outlined text-[13px] sm:text-body-sm" aria-hidden="true">directions_boat</span>
           <span class="font-mono text-[11px] sm:text-mono-sm tabular-nums"><span class="hidden sm:inline">Hull: </span><strong id="combat-hull">5</strong>/<strong id="combat-max-hull">5</strong></span>
         </span>
 
         <div class="flex items-center gap-2 sm:gap-gutter-md px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
-          <span class="hidden md:inline font-mono text-mono-sm text-on-gold-container tabular-nums">Bounty: <strong id="combat-bounty">0</strong> B</span>
+          <span class="hidden md:inline font-mono text-mono-sm text-on-gold-container tabular-nums" data-tip-title="Bounty" data-tip="Your total score from defeating bosses. Higher Bounty unlocks stronger crewmates in Port Taverns.">Bounty: <strong id="combat-bounty">0</strong> B</span>
           <span class="hidden md:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm text-gold tabular-nums"><span class="hidden sm:inline">Coins: </span><strong id="combat-coins">35</strong><span class="sm:hidden">c</span></span>
+          <span class="font-mono text-[11px] sm:text-mono-sm text-gold tabular-nums" data-tip-title="Coins" data-tip="Spent in Port Shops between bosses to recruit crew, buy Devil Fruits, train combos, and repair Hull."><span class="hidden sm:inline">Coins: </span><strong id="combat-coins">35</strong><span class="sm:hidden">c</span></span>
           <span class="hidden lg:inline text-dark-outline-variant" aria-hidden="true">|</span>
           <span class="hidden lg:inline font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Draw Pile" data-tip="Cards remaining in your 32-card deck waiting to be drawn.">Draw: <strong id="combat-deck-count">24</strong></span>
           <span class="hidden lg:inline text-dark-outline-variant" aria-hidden="true">|</span>
@@ -298,16 +298,6 @@ globalThis.tailwind.config = {
       </div>
 
       <nav class="flex items-center gap-1 sm:gap-gutter-sm relative shrink-0" aria-label="Game controls">
-        <!-- Mobile-only Drawer Triggers (Crew & Skills) -->
-        <button id="mobile-crew-btn" type="button" class="lg:hidden inline-flex items-center gap-1 px-2 py-1 rounded-md bg-dark-surface-container-high text-dark-secondary border border-dark-secondary/40 font-label text-[11px] cursor-pointer">
-          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">groups</span>
-          <span id="mobile-crew-badge" class="font-mono tabular-nums">1/5</span>
-        </button>
-        <button id="mobile-skills-btn" type="button" class="lg:hidden inline-flex items-center gap-1 px-2 py-1 rounded-md bg-gold-container text-on-gold-container border border-gold/40 font-label text-[11px] cursor-pointer">
-          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome</span>
-          <span id="mobile-skills-badge" class="font-mono tabular-nums">1</span>
-        </button>
-
         <button id="combos-help-btn" type="button" aria-label="Combo Reference" class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-dark-surface-container-high text-gold border border-dark-outline-variant hover:border-gold font-display font-extrabold text-body-md sm:text-title-md transition-colors duration-state-change ease-state-change cursor-pointer">?</button>
         <div id="combos-popover" hidden class="fixed z-50 w-[min(24rem,calc(100vw-24px))] max-h-[75vh] overflow-y-auto rounded-md bg-dark-surface-container-lowest border-2 border-gold p-gutter-md shadow-2xl">
           <div id="combos-popover-header" class="flex items-center justify-between mb-2 pb-1.5 border-b border-dark-outline-variant/60 cursor-move select-none">
@@ -373,7 +363,13 @@ globalThis.tailwind.config = {
         </div>
       </section>
 
-      <!-- CREW JOKER SHELF (Drawer on Mobile < lg, Inline 5-Col Row on Desktop lg:) -->
+      <!-- MOBILE INLINE CREW AVATAR STRIP (< lg: always visible at a glance; tap any slot to open full Crew details) -->
+      <section id="mobile-crew-strip" aria-label="Crew Strip" class="lg:hidden flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-dark-surface-container-low border border-dark-outline-variant">
+        <div id="mobile-crew-avatars" class="flex items-center gap-1.5 flex-1 min-w-0"></div>
+        <button id="mobile-crew-details-btn" type="button" class="px-2 py-1 rounded bg-dark-surface-container-high text-dark-secondary border border-dark-secondary/40 font-label text-[10px] uppercase tracking-wider shrink-0 cursor-pointer">Details</button>
+      </section>
+
+      <!-- CREW JOKER SHELF (Details Drawer on Mobile < lg, Inline 5-Col Row on Desktop lg:) -->
       <div id="crew-drawer-shell" class="mobile-drawer-shell">
         <section aria-label="Crew Slots" class="mobile-drawer-card flex flex-col gap-2 lg:gap-gutter-sm">
           <div class="flex items-center justify-between gap-2">
@@ -391,30 +387,21 @@ globalThis.tailwind.config = {
 
       <!-- LOWER PLAY AREA: SKILLS CONTAINER + COMBAT COMMAND DECK -->
       <div class="flex flex-col gap-1.5 lg:gap-gutter-sm">
-        <!-- SKILLS CONTAINER (Drawer on Mobile < lg, Inline Bar on Desktop lg:) -->
-        <div id="skills-drawer-shell" class="mobile-drawer-shell">
-          <section id="abilities-panel" aria-label="Skills Container" class="mobile-drawer-card lg:rounded-lg lg:bg-dark-surface-container-low lg:border lg:border-dashed lg:border-dark-outline-variant lg:px-gutter-md lg:py-gutter-sm lg:min-h-12 flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-3 lg:gap-gutter-md">
-            <div class="flex items-center justify-between lg:hidden border-b border-dark-outline-variant/60 pb-2">
-              <span class="font-headline text-title-md text-gold">Captain, Haki &amp; Devil Fruits</span>
-              <button id="skills-drawer-close" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Done</button>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 lg:gap-gutter-sm">
-              <span class="font-label text-label-lg text-dark-on-surface uppercase tracking-wider">Skills</span>
-              <button id="captain-power-btn" type="button" class="w-9 h-9 lg:w-8 lg:h-8 rounded-full inline-flex items-center justify-center bg-gold-container text-on-gold-container border border-gold/40 hover:brightness-110 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"></button>
-              <span class="font-mono text-mono-sm text-dark-secondary ml-1" data-tip-title="Haki Charges" data-tip="Start with 1 Haki charge. Gain +1 after every boss you defeat.">Haki <strong id="combat-haki">1</strong>:</span>
-              <button id="haki-arm-grd-btn" type="button" aria-label="Armament Haki Double Guard" data-tip-title="Armament Haki: Double Guard (1 Charge)" data-tip="Your cards ignore debuffs this turn and your Guard is doubled." class="w-9 h-9 lg:w-8 lg:h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-tertiary/40 text-dark-tertiary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span></button>
-              <button id="haki-obs-btn" type="button" aria-label="Observation Haki" data-tip-title="Observation Haki (2 Charges)" data-tip="See the next 5 cards in the draw pile and reorder them." class="w-9 h-9 lg:w-8 lg:h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
-              <button id="haki-conq-btn" type="button" aria-label="Conqueror's Haki" data-tip-title="Conqueror's Haki (3 Charges)" data-tip="Cancels the boss rule for this turn." class="w-9 h-9 lg:w-8 lg:h-8 rounded-full inline-flex items-center justify-center bg-gold-container border border-gold/50 text-on-gold-container hover:brightness-110 cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">flare</span></button>
-            </div>
-            <div class="flex flex-wrap items-center gap-gutter-sm">
-              <div id="devil-fruit-bar" class="flex flex-wrap items-center gap-1.5"></div>
-              <div id="fruit-target-banner" hidden class="font-label text-label-sm text-dark-primary animate-pulse">Tap a card in hand to feed Fruit</div>
-            </div>
-            <p class="lg:hidden text-[11px] text-dark-on-surface-variant leading-snug">
-              Shield = Armament (1) · Eye = Observation (2) · Star = Conqueror's (3)
-            </p>
-          </section>
-        </div>
+        <!-- SKILLS CONTAINER (Always visible inline on both Mobile and Desktop!) -->
+        <section id="abilities-panel" aria-label="Skills Container" class="rounded-lg bg-dark-surface-container-low border border-dashed border-dark-outline-variant px-2 lg:px-gutter-md py-1.5 lg:py-gutter-sm flex items-center justify-between gap-2 lg:gap-gutter-md overflow-x-auto no-scrollbar">
+          <div class="flex items-center gap-1.5 lg:gap-gutter-sm shrink-0">
+            <span class="hidden sm:inline font-label text-label-sm lg:text-label-lg text-dark-on-surface uppercase tracking-wider">Skills</span>
+            <button id="captain-power-btn" type="button" class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container text-on-gold-container border border-gold/40 hover:brightness-110 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"></button>
+            <span class="font-mono text-[11px] lg:text-mono-sm text-dark-secondary ml-0.5 lg:ml-1" data-tip-title="Haki Charges" data-tip="Start with 1 Haki charge. Gain +1 after every boss you defeat.">Haki <strong id="combat-haki">1</strong>:</span>
+            <button id="haki-arm-grd-btn" type="button" aria-label="Armament Haki Double Guard" data-tip-title="Armament Haki: Double Guard (1 Charge)" data-tip="Your cards ignore debuffs this turn and your Guard is doubled." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-tertiary/40 text-dark-tertiary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span></button>
+            <button id="haki-obs-btn" type="button" aria-label="Observation Haki" data-tip-title="Observation Haki (2 Charges)" data-tip="See the next 5 cards in the draw pile and reorder them." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
+            <button id="haki-conq-btn" type="button" aria-label="Conqueror's Haki" data-tip-title="Conqueror's Haki (3 Charges)" data-tip="Cancels the boss rule for this turn." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container border border-gold/50 text-on-gold-container hover:brightness-110 cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">flare</span></button>
+          </div>
+          <div class="flex items-center gap-1.5 lg:gap-gutter-sm shrink-0">
+            <div id="devil-fruit-bar" class="flex items-center gap-1.5"></div>
+            <div id="fruit-target-banner" hidden class="font-label text-[11px] lg:text-label-sm text-dark-primary animate-pulse whitespace-nowrap">Tap a card to feed Fruit</div>
+          </div>
+        </section>
 
         <!-- Contextual Mode Banner (Law Room / Buggy Chop / Usopp Lie) -->
         <div id="mode-helper-bar" hidden class="bg-dark-secondary-container/40 border border-dark-secondary/50 rounded-md px-2.5 lg:px-gutter-md py-1.5 lg:py-gutter-sm flex flex-wrap items-center justify-between gap-2 text-body-sm">
@@ -498,11 +485,7 @@ globalThis.tailwind.config = {
             <div class="flex items-center gap-1.5 lg:gap-gutter-sm">
               <span class="hidden sm:inline font-label text-label-sm lg:text-label-lg text-dark-on-surface">Hand (<span id="hand-count">8</span>)</span>
               <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Left-click: Play · Right-click: Redraw</span>
-              <!-- Touch Tap Mode Toggle for Mobile / Z Fold 7 -->
-              <div class="inline-flex lg:hidden rounded bg-dark-surface-container border border-dark-outline-variant p-0.5 text-[11px] font-label" role="group" aria-label="Tap mode">
-                <button id="tap-mode-play-btn" type="button" class="px-2 py-0.5 rounded bg-gold text-on-gold cursor-pointer">Play</button>
-                <button id="tap-mode-redraw-btn" type="button" class="px-2 py-0.5 rounded text-dark-on-surface-variant cursor-pointer">Redraw</button>
-              </div>
+              <span class="lg:hidden font-body text-[11px] text-dark-on-surface-variant">Tap: Play · Swipe ↓: Redraw</span>
             </div>
             <div class="flex items-center gap-1 lg:gap-gutter-xs">
               <button id="sort-rank-btn" type="button" data-tip-title="Sort by Value" data-tip="Sort your hand from highest value (10) to lowest (3)." class="inline-flex items-center justify-center px-2 lg:px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] lg:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Value</button>
@@ -582,7 +565,7 @@ globalThis.tailwind.config = {
           <div id="port-fruit-stock"></div>
         </div>
         <div class="space-y-2 pt-2 border-t border-dark-outline-variant">
-          <h3 class="font-title text-title-md text-dark-secondary uppercase">Training (+15 PWR, +2 Will · 10 Coins)</h3>
+          <h3 class="font-title text-title-md text-dark-secondary uppercase">Training (+5 PWR, +1 Will · 15c+)</h3>
           <div id="port-training-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
         </div>
       </section>
@@ -659,6 +642,19 @@ globalThis.tailwind.config = {
         </div>
       </div>
 
+      <div class="space-y-2 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md">
+        <div class="flex items-center justify-between">
+          <label for="settings-speed-slider" class="font-label text-label-lg text-dark-on-surface">Animation Speed</label>
+          <span id="settings-speed-value" class="font-mono text-mono-md text-dark-secondary tabular-nums">1.0×</span>
+        </div>
+        <input id="settings-speed-slider" type="range" min="0" max="4" step="1" value="2" class="w-full accent-dark-secondary cursor-pointer">
+        <div class="flex items-center justify-between text-[11px] text-dark-on-surface-variant">
+          <span>0.5× Slow</span>
+          <span>1.0× Normal</span>
+          <span>3.0× Turbo</span>
+        </div>
+      </div>
+
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button id="settings-log-btn" type="button" class="px-3 py-2 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Voyage Log</button>
         <button id="settings-restart-btn" type="button" class="px-3 py-2 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm border border-dark-error/40 hover:brightness-110 cursor-pointer">Restart Run</button>
@@ -670,17 +666,31 @@ globalThis.tailwind.config = {
   <div id="end-modal" hidden class="fixed inset-0 bg-dark-scrim/80 z-50 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-dark-surface-container border-2 border-gold rounded-lg p-gutter-lg text-center space-y-4 shadow-2xl">
       <h2 id="end-title" class="font-display text-display-lg-mobile text-gold">VICTORY!</h2>
-      <p id="end-desc" class="font-body text-body-md text-dark-on-surface-variant"></p>
-      <button id="end-restart-btn" type="button" class="px-6 py-2.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg uppercase tracking-wider hover:brightness-110 cursor-pointer">New Voyage</button>
+      <p id="end-desc" class="font-body text-body-md text-dark-on-surface leading-snug"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2.5">
+          <div class="font-label text-[10px] uppercase tracking-wider text-dark-on-surface-variant">Final Bounty</div>
+          <div id="end-run-bounty" class="font-mono text-mono-md text-gold tabular-nums mt-0.5">0 ฿</div>
+        </div>
+        <div class="rounded-md bg-gold-container/40 border border-gold/50 p-2.5">
+          <div class="flex items-center justify-center gap-1">
+            <span class="font-label text-[10px] uppercase tracking-wider text-on-gold-container">Highest Ever</span>
+            <span id="end-new-record" hidden class="px-1 py-0.5 rounded bg-gold text-on-gold font-label text-[9px] font-bold">NEW!</span>
+          </div>
+          <div id="end-best-bounty" class="font-mono text-mono-md text-on-gold-container tabular-nums mt-0.5">0 ฿</div>
+        </div>
+      </div>
+      <button id="end-restart-btn" type="button" class="w-full px-6 py-2.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg uppercase tracking-wider hover:brightness-110 cursor-pointer">New Voyage</button>
     </div>
   </div>
 
   <!-- FLOATING STYLED TOOLTIP -->
-  <div id="game-tooltip" hidden class="pointer-events-none fixed z-[100] max-w-xs rounded-md bg-dark-surface-container-lowest border-2 border-gold px-3.5 py-2.5 shadow-2xl">
+  <div id="game-tooltip" hidden class="pointer-events-none fixed z-[100] w-72 max-w-[calc(100vw-24px)] rounded-md bg-dark-surface-container-lowest border-2 border-gold px-3.5 py-2.5 shadow-2xl">
     <div id="game-tooltip-title" class="font-title text-label-sm text-gold mb-0.5"></div>
     <div id="game-tooltip-body" class="font-body text-body-sm text-dark-on-surface leading-snug"></div>
+    <div id="game-tooltip-crew" hidden class="space-y-2"></div>
   </div>
 
-  <script type="module" src="src/main.js?v=25"></script>
+  <script type="module" src="src/main.js?v=37"></script>
 </body>
 </html>

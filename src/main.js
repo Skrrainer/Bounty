@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=20';
+} from './gameData.js?v=33';
 import {
   computeGuard,
   createStandardDeck,
@@ -20,11 +20,26 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=20';
+} from './pokerEngine.js?v=33';
 import { audio } from './audioManager.js?v=19';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
+const ANIM_SPEED_KEY = 'grand_line_gamble_anim_speed';
+const BEST_BOUNTY_KEY = 'grand_line_gamble_best_bounty';
+
+const ANIM_SPEED_STEPS = [0.5, 0.75, 1, 2, 3];
+let animSpeed = (() => {
+  try {
+    const v = Number(localStorage.getItem(ANIM_SPEED_KEY));
+    if (!Number.isNaN(v) && v >= 0.5 && v <= 3) return v;
+  } catch {}
+  return 1;
+})();
+
+function scaledMs(ms) {
+  return Math.max(10, Math.round(ms / animSpeed));
+}
 
 const state = {
   phase: 'captain', // 'captain' | 'route' | 'combat' | 'port'
@@ -116,6 +131,13 @@ function loadSavedGame() {
 
 function restartRun() {
   clearSavedGame();
+  if ($('end-modal')) $('end-modal').hidden = true;
+  if ($('boss-prep-modal')) $('boss-prep-modal').hidden = true;
+  if ($('observation-modal')) $('observation-modal').hidden = true;
+  if ($('settings-modal')) $('settings-modal').hidden = true;
+  if ($('info-modal')) $('info-modal').hidden = true;
+  $('crew-drawer-shell')?.removeAttribute('data-mobile-open');
+  $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
   renderCaptainSelection();
 }
 
@@ -193,10 +215,17 @@ function renderCaptainSelection() {
   const crewGrid = $('starter-crew-grid');
   if (crewGrid) {
     crewGrid.innerHTML = '';
-    Object.values(CREW_CATALOG).forEach((m) => {
+    const starters = Object.values(CREW_CATALOG).filter((m) => m.starter);
+    if (!starters.some((m) => m.id === setupStarterCrewId)) {
+      setupStarterCrewId = starters[0]?.id || 'zoro';
+    }
+    starters.forEach((m) => {
       const selected = setupStarterCrewId === m.id;
       const card = document.createElement('button');
       card.type = 'button';
+      card.dataset.tipCrewId = m.id;
+      card.dataset.tipCrewProgress = '0';
+      card.dataset.tipCrewAwakened = '0';
       card.className = `text-left rounded-md p-2.5 flex flex-col justify-between gap-2 transition-all cursor-pointer border-2 ${
         selected
           ? 'bg-dark-surface-container-high border-dark-secondary ring-2 ring-dark-secondary/40 shadow-xl'
@@ -871,13 +900,29 @@ function renderCombat() {
     ruleBadge.textContent = `Marine: Binds ${c.bindCount} opening card${c.bindCount > 1 ? 's' : ''}`;
   }
 
-  // Crew Slots (1..5)
+  // Crew Slots (1..5) + Mobile Inline Avatar Strip
   $('combat-crew-count').textContent = state.crew.length;
   const silencedSlotIdx = bossRuleActive && c.enemy.rule?.id === 'lucci_rule' ? attackNum - 1 : -1;
   const crewGrid = $('combat-crew-slots');
+  const mobileAvatars = $('mobile-crew-avatars');
   crewGrid.innerHTML = '';
+  if (mobileAvatars) mobileAvatars.innerHTML = '';
   for (let i = 0; i < 5; i++) {
     const m = state.crew[i];
+    if (mobileAvatars) {
+      const av = document.createElement('button');
+      av.type = 'button';
+      av.className = m
+        ? `relative w-9 h-9 rounded-md overflow-hidden border-2 ${m.awakened ? 'border-gold ring-1 ring-gold/60' : i === silencedSlotIdx ? 'border-dark-error opacity-50' : 'border-dark-secondary/60'} shrink-0 cursor-pointer`
+        : 'w-9 h-9 rounded-md border border-dashed border-dark-outline-variant bg-dark-surface-container flex items-center justify-center text-dark-outline shrink-0 cursor-pointer';
+      av.innerHTML = m
+        ? `<img src="${m.img}" alt="${m.name}" class="w-full h-full object-cover object-top">${m.awakened ? '<span class="absolute bottom-0 right-0 px-0.5 bg-gold text-on-gold text-[8px] font-bold leading-none">★</span>' : ''}`
+        : '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">person_add</span>';
+      av.addEventListener('click', () => {
+        $('crew-drawer-shell')?.setAttribute('data-mobile-open', 'true');
+      });
+      mobileAvatars.appendChild(av);
+    }
     const slot = document.createElement('article');
     if (!m) {
       slot.className = 'h-full min-h-20 lg:min-h-32 rounded-md bg-dark-surface-container-low border border-dashed border-dark-outline-variant p-2.5 lg:p-gutter-md flex flex-col items-center justify-center gap-gutter-xs';
@@ -888,8 +933,9 @@ function renderCombat() {
     } else {
       const isSilenced = i === silencedSlotIdx;
       slot.className = `relative h-full rounded-md bg-dark-surface-container-high border ${isSilenced ? 'border-dark-error opacity-60' : 'border-dark-secondary/50'} p-2.5 lg:p-gutter-md shadow-xl flex flex-col justify-between gap-gutter-xs`;
-      slot.dataset.tipTitle = `${m.name} (${m.role})`;
-      slot.dataset.tip = `${m.awakened ? `AWAKENED: ${m.awakenedText}` : m.effectText} | Dream (${m.progress}/${m.dreamTarget}): ${m.dreamText}`;
+      slot.dataset.tipCrewId = m.id;
+      slot.dataset.tipCrewProgress = String(m.progress || 0);
+      slot.dataset.tipCrewAwakened = m.awakened ? '1' : '0';
       slot.innerHTML = `
         <header class="flex items-center gap-2 lg:gap-gutter-sm">
           <img src="${m.img}" alt="${m.name}" class="w-9 h-9 lg:w-11 lg:h-11 rounded-sm object-cover object-top border border-dark-secondary/60 shrink-0">
@@ -1010,13 +1056,13 @@ function renderCombat() {
     helperActions.append(s1, s2, cancel);
   } else if (c.mode === 'buggy_chop') {
     helperBar.hidden = false;
-    helperText.textContent = 'Buggy Chop: Select 1 card of value 6+ to split into two halves (vanish after fight).';
+    helperText.textContent = 'Buggy Chop: Select 1 card in hand to count as TWO cards of its number for this fight.';
     const splitBtn = document.createElement('button');
     splitBtn.type = 'button';
     splitBtn.className = 'px-3 py-1 rounded bg-gold text-on-gold font-bold cursor-pointer disabled:opacity-40';
-    splitBtn.textContent = 'Chop Card';
+    splitBtn.textContent = 'Double Card';
     const target = c.hand.find((x) => x.uid === c.selectedUids[0]);
-    splitBtn.disabled = !target || target.rank < 6;
+    splitBtn.disabled = !target || Boolean(target.buggyDoubled);
     splitBtn.onclick = executeBuggyChop;
     const cancel = document.createElement('button');
     cancel.type = 'button';
@@ -1046,8 +1092,10 @@ function renderCombat() {
     helperBar.hidden = true;
   }
 
-  // Live Preview (Damage + Guard vs Strike + Dream Progress)
-  const selectedCards = c.hand.filter((card) => c.selectedUids.includes(card.uid));
+  // Live Preview (Damage + Guard vs Strike + Dream Progress) — preserve click/selection order for Brook
+  const selectedCards = c.selectedUids
+    .map((uid) => c.hand.find((card) => card.uid === uid))
+    .filter(Boolean);
   const keptCards = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
   const guardRes = computeGuard(keptCards, {
     armamentActive: c.armamentActive,
@@ -1089,7 +1137,7 @@ function renderCombat() {
     if (preview.isBladeAttack) {
       dreamHints.push(c.isBoss ? '★ Blade Attack (Advances Zoro Dream!)' : 'Blade Attack (Zoro Dream: Bosses only)');
     }
-    if (preview.scoredAllFourSuits) dreamHints.push('★ 4 Suits (Advances Sanji Dream!)');
+    if (preview.isAllBlue) dreamHints.push('★ All-Blue (Advances Sanji Dream!)');
     $('preview-dream-hint').textContent = dreamHints.join(' · ') || (blocked ? 'Guard Blocks Strike' : 'Guard < Strike (-1 Hull if survives)');
 
     const extraCount = selectedCards.length - preview.scoringIndices.length;
@@ -1178,6 +1226,9 @@ function renderCombat() {
     const lieRank = c.lieOverrides[card.uid];
     const displayRank = lieRank ? `${rankLabel(lieRank)}*` : rankLabel(card.rank);
     const isScoring = preview && isSelected && preview.scoringSet.has(selectedCards.findIndex((sc) => sc.uid === card.uid));
+    const isBrookRetrigger = Boolean(
+      preview && isSelected && preview.cardSteps.some((st) => st.uid === card.uid && st.isRetrigger)
+    );
     const totalPwr = rankPower(lieRank || card.rank) + (card.bonusPower || 0);
 
     const offset = idx - mid;
@@ -1193,6 +1244,7 @@ function renderCombat() {
 
     const el = document.createElement('div');
     el.dataset.uid = card.uid;
+    el.style.touchAction = 'none';
     el.className = [
       `relative ${cardWidthCls} aspect-[5/7] rounded-md bg-card-face text-card-ink shadow-2xl flex flex-col justify-between text-left transition-transform duration-card-hover ease-card-hover select-none cursor-pointer`,
       card.debuff
@@ -1216,6 +1268,8 @@ function renderCombat() {
       </header>
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
         <img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${suitKey === 'hearts' ? heartCenterIconCls : centerIconCls} object-contain select-none">
+        ${isBrookRetrigger ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold-container text-gold border border-gold/50 font-bold" data-tip-title="Brook's Encore" data-tip="This card will activate TWICE because of Brook!">↻ ×2</span>` : ''}
+        ${card.buggyDoubled ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold text-on-gold font-bold" data-tip-title="Buggy's Chop" data-tip="Counts as TWO cards of its number for combos this fight.">×2</span>` : ''}
         ${card.bonusPower > 0 ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold" data-tip-title="Sanji / Bonus Power" data-tip="This card permanently adds +${card.bonusPower} extra Power when scored and +${card.bonusPower} Guard when kept.">+${card.bonusPower} PWR</span>` : ''}
         ${card.debuff ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-primary-container text-dark-on-primary-container" data-tip-title="Seastone Bind" data-tip="${DEBUFF_TYPES[card.debuff].desc}">Bound</span>` : ''}
         ${isMarked ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-error-container text-dark-on-error-container" data-tip-title="Doflamingo's Strings" data-tip="Cannot be redrawn. Your attack must include both marked cards.">Marked</span>` : ''}
@@ -1243,7 +1297,37 @@ function renderCombat() {
       });
     }
 
-    el.addEventListener('click', () => onCardClick(card));
+    let swipeHandled = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      swipeHandled = false;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      if (e.changedTouches.length !== 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dy) >= 22 && Math.abs(dy) > Math.abs(dx)) {
+        swipeHandled = true;
+        e.preventDefault();
+        if (dy > 0) {
+          onCardRightClick(card); // Swipe DOWN -> toggle Redraw
+        } else {
+          onCardClick(card); // Swipe UP -> toggle Play
+        }
+      }
+    });
+
+    el.addEventListener('click', () => {
+      if (swipeHandled) {
+        swipeHandled = false;
+        return;
+      }
+      onCardClick(card);
+    });
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       onCardRightClick(card);
@@ -1260,10 +1344,6 @@ function onCardClick(card) {
   if (!c) return;
   if (c.mode === 'feed_fruit') {
     feedFruitToCard(card);
-    return;
-  }
-  if (window.innerWidth < 1024 && state.mobileTapMode === 'redraw' && c.mode === null) {
-    onCardRightClick(card);
     return;
   }
   c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
@@ -1304,6 +1384,33 @@ function onCardRightClick(card) {
 function feedFruitToCard(card) {
   const c = state.combat;
   const fruitId = state.fruits[c.activeFruitIdx];
+
+  if (fruitId === 'chop_chop') {
+    if (card.rank < 6) {
+      const el = $('hand-cards')?.querySelector(`[data-uid="${card.uid}"]`);
+      if (el) pulseEl(el);
+      addLog('Chop-Chop Fruit requires a card of value 6 or higher!');
+      return;
+    }
+    state.fruits.splice(c.activeFruitIdx, 1);
+    c.mode = null;
+    c.activeFruitIdx = null;
+    const half = Math.max(3, Math.floor(rankPower(card.rank) / 2));
+    const c1 = { ...card, uid: nextUid('chop'), rank: half, devilFruit: null };
+    const c2 = { ...card, uid: nextUid('chop'), rank: half, devilFruit: null };
+    const hIdx = c.hand.findIndex((x) => x.uid === card.uid);
+    if (hIdx >= 0) c.hand.splice(hIdx, 1, c1, c2);
+    const dIdx = state.deck.findIndex((x) => x.uid === card.uid);
+    if (dIdx >= 0) state.deck.splice(dIdx, 1, { ...c1 }, { ...c2 });
+    c.selectedUids = c.selectedUids.filter((id) => id !== card.uid);
+    c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
+    applyHandSort(c.hand);
+    audio.play('guard_break');
+    addLog(`Chop-Chop Fruit: Split ${rankLabel(card.rank)}${SUITS[card.suit].symbol} into two permanent ${rankLabel(half)}${SUITS[card.suit].symbol}s!`);
+    renderCombat();
+    return;
+  }
+
   state.fruits.splice(c.activeFruitIdx, 1);
   c.mode = null;
   c.activeFruitIdx = null;
@@ -1351,22 +1458,18 @@ function executeLawSwap(kind) {
 function executeBuggyChop() {
   const c = state.combat;
   const card = c.hand.find((x) => x.uid === c.selectedUids[0]);
-  if (!card || card.rank < 6) return;
-  const half = Math.max(3, Math.floor(rankPower(card.rank) / 2));
-  const idx = c.hand.findIndex((x) => x.uid === card.uid);
-  const c1 = { ...card, uid: nextUid('chop'), rank: half, chopTemporary: true };
-  const c2 = { ...card, uid: nextUid('chop'), rank: half, chopTemporary: true };
-  c.hand.splice(idx, 1, c1, c2);
+  if (!card || card.buggyDoubled) return;
+  card.buggyDoubled = true;
   c.captainUsed = true;
   c.mode = null;
   c.selectedUids = [];
   audio.play('guard_break');
-  addLog(`Buggy Chop: Split ${rankLabel(card.rank)} into two ${rankLabel(half)}s (vanish after fight).`);
+  addLog(`Buggy Chop: ${rankLabel(card.rank)}${SUITS[card.suit].symbol} now counts as TWO cards for combos this fight!`);
   renderCombat();
 }
 
 function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, scaledMs(ms)));
 }
 
 function floatNumberOn(el, text, pillClass = 'bg-gold text-on-gold') {
@@ -1391,7 +1494,7 @@ async function animateCount(el, from, to, durationMs = 180) {
     return;
   }
   const steps = Math.min(12, Math.max(4, Math.abs(to - from)));
-  const stepMs = Math.max(16, Math.floor(durationMs / steps));
+  const stepMs = Math.max(12, Math.floor(durationMs / steps));
   for (let i = 1; i <= steps; i++) {
     const val = Math.round(from + ((to - from) * i) / steps);
     el.textContent = val;
@@ -1402,9 +1505,11 @@ async function animateCount(el, from, to, durationMs = 180) {
 
 async function flyNumberTo(sourceEl, targetEl, text, pillClass = 'bg-gold text-on-gold', durationMs = 130) {
   if (!sourceEl || !targetEl) return;
+  const peekMs = scaledMs(45);
+  const flyMs = scaledMs(durationMs);
   let sRect = sourceEl.getBoundingClientRect();
   if (sRect.width === 0 && sRect.height === 0) {
-    const fallback = $('mobile-crew-btn') || $('enemy-stage');
+    const fallback = $('mobile-crew-avatars') || $('enemy-stage');
     if (fallback) sRect = fallback.getBoundingClientRect();
   }
   const tRect = targetEl.getBoundingClientRect();
@@ -1421,25 +1526,25 @@ async function flyNumberTo(sourceEl, targetEl, text, pillClass = 'bg-gold text-o
   badge.style.left = `${startX}px`;
   badge.style.top = `${startY}px`;
   badge.style.transform = 'translate(-50%, -50%) scale(0.8)';
-  badge.style.transition = 'top 45ms ease-out, transform 45ms ease-out';
+  badge.style.transition = `top ${peekMs}ms ease-out, transform ${peekMs}ms ease-out`;
   document.body.appendChild(badge);
 
   // Peek up from behind the top edge of the card
   void badge.offsetWidth;
   badge.style.top = `${peekY}px`;
   badge.style.transform = 'translate(-50%, -50%) scale(1.15)';
-  await sleep(50);
+  await new Promise((r) => setTimeout(r, peekMs + 5));
 
   // Bring to front and fly to the counter
   badge.style.zIndex = '120';
-  badge.style.transition = `left ${durationMs}ms cubic-bezier(0.2, 0.8, 0.2, 1), top ${durationMs}ms cubic-bezier(0.2, 0.8, 0.2, 1), transform ${durationMs}ms ease-in, opacity ${durationMs}ms ease-in`;
+  badge.style.transition = `left ${flyMs}ms cubic-bezier(0.2, 0.8, 0.2, 1), top ${flyMs}ms cubic-bezier(0.2, 0.8, 0.2, 1), transform ${flyMs}ms ease-in, opacity ${flyMs}ms ease-in`;
   void badge.offsetWidth;
   badge.style.left = `${endX}px`;
   badge.style.top = `${endY}px`;
   badge.style.transform = 'translate(-50%, -50%) scale(0.85)';
   badge.style.opacity = '0.9';
 
-  await sleep(durationMs);
+  await new Promise((r) => setTimeout(r, flyMs));
   badge.remove();
 }
 
@@ -1479,9 +1584,16 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
   dmgEl.textContent = '???';
   await sleep(35);
 
+  // Order card steps strictly RIGHT TO LEFT by their visual position in hand
+  const handOrder = new Map((state.combat?.hand || []).map((card, idx) => [card.uid, idx]));
+  const rtlSteps = res.cardSteps
+    .map((step, origIdx) => ({ step, origIdx, handIdx: handOrder.has(step.uid) ? handOrder.get(step.uid) : origIdx }))
+    .sort((a, b) => b.handIdx - a.handIdx || (a.step.isRetrigger ? 1 : 0) - (b.step.isRetrigger ? 1 : 0))
+    .map((x) => x.step);
+
   // PHASE 1: Card Power from RIGHT TO LEFT -> flies into #preview-power
-  for (let i = res.cardSteps.length - 1; i >= 0; i--) {
-    const step = res.cardSteps[i];
+  for (let i = 0; i < rtlSteps.length; i++) {
+    const step = rtlSteps[i];
     const cardEl = handEl?.querySelector(`[data-uid="${step.uid}"]`);
     if (cardEl) scoreCardAnim(cardEl);
     if (step.isRetrigger && step.brookSlotIdx >= 0) {
@@ -1512,16 +1624,16 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
   }
 
   // PHASE 2: Combo Base Will divided across scoring cards (RIGHT TO LEFT) -> glows card & flies into #preview-will
-  const nCards = Math.max(1, res.cardSteps.length);
+  const nCards = Math.max(1, rtlSteps.length);
   const basePerCard = Math.floor(res.baseComboWill / nCards);
   let remainder = res.baseComboWill % nCards;
 
-  for (let i = res.cardSteps.length - 1; i >= 0; i--) {
+  for (let i = 0; i < rtlSteps.length; i++) {
     const share = basePerCard + (remainder > 0 ? 1 : 0);
     if (remainder > 0) remainder -= 1;
     if (share <= 0) continue;
 
-    const step = res.cardSteps[i];
+    const step = rtlSteps[i];
     const cardEl = handEl?.querySelector(`[data-uid="${step.uid}"]`);
     if (cardEl) glowCardAnim(cardEl);
     tickSound();
@@ -1534,8 +1646,8 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
   }
 
   // PHASE 3: Crewmates (RIGHT TO LEFT across cards, 1 pop per trigger) -> flies off crewmate into #preview-will
-  for (let i = res.cardSteps.length - 1; i >= 0; i--) {
-    const step = res.cardSteps[i];
+  for (let i = 0; i < rtlSteps.length; i++) {
+    const step = rtlSteps[i];
     for (const ct of step.crewTriggers) {
       const slotEl = crewGrid?.children?.[ct.slotIdx];
       if (slotEl) pulseEl(slotEl);
@@ -1592,7 +1704,9 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
 async function executeAttack() {
   const c = state.combat;
   if (!c || c.animating) return;
-  const selected = c.hand.filter((card) => c.selectedUids.includes(card.uid));
+  const selected = c.selectedUids
+    .map((uid) => c.hand.find((card) => card.uid === uid))
+    .filter(Boolean);
   if (!selected.length || c.attacksLeft <= 0) return;
 
   c.animating = true;
@@ -1662,7 +1776,7 @@ async function executeAttack() {
   addLog(`Attack ${attackNum}: ${res.handType.name} → ${res.damage} DMG!`);
   await sleep(520);
 
-  if (res.scoredAllFourSuits) advanceDream('sanji', 1, res.silencedSlotIdx);
+  if (res.isAllBlue) advanceDream('sanji', 1, res.silencedSlotIdx);
   if (res.coinsEarned > 0) advanceDream('nami', res.coinsEarned, res.silencedSlotIdx);
   if (selected.length === 5) advanceDream('franky', 1, res.silencedSlotIdx);
   if (res.retriggerCount > 0) advanceDream('brook', res.retriggerCount, res.silencedSlotIdx);
@@ -1740,7 +1854,10 @@ async function executeAttack() {
     audio.play('boss_counter');
     addLog(`Strike Hit! Guard ${guardRes.guard} < ${c.currentStrike} → Lost 1 Hull (${state.hull}/${state.maxHull}).`);
     if (state.hull <= 0) {
-      endRun(false, 'Your ship hull reached 0!');
+      endRun(
+        false,
+        `Your ship sank! ${c.enemy.name}'s Strike (${c.currentStrike}) broke through your Guard (${guardRes.guard}) and dropped your Hull to 0.`
+      );
       return;
     }
   }
@@ -1766,12 +1883,49 @@ async function executeAttack() {
   renderCombat();
 }
 
-function executeManeuver() {
+async function executeManeuver() {
   const c = state.combat;
+  if (!c || c.animating) return;
   const validRedraws = c.redrawUids.filter((uid) => !c.markedUids.includes(uid));
   if (c.maneuversLeft <= 0 || validRedraws.length === 0) return;
+
+  c.animating = true;
+  $('attack-btn').disabled = true;
+  $('maneuver-btn').disabled = true;
+
   const redrawSet = new Set(validRedraws);
   const discarded = c.hand.filter((x) => redrawSet.has(x.uid));
+  const handEl = $('hand-cards');
+
+  // Stage 1: Pop up discarded cards, then flow them off to the right
+  const outWrappers = discarded
+    .map((card) => handEl?.querySelector(`[data-uid="${card.uid}"]`)?.parentElement)
+    .filter(Boolean);
+
+  if (outWrappers.length > 0) {
+    const popMs = scaledMs(95);
+    const outMs = scaledMs(190);
+    const staggerMs = scaledMs(30);
+
+    outWrappers.forEach((w) => {
+      w.style.transition = `transform ${popMs}ms ease-out`;
+      w.style.zIndex = '60';
+      w.style.transform = `${w.style.transform} translateY(-24px) scale(1.06)`;
+    });
+    await new Promise((r) => setTimeout(r, popMs));
+
+    audio.play('discard_redraw');
+    outWrappers.forEach((w, idx) => {
+      setTimeout(() => {
+        w.style.transition = `transform ${outMs}ms cubic-bezier(0.4, 0, 1, 1), opacity ${outMs}ms ease-in`;
+        w.style.transform = 'translateX(280px) translateY(-20px) rotate(18deg) scale(0.84)';
+        w.style.opacity = '0';
+      }, idx * staggerMs);
+    });
+    await new Promise((r) => setTimeout(r, outMs + outWrappers.length * staggerMs));
+  } else {
+    audio.play('discard_redraw');
+  }
 
   const attackNum = 5 - c.attacksLeft;
   const akainuActive =
@@ -1787,10 +1941,47 @@ function executeManeuver() {
   }
 
   c.hand = c.hand.filter((x) => !redrawSet.has(x.uid));
+  const existingUids = new Set(c.hand.map((x) => x.uid));
   c.redrawUids = [];
   c.maneuversLeft -= 1;
-  audio.play('discard_redraw');
   drawUpToEight();
+  const newUids = c.hand.filter((x) => !existingUids.has(x.uid)).map((x) => x.uid);
+
+  // Stage 2: Render sorted hand, then animate newly drawn cards flying into their sorted spots
+  renderCombat();
+
+  const inWrappers = newUids
+    .map((uid) => handEl?.querySelector(`[data-uid="${uid}"]`)?.parentElement)
+    .filter(Boolean);
+
+  if (inWrappers.length > 0) {
+    const inMs = scaledMs(220);
+    const staggerMs = scaledMs(45);
+    const finalTransforms = inWrappers.map((w) => w.style.transform);
+
+    inWrappers.forEach((w) => {
+      w.style.transition = 'none';
+      w.style.opacity = '0';
+      w.style.transform = 'translateX(-180px) translateY(-34px) rotate(-14deg) scale(0.84)';
+    });
+    void handEl?.offsetWidth;
+
+    inWrappers.forEach((w, idx) => {
+      setTimeout(() => {
+        w.style.transition = `transform ${inMs}ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity ${Math.max(40, Math.round(inMs * 0.7))}ms ease-out`;
+        w.style.opacity = '1';
+        w.style.transform = finalTransforms[idx];
+        audio.play('card_slot', 0.95 + idx * 0.06, 0.35);
+      }, idx * staggerMs);
+    });
+
+    await new Promise((r) => setTimeout(r, inMs + inWrappers.length * staggerMs));
+    inWrappers.forEach((w) => {
+      w.style.transition = '';
+    });
+  }
+
+  c.animating = false;
   renderCombat();
 }
 
@@ -1820,22 +2011,23 @@ function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
     addLog(note);
   }
 
-  // Sanji post-win: 1 random card (2 if Awakened) from final attack gains +5 Power for the run
+  // Sanji post-win: 1 random card (+5 Power), or 2 random cards (+10 Power) if Awakened
   const sanji = state.crew.find((m) => m.id === 'sanji');
   if (sanji && finalAttackCards.length > 0) {
     const count = sanji.awakened ? 2 : 1;
+    const pwrGain = sanji.awakened ? 10 : 5;
     const picks = shuffle(finalAttackCards).slice(0, count);
     const fedLabels = [];
     picks.forEach((p) => {
       const deckCard = state.deck.find((d) => d.uid === p.uid);
       if (deckCard) {
-        deckCard.bonusPower += 5;
+        deckCard.bonusPower += pwrGain;
         fedLabels.push(`${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol}`);
-        addLog(`Sanji cooked for ${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol} (+5 Power for the run)!`);
+        addLog(`Sanji cooked for ${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol} (+${pwrGain} Power for the run)!`);
       }
     });
     if (fedLabels.length > 0) {
-      state.postFightNotes.push(`Sanji cooked! ${fedLabels.join(' & ')} permanently gained +5 Power for the run.`);
+      state.postFightNotes.push(`Sanji cooked! ${fedLabels.join(' & ')} permanently gained +${pwrGain} Power for the run.`);
     }
   }
 
@@ -1845,13 +2037,16 @@ function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
 function onCombatLoss() {
   const c = state.combat;
   if (c.isBoss) {
-    endRun(false, `Defeated by ${c.enemy.name}.`);
+    endRun(
+      false,
+      `You ran out of attacks against ${c.enemy.name} with ${c.resolve.toLocaleString()} / ${c.maxResolve.toLocaleString()} Resolve remaining.`
+    );
     return;
   }
   state.hull = Math.max(0, state.hull - 1);
   addLog(`Ran out of attacks against ${c.enemy.name}! Lost 1 Hull (${state.hull}/${state.maxHull}) and sailed on.`);
   if (state.hull <= 0) {
-    endRun(false, 'Your ship hull reached 0!');
+    endRun(false, `You ran out of attacks against ${c.enemy.name} and your ship Hull dropped to 0.`);
     return;
   }
   advanceAfterCombat(false);
@@ -1859,7 +2054,7 @@ function onCombatLoss() {
 
 function advanceAfterCombat(wasBoss) {
   if (state.arcIndex >= ARCS.length - 1) {
-    endRun(true, `You defeated Blackbeard and cleared all 8 bosses with ${state.bounty.toLocaleString()} ฿ Bounty!`);
+    endRun(true, `You defeated Blackbeard and conquered all 8 seas!`);
     return;
   }
   state.arcIndex += 1;
@@ -1871,8 +2066,25 @@ function advanceAfterCombat(wasBoss) {
 function endRun(won, desc) {
   clearSavedGame();
   audio.play(won ? 'victory' : 'defeat', 1.0, won ? 0.25 : 0.6);
-  $('end-title').textContent = won ? 'PIRATE KING!' : 'RUN ENDED';
-  $('end-desc').textContent = `${desc} Final Bounty: ${state.bounty.toLocaleString()} ฿.`;
+
+  let prevBest = 0;
+  try {
+    prevBest = Number(localStorage.getItem(BEST_BOUNTY_KEY)) || 0;
+  } catch {}
+  const isNewRecord = state.bounty > prevBest && state.bounty > 0;
+  const bestBounty = Math.max(prevBest, state.bounty);
+  try {
+    localStorage.setItem(BEST_BOUNTY_KEY, String(bestBounty));
+  } catch {}
+
+  $('end-title').textContent = won ? 'PIRATE KING!' : 'DEFEATED';
+  $('end-desc').textContent = desc;
+  const runBountyEl = $('end-run-bounty');
+  if (runBountyEl) runBountyEl.textContent = `${state.bounty.toLocaleString()} ฿`;
+  const bestBountyEl = $('end-best-bounty');
+  if (bestBountyEl) bestBountyEl.textContent = `${bestBounty.toLocaleString()} ฿`;
+  const newRecEl = $('end-new-record');
+  if (newRecEl) newRecEl.hidden = !isNewRecord;
   $('end-modal').hidden = false;
 }
 
@@ -1922,6 +2134,9 @@ function renderPortView() {
   state.portStock.tavern.forEach((m) => {
     const div = document.createElement('div');
     div.className = 'rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center justify-between gap-2';
+    div.dataset.tipCrewId = m.id;
+    div.dataset.tipCrewProgress = '0';
+    div.dataset.tipCrewAwakened = '0';
     div.innerHTML = `
       <div class="flex items-center gap-2 min-w-0">
         <img src="${m.img}" alt="${m.name}" class="w-9 h-11 rounded object-cover object-top">
@@ -2016,14 +2231,15 @@ function renderPortView() {
     .sort((a, b) => a.rankOrder - b.rankOrder)
     .forEach((h) => {
       const lv = state.handLevels[h.id] || 0;
+      const cost = PORT_PRICES.training + lv * (PORT_PRICES.trainingStep || 5);
       const row = document.createElement('div');
       row.className = 'flex items-center justify-between bg-dark-surface-container-low border border-dark-outline-variant/60 rounded px-2.5 py-1.5 text-xs';
       row.innerHTML = `
-        <span class="text-dark-on-surface"><strong>${h.name}</strong> Lv.${lv + 1} (${h.basePower + lv * 15}×${h.baseWill + lv * 2})</span>
-        <button type="button" ${state.coins >= PORT_PRICES.training ? '' : 'disabled'} class="px-2.5 py-0.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-[11px] cursor-pointer disabled:opacity-40">10c</button>
+        <span class="text-dark-on-surface"><strong>${h.name}</strong> Lv.${lv + 1} (${h.basePower + lv * 5}×${h.baseWill + lv * 1})</span>
+        <button type="button" ${state.coins >= cost ? '' : 'disabled'} class="px-2.5 py-0.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-[11px] cursor-pointer disabled:opacity-40">${cost}c</button>
       `;
       row.querySelector('button').addEventListener('click', () => {
-        state.coins -= PORT_PRICES.training;
+        state.coins -= cost;
         state.handLevels[h.id] = lv + 1;
         audio.play('synergy_bond');
         renderPortView();
@@ -2315,24 +2531,14 @@ function wireEvents() {
     renderCombat();
   });
 
-  // Mobile Crew & Skills Drawers
+  // Mobile Crew Details Drawer
   const crewDrawer = $('crew-drawer-shell');
-  const skillsDrawer = $('skills-drawer-shell');
-  $('mobile-crew-btn')?.addEventListener('click', () => {
-    skillsDrawer?.removeAttribute('data-mobile-open');
+  $('mobile-crew-details-btn')?.addEventListener('click', () => {
     crewDrawer?.setAttribute('data-mobile-open', 'true');
   });
   $('crew-drawer-close')?.addEventListener('click', () => crewDrawer?.removeAttribute('data-mobile-open'));
   crewDrawer?.addEventListener('click', (e) => {
     if (e.target === crewDrawer) crewDrawer.removeAttribute('data-mobile-open');
-  });
-  $('mobile-skills-btn')?.addEventListener('click', () => {
-    crewDrawer?.removeAttribute('data-mobile-open');
-    skillsDrawer?.setAttribute('data-mobile-open', 'true');
-  });
-  $('skills-drawer-close')?.addEventListener('click', () => skillsDrawer?.removeAttribute('data-mobile-open'));
-  skillsDrawer?.addEventListener('click', (e) => {
-    if (e.target === skillsDrawer) skillsDrawer.removeAttribute('data-mobile-open');
   });
 
   // Settings quick actions for mobile (Log + Restart)
@@ -2355,21 +2561,35 @@ function wireEvents() {
     $('info-modal').hidden = true;
   });
 
-  // Settings Modal (Master Volume)
+  // Settings Modal (Master Volume + Animation Speed)
   const volSlider = $('settings-volume-slider');
   const volValue = $('settings-volume-value');
   const muteBtn = $('settings-mute-btn');
+  const speedSlider = $('settings-speed-slider');
+  const speedValue = $('settings-speed-value');
   const syncVolumeUI = () => {
     const pct = Math.round(audio.masterVolume * 100);
     if (volSlider) volSlider.value = String(audio.muted ? 0 : pct);
     if (volValue) volValue.textContent = audio.muted ? 'Muted' : `${pct}%`;
     if (muteBtn) muteBtn.textContent = audio.muted ? 'Unmute' : 'Mute';
+    const closestIdx = ANIM_SPEED_STEPS.reduce(
+      (bestIdx, val, idx) => (Math.abs(val - animSpeed) < Math.abs(ANIM_SPEED_STEPS[bestIdx] - animSpeed) ? idx : bestIdx),
+      2
+    );
+    if (speedSlider) speedSlider.value = String(closestIdx);
+    if (speedValue) speedValue.textContent = `${animSpeed.toFixed(animSpeed % 1 === 0 ? 1 : 2)}×`;
   };
   const openSettings = () => {
     syncVolumeUI();
     $('settings-modal').hidden = false;
   };
   syncVolumeUI();
+  speedSlider?.addEventListener('input', (e) => {
+    const idx = Math.max(0, Math.min(ANIM_SPEED_STEPS.length - 1, Number(e.target.value) || 0));
+    animSpeed = ANIM_SPEED_STEPS[idx];
+    try { localStorage.setItem(ANIM_SPEED_KEY, String(animSpeed)); } catch {}
+    syncVolumeUI();
+  });
   $('combat-settings-btn')?.addEventListener('click', openSettings);
   $('port-settings-btn')?.addEventListener('click', openSettings);
   $('settings-close-btn')?.addEventListener('click', () => {
@@ -2444,8 +2664,8 @@ function initCombosHelpPopover() {
     list.innerHTML = Object.values(HAND_TYPES)
       .map((h) => {
         const lv = state.handLevels[h.id] || 0;
-        const pwr = h.basePower + lv * 15;
-        const will = h.baseWill + lv * 2;
+        const pwr = h.basePower + lv * 5;
+        const will = h.baseWill + lv * 1;
         return { ...h, lv, pwr, will, score: pwr * will };
       })
       .sort((a, b) => b.score - a.score || b.rankOrder - a.rankOrder)
@@ -2540,6 +2760,7 @@ function initStyledTooltip() {
   const tipEl = $('game-tooltip');
   const tipTitle = $('game-tooltip-title');
   const tipBody = $('game-tooltip-body');
+  const tipCrew = $('game-tooltip-crew');
   if (!tipEl) return;
 
   const positionTip = (x, y) => {
@@ -2554,13 +2775,58 @@ function initStyledTooltip() {
   };
 
   const showForTarget = (target, x, y) => {
-    const host = target?.closest?.('[data-tip]');
-    if (!host || !host.dataset.tip) {
+    const host = target?.closest?.('[data-tip-crew-id], [data-tip]');
+    if (!host) {
       tipEl.hidden = true;
       return;
     }
+
+    if (host.dataset.tipCrewId && CREW_CATALOG[host.dataset.tipCrewId]) {
+      const m = CREW_CATALOG[host.dataset.tipCrewId];
+      const progress = Number(host.dataset.tipCrewProgress || 0);
+      const awakened = host.dataset.tipCrewAwakened === '1';
+      tipTitle.hidden = true;
+      tipBody.hidden = true;
+      if (tipCrew) {
+        tipCrew.hidden = false;
+        tipCrew.innerHTML = `
+          <div class="flex items-center gap-2.5 pb-2 border-b border-dark-outline-variant/60">
+            <img src="${m.img}" alt="${m.name}" class="w-12 h-12 rounded-sm object-cover object-top border border-gold/60 shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-headline text-title-md text-dark-on-surface truncate">${m.name}</span>
+                ${awakened ? '<span class="px-1.5 py-0.5 rounded bg-gold-container text-gold font-label text-[10px] font-bold shrink-0">★ AWAKENED</span>' : ''}
+              </div>
+              <div class="font-label text-[11px] text-dark-tertiary">${m.role}</div>
+            </div>
+          </div>
+          <div class="rounded bg-dark-surface-container border border-dark-secondary/40 p-2 space-y-0.5">
+            <div class="font-label text-[10px] uppercase tracking-wider text-dark-secondary">${awakened ? 'Awakened Skill' : 'Skill (Active Now)'}</div>
+            <div class="font-body text-body-sm text-dark-on-surface leading-snug">${awakened ? m.awakenedText : m.effectText}</div>
+          </div>
+          <div class="rounded bg-dark-surface-container border border-gold/40 p-2 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-[10px] uppercase tracking-wider text-gold">Dream</span>
+              <span class="font-mono text-[11px] ${awakened ? 'text-gold font-bold' : 'text-dark-on-surface-variant'}">${awakened ? 'Complete ★' : `${progress} / ${m.dreamTarget}`}</span>
+            </div>
+            <div class="font-body text-body-sm text-dark-on-surface leading-snug">${m.dreamText}</div>
+            ${!awakened ? `<div class="text-[11px] text-on-gold-container pt-1 border-t border-dark-outline-variant/50"><strong>Awakened Reward:</strong> ${m.awakenedText}</div>` : ''}
+          </div>
+        `;
+      }
+      tipEl.hidden = false;
+      positionTip(x, y);
+      return;
+    }
+
+    if (!host.dataset.tip) {
+      tipEl.hidden = true;
+      return;
+    }
+    if (tipCrew) tipCrew.hidden = true;
     tipTitle.textContent = host.dataset.tipTitle || '';
     tipTitle.hidden = !host.dataset.tipTitle;
+    tipBody.hidden = false;
     tipBody.textContent = host.dataset.tip;
     tipEl.hidden = false;
     positionTip(x, y);
@@ -2571,7 +2837,7 @@ function initStyledTooltip() {
     if (!tipEl.hidden) showForTarget(e.target, e.clientX, e.clientY);
   });
   document.addEventListener('mouseout', (e) => {
-    if (!e.relatedTarget || !e.relatedTarget.closest?.('[data-tip]')) {
+    if (!e.relatedTarget || !e.relatedTarget.closest?.('[data-tip-crew-id], [data-tip]')) {
       tipEl.hidden = true;
     }
   });
