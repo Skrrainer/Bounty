@@ -182,23 +182,25 @@ function renderCaptainSelection() {
 
   Object.values(CAPTAINS).forEach((cap) => {
     const selected = setupCaptainId === cap.id;
+    const shortName = cap.name.split(' ').slice(-1)[0];
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = `text-left rounded-lg p-gutter-md flex flex-col justify-between gap-3 transition-all cursor-pointer border-2 ${
+    card.className = `text-left rounded-lg p-2 md:p-gutter-md flex flex-col justify-between gap-1.5 md:gap-3 transition-all cursor-pointer border-2 ${
       selected
         ? 'bg-dark-surface-container-high border-gold ring-2 ring-gold/40 shadow-2xl'
         : 'bg-dark-surface-container-low border-dark-outline-variant hover:border-dark-secondary'
     }`;
     card.innerHTML = `
-      <div class="space-y-3">
-        <div class="flex items-center gap-3">
-          <img src="${cap.img}" alt="${cap.name}" class="w-16 h-20 rounded-md object-cover object-top border-2 ${selected ? 'border-gold' : 'border-dark-outline-variant'} shrink-0">
+      <div class="space-y-1.5 md:space-y-3">
+        <div class="flex flex-col md:flex-row items-center gap-1.5 md:gap-3 text-center md:text-left">
+          <img src="${cap.img}" alt="${cap.name}" class="w-14 h-16 md:w-16 md:h-20 rounded-md object-cover object-top border-2 ${selected ? 'border-gold' : 'border-dark-outline-variant'} shrink-0">
           <div class="min-w-0">
-            <span class="font-label text-[11px] uppercase tracking-wider ${selected ? 'text-gold' : 'text-dark-secondary'}">${cap.title}</span>
-            <h2 class="font-headline text-headline-md text-dark-on-surface truncate">${cap.name}</h2>
+            <span class="hidden md:block font-label text-[11px] uppercase tracking-wider ${selected ? 'text-gold' : 'text-dark-secondary'}">${cap.title}</span>
+            <h2 class="font-headline text-label-lg md:text-headline-md text-dark-on-surface truncate"><span class="md:hidden">${shortName}</span><span class="hidden md:inline">${cap.name}</span></h2>
+            <span class="md:hidden font-label text-[10px] text-gold">${cap.activeName}</span>
           </div>
         </div>
-        <div class="rounded-md bg-dark-surface-dim border border-dark-outline-variant p-2.5 space-y-1 text-body-sm">
+        <div class="hidden md:block rounded-md bg-dark-surface-dim border border-dark-outline-variant p-2.5 space-y-1 text-body-sm">
           <div><strong class="text-gold">${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>
           <div class="text-dark-on-surface-variant"><strong>Passive:</strong> ${cap.passiveDesc}</div>
         </div>
@@ -211,6 +213,15 @@ function renderCaptainSelection() {
     });
     capGrid.appendChild(card);
   });
+
+  const mobileCapDetail = $('mobile-captain-detail');
+  if (mobileCapDetail) {
+    const cap = CAPTAINS[setupCaptainId];
+    mobileCapDetail.innerHTML = `
+      <div><strong class="text-gold">${cap.name} — ${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>
+      <div class="text-dark-on-surface-variant"><strong>Passive:</strong> ${cap.passiveDesc}</div>
+    `;
+  }
 
   const crewGrid = $('starter-crew-grid');
   if (crewGrid) {
@@ -226,21 +237,21 @@ function renderCaptainSelection() {
       card.dataset.tipCrewId = m.id;
       card.dataset.tipCrewProgress = '0';
       card.dataset.tipCrewAwakened = '0';
-      card.className = `text-left rounded-md p-2.5 flex flex-col justify-between gap-2 transition-all cursor-pointer border-2 ${
+      card.className = `text-left rounded-md p-1.5 md:p-2.5 flex flex-col justify-between gap-1 md:gap-2 transition-all cursor-pointer border-2 ${
         selected
           ? 'bg-dark-surface-container-high border-dark-secondary ring-2 ring-dark-secondary/40 shadow-xl'
           : 'bg-dark-surface-container-low border-dark-outline-variant hover:border-gold/60'
       }`;
       card.innerHTML = `
-        <div class="flex items-center gap-2">
+        <div class="flex flex-col md:flex-row items-center gap-1 md:gap-2 text-center md:text-left">
           <img src="${m.img}" alt="${m.name}" class="w-10 h-11 rounded-sm object-cover object-top border ${selected ? 'border-dark-secondary' : 'border-dark-outline-variant'} shrink-0">
           <div class="min-w-0">
-            <div class="font-title text-body-md font-bold text-dark-on-surface truncate">${m.name.split(' ').slice(-1)[0]}</div>
-            <div class="font-label text-[10px] text-dark-tertiary">${m.role}</div>
+            <div class="font-title text-[12px] md:text-body-md font-bold text-dark-on-surface truncate">${m.name.split(' ').slice(-1)[0]}</div>
+            <div class="hidden md:block font-label text-[10px] text-dark-tertiary">${m.role}</div>
           </div>
         </div>
-        <div class="text-[11px] text-dark-on-surface-variant leading-snug line-clamp-3">${m.effectText}</div>
-        <div class="text-[10px] text-gold leading-tight">Dream: ${m.dreamText}</div>
+        <div class="hidden md:block text-[11px] text-dark-on-surface-variant leading-snug line-clamp-3">${m.effectText}</div>
+        <div class="hidden md:block text-[10px] text-gold leading-tight">Dream: ${m.dreamText}</div>
       `;
       card.addEventListener('click', () => {
         setupStarterCrewId = m.id;
@@ -249,6 +260,15 @@ function renderCaptainSelection() {
       });
       crewGrid.appendChild(card);
     });
+  }
+
+  const mobileCrewDetail = $('mobile-crew-detail');
+  if (mobileCrewDetail) {
+    const m = CREW_CATALOG[setupStarterCrewId];
+    mobileCrewDetail.innerHTML = `
+      <div><strong class="text-dark-secondary">${m.name} (${m.role}):</strong> <span class="text-dark-on-surface">${m.effectText}</span></div>
+      <div class="text-gold"><strong>Dream:</strong> ${m.dreamText}</div>
+    `;
   }
 
   const capShort = CAPTAINS[setupCaptainId].name.split(' ').slice(-1)[0];
@@ -2832,15 +2852,80 @@ function initStyledTooltip() {
     positionTip(x, y);
   };
 
-  document.addEventListener('mouseover', (e) => showForTarget(e.target, e.clientX, e.clientY));
+  let lastTouchTime = 0;
+  let holdTimer = null;
+  let holdStartX = 0;
+  let holdStartY = 0;
+  let holdActive = false;
+  let suppressNextClick = false;
+
+  document.addEventListener('mouseover', (e) => {
+    if (Date.now() - lastTouchTime < 700) return;
+    showForTarget(e.target, e.clientX, e.clientY);
+  });
   document.addEventListener('mousemove', (e) => {
+    if (Date.now() - lastTouchTime < 700) return;
     if (!tipEl.hidden) showForTarget(e.target, e.clientX, e.clientY);
   });
   document.addEventListener('mouseout', (e) => {
+    if (holdActive) return;
     if (!e.relatedTarget || !e.relatedTarget.closest?.('[data-tip-crew-id], [data-tip]')) {
       tipEl.hidden = true;
     }
   });
+
+  // Touch long-press (380ms): show tooltip while held and suppress button click on release
+  document.addEventListener('touchstart', (e) => {
+    lastTouchTime = Date.now();
+    clearTimeout(holdTimer);
+    holdActive = false;
+    suppressNextClick = false;
+    if (e.touches.length !== 1) return;
+
+    const host = e.target?.closest?.('[data-tip-crew-id], [data-tip]');
+    if (!host) {
+      tipEl.hidden = true;
+      return;
+    }
+
+    const t = e.touches[0];
+    holdStartX = t.clientX;
+    holdStartY = t.clientY;
+    holdTimer = setTimeout(() => {
+      holdActive = true;
+      suppressNextClick = true;
+      showForTarget(host, holdStartX, Math.max(24, holdStartY - 120));
+    }, 380);
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!holdTimer || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (Math.hypot(t.clientX - holdStartX, t.clientY - holdStartY) > 12) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+  }, { passive: true });
+
+  const endTouchHold = () => {
+    lastTouchTime = Date.now();
+    clearTimeout(holdTimer);
+    holdTimer = null;
+    if (holdActive) {
+      holdActive = false;
+      tipEl.hidden = true;
+    }
+  };
+  document.addEventListener('touchend', endTouchHold, { passive: true });
+  document.addEventListener('touchcancel', endTouchHold, { passive: true });
+
+  document.addEventListener('click', (e) => {
+    if (suppressNextClick) {
+      suppressNextClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 }
 
 function animateCrewContributions(contributions = []) {
