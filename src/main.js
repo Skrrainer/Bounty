@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=18';
+} from './gameData.js?v=20';
 import {
   computeGuard,
   createStandardDeck,
@@ -20,7 +20,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=18';
+} from './pokerEngine.js?v=20';
 import { audio } from './audioManager.js?v=19';
 
 const $ = (id) => document.getElementById(id);
@@ -1150,7 +1150,8 @@ function renderCombat() {
   const angleStep = isClosedMobile ? 1.8 : isFoldOpen ? 2.6 : 3.2;
   const arcStep = isClosedMobile ? 1.1 : isFoldOpen ? 1.7 : 2.2;
   const rankTextCls = isClosedMobile ? 'text-title-md' : 'text-headline-md';
-  const centerSymCls = isClosedMobile ? 'text-headline-lg' : 'text-display-lg';
+  const cornerIconCls = isClosedMobile ? 'w-3 h-3' : 'w-4 h-4';
+  const centerIconCls = isClosedMobile ? 'w-8 h-8' : isFoldOpen ? 'w-11 h-11' : 'w-12 h-12';
 
   // Update mobile Tap Mode buttons
   const tapPlayBtn = $('tap-mode-play-btn');
@@ -1200,14 +1201,14 @@ function renderCombat() {
 
     el.innerHTML = `
       <header class="relative z-10 flex items-start justify-between w-full">
-        <div class="flex flex-col items-center leading-none">
+        <div class="flex flex-col items-center gap-0.5 leading-none">
           <span class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums">${displayRank}</span>
-          <button data-suit-cycle="1" type="button" class="font-body text-body-sm leading-none ${suitInfo.color} ${card.devilFruit === 'op_op' ? 'px-1 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitInfo.name}" data-tip="${card.devilFruit === 'op_op' ? 'Op-Op Fruit: Click to choose suit.' : `${suitInfo.name} suit`}">${suitInfo.symbol}</button>
+          <button data-suit-cycle="1" type="button" class="inline-flex items-center justify-center ${card.devilFruit === 'op_op' ? 'p-0.5 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitInfo.name}" data-tip="${card.devilFruit === 'op_op' ? 'Op-Op Fruit: Click to choose suit.' : `${suitInfo.name} suit`}"><img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${cornerIconCls} object-contain pointer-events-none select-none"></button>
         </div>
         ${card.devilFruit ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[40px] sm:max-w-[54px]" data-tip-title="${DEVIL_FRUITS[card.devilFruit].name}" data-tip="${DEVIL_FRUITS[card.devilFruit].cardEffect}">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
       </header>
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-        <span class="font-display ${centerSymCls} leading-none ${suitInfo.color}">${suitInfo.symbol}</span>
+        <img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${centerIconCls} object-contain select-none">
         ${card.bonusPower > 0 ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold" data-tip-title="Sanji / Bonus Power" data-tip="This card permanently adds +${card.bonusPower} extra Power when scored and +${card.bonusPower} Guard when kept.">+${card.bonusPower} PWR</span>` : ''}
         ${card.debuff ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-primary-container text-dark-on-primary-container" data-tip-title="Seastone Bind" data-tip="${DEBUFF_TYPES[card.debuff].desc}">Bound</span>` : ''}
         ${isMarked ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-error-container text-dark-on-error-container" data-tip-title="Doflamingo's Strings" data-tip="Cannot be redrawn. Your attack must include both marked cards.">Marked</span>` : ''}
@@ -1220,7 +1221,7 @@ function renderCombat() {
           : isRedraw
           ? `<span class="font-label text-[10px] font-bold uppercase text-suit-blades">Redraw</span>`
           : `<span></span>`}
-        <span class="font-body text-body-sm ${suitInfo.color}">${suitInfo.symbol}</span>
+        <img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${cornerIconCls} object-contain pointer-events-none select-none">
       </footer>
     `;
 
@@ -2308,7 +2309,7 @@ function initCombosHelpPopover() {
             return `
               <div class="w-7 aspect-[5/7] rounded-[4px] bg-card-face text-card-ink border border-dark-outline-variant shadow flex flex-col items-center justify-between py-0.5 px-0.5 leading-none select-none shrink-0">
                 <span class="font-headline text-[10px] font-extrabold ${sInfo.color} self-start">${mc.r}</span>
-                <span class="font-display text-xs leading-none ${sInfo.color}">${sInfo.symbol}</span>
+                <img src="${sInfo.icon}" alt="${sInfo.name}" class="w-3.5 h-3.5 object-contain pointer-events-none select-none">
               </div>`;
           })
           .join('');

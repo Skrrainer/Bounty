@@ -1,8 +1,8 @@
 export const SUITS = {
-  blades: { id: 'blades', name: 'Blades', symbol: '♠', color: 'text-suit-blades', pill: 'bg-suit-blades/15 border-suit-blades/40 text-suit-blades' },
-  fists: { id: 'fists', name: 'Fists', symbol: '♣', color: 'text-suit-fists', pill: 'bg-suit-fists/15 border-suit-fists/40 text-suit-fists' },
-  berries: { id: 'berries', name: 'Berries', symbol: '♦', color: 'text-suit-berries', pill: 'bg-suit-berries/15 border-suit-berries/40 text-suit-berries' },
-  hearts: { id: 'hearts', name: 'Hearts', symbol: '♥', color: 'text-suit-hearts', pill: 'bg-suit-hearts/15 border-suit-hearts/40 text-suit-hearts' },
+  blades: { id: 'blades', name: 'Blades', symbol: '♠', icon: 'assets/cards/Blades.png', color: 'text-suit-blades', pill: 'bg-suit-blades/15 border-suit-blades/40 text-suit-blades' },
+  fists: { id: 'fists', name: 'Fists', symbol: '♣', icon: 'assets/cards/Fists.png', color: 'text-suit-fists', pill: 'bg-suit-fists/15 border-suit-fists/40 text-suit-fists' },
+  berries: { id: 'berries', name: 'Berries', symbol: '♦', icon: 'assets/cards/Berries.png', color: 'text-suit-berries', pill: 'bg-suit-berries/15 border-suit-berries/40 text-suit-berries' },
+  hearts: { id: 'hearts', name: 'Hearts', symbol: '♥', icon: 'assets/cards/hearts.png', color: 'text-suit-hearts', pill: 'bg-suit-hearts/15 border-suit-hearts/40 text-suit-hearts' },
 };
 
 export const SUIT_ORDER = ['blades', 'fists', 'berries', 'hearts'];
