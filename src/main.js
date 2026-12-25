@@ -35,7 +35,7 @@ const state = {
   visitedCols: [], // chosen column per cleared step in current arc
   bounty: 0,
   coins: 35,
-  hakiTokens: 3,
+  hakiTokens: 1,
   hull: 5,
   maxHull: 5,
   maxHullUpgraded: false,
@@ -240,7 +240,7 @@ function startRun(captainId, starterCrewId = 'zoro') {
   state.visitedCols = [];
   state.bounty = 0;
   state.coins = 35;
-  state.hakiTokens = 3;
+  state.hakiTokens = 1;
   state.hull = 5;
   state.maxHull = 5;
   state.maxHullUpgraded = false;
@@ -824,6 +824,12 @@ function renderCombat() {
   $('combat-deck-count').textContent = c.drawPile.length;
   $('combat-discard-count').textContent = c.discardPile.length;
   $('combat-haki').textContent = state.hakiTokens;
+  const mCrewBadge = $('mobile-crew-badge');
+  if (mCrewBadge) mCrewBadge.textContent = `${state.crew.length}/5`;
+  const mSkillsBadge = $('mobile-skills-badge');
+  if (mSkillsBadge) {
+    mSkillsBadge.textContent = state.fruits.length > 0 ? `${state.hakiTokens}·${state.fruits.length}🍎` : String(state.hakiTokens);
+  }
   $('attacks-left').textContent = c.attacksLeft;
   $('maneuvers-left').textContent = c.maneuversLeft;
 
@@ -874,14 +880,14 @@ function renderCombat() {
     const m = state.crew[i];
     const slot = document.createElement('article');
     if (!m) {
-      slot.className = 'min-w-[146px] w-[146px] shrink-0 snap-start md:min-w-0 md:w-auto h-full min-h-24 md:min-h-32 rounded-md bg-dark-surface-container-low border border-dashed border-dark-outline-variant p-2.5 lg:p-gutter-md flex flex-col items-center justify-center gap-gutter-xs';
+      slot.className = 'h-full min-h-20 lg:min-h-32 rounded-md bg-dark-surface-container-low border border-dashed border-dark-outline-variant p-2.5 lg:p-gutter-md flex flex-col items-center justify-center gap-gutter-xs';
       slot.innerHTML = `
         <span class="material-symbols-outlined text-title-md text-dark-outline" aria-hidden="true">person_add</span>
         <span class="font-label text-label-sm text-dark-outline">Slot ${i + 1} · Empty</span>
       `;
     } else {
       const isSilenced = i === silencedSlotIdx;
-      slot.className = `relative min-w-[162px] w-[162px] shrink-0 snap-start md:min-w-0 md:w-auto h-full rounded-md bg-dark-surface-container-high border ${isSilenced ? 'border-dark-error opacity-60' : 'border-dark-secondary/50'} p-2.5 lg:p-gutter-md shadow-xl flex flex-col justify-between gap-gutter-xs`;
+      slot.className = `relative h-full rounded-md bg-dark-surface-container-high border ${isSilenced ? 'border-dark-error opacity-60' : 'border-dark-secondary/50'} p-2.5 lg:p-gutter-md shadow-xl flex flex-col justify-between gap-gutter-xs`;
       slot.dataset.tipTitle = `${m.name} (${m.role})`;
       slot.dataset.tip = `${m.awakened ? `AWAKENED: ${m.awakenedText}` : m.effectText} | Dream (${m.progress}/${m.dreamTarget}): ${m.dreamText}`;
       slot.innerHTML = `
@@ -934,8 +940,7 @@ function renderCombat() {
   }
 
   // Haki
-  $('haki-obs-btn').disabled = state.hakiTokens < 1 || c.drawPile.length === 0;
-  $('haki-arm-pwr-btn').disabled = state.hakiTokens < 1 || c.armamentActive;
+  $('haki-obs-btn').disabled = state.hakiTokens < 2 || c.drawPile.length === 0;
   $('haki-arm-grd-btn').disabled = state.hakiTokens < 1 || c.armamentActive;
   $('haki-conq-btn').disabled = state.hakiTokens < 3 || c.conquerorActive || !c.enemy.rule;
 
@@ -961,6 +966,7 @@ function renderCombat() {
     btn.addEventListener('click', () => {
       c.mode = c.mode === 'feed_fruit' && c.activeFruitIdx === idx ? null : 'feed_fruit';
       c.activeFruitIdx = c.mode === 'feed_fruit' ? idx : null;
+      $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
       renderCombat();
     });
     fruitBar.appendChild(btn);
@@ -1396,7 +1402,11 @@ async function animateCount(el, from, to, durationMs = 180) {
 
 async function flyNumberTo(sourceEl, targetEl, text, pillClass = 'bg-gold text-on-gold', durationMs = 130) {
   if (!sourceEl || !targetEl) return;
-  const sRect = sourceEl.getBoundingClientRect();
+  let sRect = sourceEl.getBoundingClientRect();
+  if (sRect.width === 0 && sRect.height === 0) {
+    const fallback = $('mobile-crew-btn') || $('enemy-stage');
+    if (fallback) sRect = fallback.getBoundingClientRect();
+  }
   const tRect = targetEl.getBoundingClientRect();
   const startX = sRect.left + sRect.width / 2;
   const startY = sRect.top + 10;
@@ -1853,7 +1863,8 @@ function advanceAfterCombat(wasBoss) {
     return;
   }
   state.arcIndex += 1;
-  state.hakiTokens = 3; // 3 Haki tokens per boss
+  state.hakiTokens += 1; // Gain +1 Haki charge after defeating a boss
+  addLog(`Gained +1 Haki charge (${state.hakiTokens} total)!`);
   enterPortPhase();
 }
 
@@ -1972,7 +1983,9 @@ function renderPortView() {
     });
     fruitEl.appendChild(div);
   }
-  if (state.portStock.poneglyph) {
+  const hasRobin = state.crew.some((m) => m.id === 'robin');
+  const showPoneglyph = Boolean(state.portStock.poneglyph && hasRobin && state.poneglyphs < 3);
+  if (showPoneglyph) {
     const pDiv = document.createElement('div');
     pDiv.className = 'rounded-lg bg-dark-surface-container-low border border-dark-secondary/40 p-2.5 flex items-center justify-between gap-2';
     pDiv.innerHTML = `
@@ -1992,7 +2005,7 @@ function renderPortView() {
     });
     fruitEl.appendChild(pDiv);
   }
-  if (!state.portStock.fruit && !state.portStock.poneglyph) {
+  if (!state.portStock.fruit && !showPoneglyph) {
     fruitEl.innerHTML = '<div class="text-xs text-dark-outline">Sold out.</div>';
   }
 
@@ -2060,36 +2073,144 @@ function renderPortView() {
 
 function openObservationModal() {
   const c = state.combat;
-  if (!c || state.hakiTokens < 1 || c.drawPile.length === 0) return;
-  state.hakiTokens -= 1;
+  if (!c || state.hakiTokens < 2 || c.drawPile.length === 0) return;
+  state.hakiTokens -= 2;
   audio.play('synergy_bond');
 
   const renderList = () => {
     const list = $('obs-cards-list');
     list.innerHTML = '';
     const count = Math.min(5, c.drawPile.length);
+    const isNarrow = window.innerWidth < 520;
+    const cardW = isNarrow ? 'w-[58px] p-1' : 'w-24 sm:w-28 p-1.5 sm:p-2';
+    const rankCls = isNarrow ? 'text-title-md' : 'text-headline-md';
+    const cornerCls = isNarrow ? 'w-3 h-3' : 'w-4 h-4';
+    const centerCls = isNarrow ? 'w-6 h-6' : 'w-9 h-9';
+    const heartCls = isNarrow ? 'w-7 h-7' : 'w-11 h-11';
+
+    const buildCardInner = (card) => {
+      const suitKey = card.devilFruit === 'op_op' && card.chosenSuit ? card.chosenSuit : card.suit;
+      const s = SUITS[suitKey];
+      return `
+        <header class="relative z-10 flex items-start justify-between w-full">
+          <div class="flex flex-col items-center gap-0.5 leading-none">
+            <span class="font-headline ${rankCls} leading-none ${s.color} tabular-nums">${rankLabel(card.rank)}</span>
+            <img src="${s.icon}" alt="${s.name}" class="${cornerCls} object-contain pointer-events-none select-none">
+          </div>
+          ${card.devilFruit ? `<span class="text-[8px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[44px]">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
+        </header>
+        <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+          <img src="${s.icon}" alt="${s.name}" class="${suitKey === 'hearts' ? heartCls : centerCls} object-contain select-none">
+          ${card.bonusPower > 0 ? `<span class="font-mono text-[9px] px-1 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold">+${card.bonusPower}</span>` : ''}
+        </div>
+        <footer class="relative z-10 flex items-center justify-end w-full">
+          <img src="${s.icon}" alt="${s.name}" class="${cornerCls} object-contain pointer-events-none select-none">
+        </footer>
+      `;
+    };
+
+    const slotEls = [];
     for (let i = 0; i < count; i++) {
       const card = c.drawPile[i];
-      const s = SUITS[card.suit];
-      const row = document.createElement('div');
-      row.className = 'flex items-center justify-between bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2';
-      row.innerHTML = `
-        <span class="font-mono text-sm font-bold ${s.color}">#${i + 1}: ${rankLabel(card.rank)}${s.symbol} (${s.name})</span>
-        <div class="flex gap-1">
-          ${i > 0 ? `<button data-dir="-1" type="button" class="px-2 py-1 rounded bg-surface-container-high text-xs cursor-pointer">▲</button>` : ''}
-          ${i < count - 1 ? `<button data-dir="1" type="button" class="px-2 py-1 rounded bg-surface-container-high text-xs cursor-pointer">▼</button>` : ''}
-        </div>
-      `;
-      row.querySelectorAll('button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const dir = Number(btn.dataset.dir);
-          const tmp = c.drawPile[i];
-          c.drawPile[i] = c.drawPile[i + dir];
-          c.drawPile[i + dir] = tmp;
-          renderList();
-        });
+      const slot = document.createElement('div');
+      slot.className = 'flex flex-col items-center gap-1.5 select-none';
+      slot.dataset.obsIdx = String(i);
+
+      const label = document.createElement('span');
+      label.className = `font-mono text-[11px] px-2 py-0.5 rounded-full ${
+        i === 0
+          ? 'bg-gold-container text-on-gold-container border border-gold/50 font-bold'
+          : 'bg-dark-surface-container-high text-dark-on-surface-variant border border-dark-outline-variant'
+      }`;
+      label.textContent = i === 0 ? '#1 Next' : `#${i + 1}`;
+
+      const cardEl = document.createElement('div');
+      cardEl.className = `relative ${cardW} aspect-[5/7] rounded-md bg-card-face text-card-ink border-2 border-dark-outline-variant shadow-xl flex flex-col justify-between cursor-grab active:cursor-grabbing select-none transition-transform duration-100`;
+      cardEl.style.touchAction = 'none';
+      cardEl.innerHTML = buildCardInner(card);
+
+      cardEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        e.preventDefault();
+        const fromIdx = i;
+        const rect = cardEl.getBoundingClientRect();
+        const offsetX = e.clientX - rect.left;
+        const offsetY = e.clientY - rect.top;
+
+        const ghost = cardEl.cloneNode(true);
+        ghost.className = `fixed z-[120] pointer-events-none ${cardW} aspect-[5/7] rounded-md bg-card-face text-card-ink border-2 border-gold ring-2 ring-gold shadow-2xl flex flex-col justify-between select-none`;
+        ghost.style.width = `${rect.width}px`;
+        ghost.style.height = `${rect.height}px`;
+        ghost.style.left = `${rect.left}px`;
+        ghost.style.top = `${rect.top}px`;
+        ghost.style.transform = 'scale(1.1) rotate(-3deg)';
+        document.body.appendChild(ghost);
+
+        cardEl.classList.add('opacity-30', 'border-dashed');
+        audio.play('card_slot');
+
+        let hoverIdx = fromIdx;
+
+        const clearShakes = () => {
+          slotEls.forEach((sObj) => {
+            sObj.cardEl.classList.remove('animate-obs-shake', 'border-gold', 'ring-2', 'ring-gold/60');
+          });
+        };
+
+        const onMove = (ev) => {
+          ghost.style.left = `${ev.clientX - offsetX}px`;
+          ghost.style.top = `${ev.clientY - offsetY}px`;
+
+          let found = fromIdx;
+          for (let j = 0; j < slotEls.length; j++) {
+            const r = slotEls[j].slot.getBoundingClientRect();
+            if (ev.clientX >= r.left - 8 && ev.clientX <= r.right + 8) {
+              found = j;
+              break;
+            }
+          }
+
+          if (found !== hoverIdx) {
+            clearShakes();
+            hoverIdx = found;
+            if (hoverIdx !== fromIdx) {
+              slotEls[hoverIdx].cardEl.classList.add('animate-obs-shake', 'border-gold', 'ring-2', 'ring-gold/60');
+              audio.play('card_hover', 1.0, 0.35);
+            }
+          }
+        };
+
+        const cleanup = () => {
+          document.removeEventListener('pointermove', onMove);
+          document.removeEventListener('pointerup', onUp);
+          document.removeEventListener('pointercancel', onCancel);
+          ghost.remove();
+          clearShakes();
+          cardEl.classList.remove('opacity-30', 'border-dashed');
+        };
+
+        const onUp = () => {
+          cleanup();
+          if (hoverIdx !== fromIdx) {
+            const [moved] = c.drawPile.splice(fromIdx, 1);
+            c.drawPile.splice(hoverIdx, 0, moved);
+            audio.play('card_slot');
+            renderList();
+          }
+        };
+
+        const onCancel = () => {
+          cleanup();
+        };
+
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+        document.addEventListener('pointercancel', onCancel);
       });
-      list.appendChild(row);
+
+      slot.append(label, cardEl);
+      list.appendChild(slot);
+      slotEls.push({ slot, cardEl });
     }
   };
 
@@ -2134,6 +2255,7 @@ function wireEvents() {
   $('captain-power-btn').addEventListener('click', () => {
     const c = state.combat;
     if (!c) return;
+    $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
     if (state.captainId === 'luffy' && c.attacksLeft >= 2 && !c.luffyDoubleWill) {
       c.attacksLeft -= 1;
       c.luffyDoubleWill = true;
@@ -2160,20 +2282,12 @@ function wireEvents() {
     renderCombat();
   });
 
-  $('haki-obs-btn').addEventListener('click', openObservationModal);
+  $('haki-obs-btn').addEventListener('click', () => {
+    $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
+    openObservationModal();
+  });
   $('obs-done-btn').addEventListener('click', () => {
     $('observation-modal').hidden = true;
-    renderCombat();
-  });
-
-  $('haki-arm-pwr-btn').addEventListener('click', () => {
-    const c = state.combat;
-    if (!c || state.hakiTokens < 1 || c.armamentActive) return;
-    state.hakiTokens -= 1;
-    c.armamentActive = true;
-    c.armamentMode = 'power';
-    audio.play('guard_break');
-    addLog('Armament Haki: Debuffs ignored & +50 Power this turn!');
     renderCombat();
   });
 
@@ -2183,6 +2297,7 @@ function wireEvents() {
     state.hakiTokens -= 1;
     c.armamentActive = true;
     c.armamentMode = 'guard';
+    $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
     audio.play('guard_break');
     addLog('Armament Haki: Debuffs ignored & Double Guard this turn!');
     renderCombat();
@@ -2193,10 +2308,41 @@ function wireEvents() {
     if (!c || state.hakiTokens < 3 || c.conquerorActive || !c.enemy.rule) return;
     state.hakiTokens -= 3;
     c.conquerorActive = true;
+    $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
     audio.play('boss_counter');
     addLog("Conqueror's Haki: Boss rule cancelled for this turn!");
     applyDoflamingoMarks();
     renderCombat();
+  });
+
+  // Mobile Crew & Skills Drawers
+  const crewDrawer = $('crew-drawer-shell');
+  const skillsDrawer = $('skills-drawer-shell');
+  $('mobile-crew-btn')?.addEventListener('click', () => {
+    skillsDrawer?.removeAttribute('data-mobile-open');
+    crewDrawer?.setAttribute('data-mobile-open', 'true');
+  });
+  $('crew-drawer-close')?.addEventListener('click', () => crewDrawer?.removeAttribute('data-mobile-open'));
+  crewDrawer?.addEventListener('click', (e) => {
+    if (e.target === crewDrawer) crewDrawer.removeAttribute('data-mobile-open');
+  });
+  $('mobile-skills-btn')?.addEventListener('click', () => {
+    crewDrawer?.removeAttribute('data-mobile-open');
+    skillsDrawer?.setAttribute('data-mobile-open', 'true');
+  });
+  $('skills-drawer-close')?.addEventListener('click', () => skillsDrawer?.removeAttribute('data-mobile-open'));
+  skillsDrawer?.addEventListener('click', (e) => {
+    if (e.target === skillsDrawer) skillsDrawer.removeAttribute('data-mobile-open');
+  });
+
+  // Settings quick actions for mobile (Log + Restart)
+  $('settings-log-btn')?.addEventListener('click', () => {
+    $('settings-modal').hidden = true;
+    $('combat-log-btn')?.click();
+  });
+  $('settings-restart-btn')?.addEventListener('click', () => {
+    $('settings-modal').hidden = true;
+    restartRun();
   });
 
   $('combat-log-btn').addEventListener('click', () => {

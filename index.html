@@ -153,9 +153,40 @@ globalThis.tailwind.config = {
       80% { transform: translateX(5px); }
     }
     .animate-enemy-shake { animation: enemy-shake 260ms ease-out; }
+    @keyframes obs-shake {
+      0%, 100% { transform: translateY(-4px) rotate(0deg); }
+      25% { transform: translateY(-5px) rotate(-2.5deg); }
+      50% { transform: translateY(-4px) rotate(2.5deg); }
+      75% { transform: translateY(-5px) rotate(-1.5deg); }
+    }
+    .animate-obs-shake { animation: obs-shake 220ms ease-in-out infinite; }
     button, [data-uid] { touch-action: manipulation; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
+    @media (max-width: 1023px) {
+      .mobile-drawer-shell:not([data-mobile-open="true"]) { display: none !important; }
+      .mobile-drawer-shell[data-mobile-open="true"] {
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        background: rgba(0, 0, 0, 0.78);
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 12px;
+      }
+      .mobile-drawer-shell[data-mobile-open="true"] > .mobile-drawer-card {
+        width: 100%;
+        max-width: 560px;
+        max-height: 82vh;
+        overflow-y: auto;
+        background: #1B1F2B;
+        border: 2px solid #F59E0B;
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 24px 48px rgba(0, 0, 0, 0.7);
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-dark-background text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
@@ -238,36 +269,46 @@ globalThis.tailwind.config = {
   </div>
 
   <!-- 3. BATTLE ARENA VIEW -->
-  <div id="combat-view" hidden class="min-h-screen flex flex-col max-w-7xl mx-auto px-2.5 sm:px-4 lg:px-gutter-lg py-2 sm:py-gutter-md gap-2 sm:gap-gutter-sm">
+  <div id="combat-view" hidden class="min-h-[100dvh] flex flex-col max-w-7xl mx-auto px-2 sm:px-4 lg:px-gutter-lg py-1.5 sm:py-2 lg:py-gutter-md gap-1.5 sm:gap-2 lg:gap-gutter-sm">
 
     <!-- TOP HUD BAR -->
-    <header class="flex flex-wrap items-center justify-between gap-2 sm:gap-gutter-md px-2.5 sm:px-gutter-md py-2 sm:py-gutter-sm rounded-lg bg-dark-surface-container-low border border-dark-outline-variant shadow-lg">
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-gutter-sm">
-        <span role="status" class="inline-flex items-center gap-gutter-xs px-2.5 sm:px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40">
+    <header class="flex items-center justify-between gap-1.5 sm:gap-gutter-md px-2 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded-lg bg-dark-surface-container-low border border-dark-outline-variant shadow-lg">
+      <div class="flex items-center gap-1.5 sm:gap-gutter-sm min-w-0">
+        <span role="status" class="hidden lg:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40">
           <span class="material-symbols-outlined text-body-sm" aria-hidden="true">explore</span>
-          <span id="combat-stage-badge" class="font-label text-[11px] sm:text-label-sm">East Blue · Fight</span>
+          <span id="combat-stage-badge" class="font-label text-label-sm">East Blue · Fight</span>
         </span>
 
-        <span role="status" class="inline-flex items-center gap-gutter-xs px-2.5 sm:px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40">
-          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">directions_boat</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm tabular-nums">Hull: <strong id="combat-hull">5</strong>/<strong id="combat-max-hull">5</strong></span>
+        <span role="status" class="inline-flex items-center gap-1 px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 shrink-0">
+          <span class="material-symbols-outlined text-[13px] sm:text-body-sm" aria-hidden="true">directions_boat</span>
+          <span class="font-mono text-[11px] sm:text-mono-sm tabular-nums"><span class="hidden sm:inline">Hull: </span><strong id="combat-hull">5</strong>/<strong id="combat-max-hull">5</strong></span>
         </span>
 
-        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:gap-gutter-md px-2.5 sm:px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
-          <span class="font-mono text-[11px] sm:text-mono-sm text-on-gold-container tabular-nums">Bounty: <strong id="combat-bounty">0</strong> B</span>
-          <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm text-gold tabular-nums">Coins: <strong id="combat-coins">35</strong></span>
-          <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Draw Pile" data-tip="Cards remaining in your 32-card deck waiting to be drawn.">Draw: <strong id="combat-deck-count">24</strong></span>
-          <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Discard Pile" data-tip="Cards already played or redrawn this fight. Shuffles back into Draw when empty.">Disc: <strong id="combat-discard-count">0</strong></span>
+        <div class="flex items-center gap-2 sm:gap-gutter-md px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
+          <span class="hidden md:inline font-mono text-mono-sm text-on-gold-container tabular-nums">Bounty: <strong id="combat-bounty">0</strong> B</span>
+          <span class="hidden md:inline text-dark-outline-variant" aria-hidden="true">|</span>
+          <span class="font-mono text-[11px] sm:text-mono-sm text-gold tabular-nums"><span class="hidden sm:inline">Coins: </span><strong id="combat-coins">35</strong><span class="sm:hidden">c</span></span>
+          <span class="hidden lg:inline text-dark-outline-variant" aria-hidden="true">|</span>
+          <span class="hidden lg:inline font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Draw Pile" data-tip="Cards remaining in your 32-card deck waiting to be drawn.">Draw: <strong id="combat-deck-count">24</strong></span>
+          <span class="hidden lg:inline text-dark-outline-variant" aria-hidden="true">|</span>
+          <span class="hidden lg:inline font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Discard Pile" data-tip="Cards already played or redrawn this fight. Shuffles back into Draw when empty.">Disc: <strong id="combat-discard-count">0</strong></span>
         </div>
 
-        <span id="combat-hazard-badge" hidden class="px-gutter-md py-gutter-xs rounded-full bg-dark-error-container text-dark-on-error-container border border-dark-error/40 font-label text-label-sm"></span>
+        <span id="combat-hazard-badge" hidden class="hidden md:inline px-gutter-md py-gutter-xs rounded-full bg-dark-error-container text-dark-on-error-container border border-dark-error/40 font-label text-label-sm"></span>
       </div>
 
-      <nav class="flex items-center gap-1.5 sm:gap-gutter-sm relative" aria-label="Game controls">
-        <button id="combos-help-btn" type="button" aria-label="Combo Reference" class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-dark-surface-container-high text-gold border border-dark-outline-variant hover:border-gold font-display font-extrabold text-title-md transition-colors duration-state-change ease-state-change cursor-pointer">?</button>
+      <nav class="flex items-center gap-1 sm:gap-gutter-sm relative shrink-0" aria-label="Game controls">
+        <!-- Mobile-only Drawer Triggers (Crew & Skills) -->
+        <button id="mobile-crew-btn" type="button" class="lg:hidden inline-flex items-center gap-1 px-2 py-1 rounded-md bg-dark-surface-container-high text-dark-secondary border border-dark-secondary/40 font-label text-[11px] cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">groups</span>
+          <span id="mobile-crew-badge" class="font-mono tabular-nums">1/5</span>
+        </button>
+        <button id="mobile-skills-btn" type="button" class="lg:hidden inline-flex items-center gap-1 px-2 py-1 rounded-md bg-gold-container text-on-gold-container border border-gold/40 font-label text-[11px] cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_awesome</span>
+          <span id="mobile-skills-badge" class="font-mono tabular-nums">1</span>
+        </button>
+
+        <button id="combos-help-btn" type="button" aria-label="Combo Reference" class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-dark-surface-container-high text-gold border border-dark-outline-variant hover:border-gold font-display font-extrabold text-body-md sm:text-title-md transition-colors duration-state-change ease-state-change cursor-pointer">?</button>
         <div id="combos-popover" hidden class="fixed z-50 w-[min(24rem,calc(100vw-24px))] max-h-[75vh] overflow-y-auto rounded-md bg-dark-surface-container-lowest border-2 border-gold p-gutter-md shadow-2xl">
           <div id="combos-popover-header" class="flex items-center justify-between mb-2 pb-1.5 border-b border-dark-outline-variant/60 cursor-move select-none">
             <span class="font-label text-label-sm text-gold uppercase tracking-wider">Combos (Highest → Lowest)</span>
@@ -276,188 +317,202 @@ globalThis.tailwind.config = {
           <div id="combos-popover-list" class="space-y-1.5 text-body-sm"></div>
         </div>
 
-        <button id="combat-log-btn" type="button" data-tip-title="Voyage Log" data-tip="View recent combat actions, Dream progress, and damage events." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Log</button>
-        <button id="combat-settings-btn" type="button" aria-label="Settings" data-tip-title="Settings" data-tip="Adjust master audio volume." class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span></button>
-        <button id="combat-restart-btn" type="button" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Restart</button>
+        <button id="combat-log-btn" type="button" data-tip-title="Voyage Log" data-tip="View recent combat actions, Dream progress, and damage events." class="hidden md:inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Log</button>
+        <button id="combat-settings-btn" type="button" aria-label="Settings" data-tip-title="Settings" data-tip="Adjust volume, view log, or restart." class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer"><span class="material-symbols-outlined text-[16px] sm:text-[18px]" aria-hidden="true">settings</span></button>
+        <button id="combat-restart-btn" type="button" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="hidden sm:inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Restart</button>
       </nav>
     </header>
 
     <!-- UPPER ARENA -->
-    <main class="flex-1 flex flex-col justify-between gap-2.5 sm:gap-gutter-md">
+    <main class="flex-1 flex flex-col justify-between gap-1.5 sm:gap-2 lg:gap-gutter-md">
 
       <!-- ENEMY BOSS STAGE -->
-      <section id="enemy-stage" aria-label="Enemy Boss" class="rounded-lg bg-dark-surface-container border border-dark-outline-variant px-3 sm:px-gutter-lg py-2.5 sm:py-gutter-md shadow-xl flex flex-col gap-2.5 sm:gap-gutter-md">
+      <section id="enemy-stage" aria-label="Enemy Boss" class="rounded-lg bg-dark-surface-container border border-dark-outline-variant px-2.5 sm:px-4 lg:px-gutter-lg py-2 lg:py-gutter-md shadow-xl flex flex-col gap-1.5 lg:gap-gutter-md">
         <!-- Centered Boss Health Bar -->
-        <div class="w-full max-w-2xl mx-auto flex flex-col gap-gutter-xs">
+        <div class="w-full max-w-2xl mx-auto flex flex-col gap-1">
           <div class="flex items-baseline justify-between gap-gutter-sm">
-            <span class="font-label text-label-sm sm:text-label-lg text-dark-on-surface-variant uppercase tracking-wider">Enemy Resolve</span>
-            <span class="font-mono text-mono-md sm:text-mono-lg text-dark-primary tabular-nums"><span id="enemy-resolve">300</span> / <span id="enemy-resolve-max">300</span></span>
+            <span class="font-label text-[11px] lg:text-label-lg text-dark-on-surface-variant uppercase tracking-wider">Enemy Resolve</span>
+            <span class="font-mono text-mono-md lg:text-mono-lg text-dark-primary tabular-nums"><span id="enemy-resolve">300</span> / <span id="enemy-resolve-max">300</span></span>
           </div>
-          <div class="w-full h-4 sm:h-5 rounded-full bg-dark-surface-dim border border-dark-outline-variant overflow-hidden p-gutter-xs">
+          <div class="w-full h-3 lg:h-5 rounded-full bg-dark-surface-dim border border-dark-outline-variant overflow-hidden p-0.5 lg:p-gutter-xs">
             <div id="enemy-resolve-bar" class="h-full w-full rounded-full bg-dark-primary-container transition-all duration-state-change ease-state-change"></div>
           </div>
         </div>
 
-        <!-- Boss Identity, Objective & Abilities, Incoming Strike -->
-        <div class="grid grid-cols-1 md:grid-cols-12 items-center gap-2.5 sm:gap-gutter-md pt-gutter-xs border-t border-dark-outline-variant/60">
+        <!-- Boss Identity, Objective & Incoming Strike -->
+        <div class="flex items-center justify-between gap-2 lg:grid lg:grid-cols-12 lg:gap-gutter-md pt-1 lg:pt-gutter-xs border-t border-dark-outline-variant/60">
           <!-- Identity + Portrait -->
-          <div class="md:col-span-5 lg:col-span-4 flex items-center gap-2.5 sm:gap-gutter-md">
-            <img id="enemy-img" src="" alt="Enemy portrait" class="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-md object-cover object-top border-2 border-dark-primary-container shadow-lg shrink-0">
-            <div class="flex flex-col gap-gutter-xs min-w-0">
-              <div class="flex flex-wrap items-center gap-gutter-sm">
-                <span id="enemy-title" class="font-label text-[11px] sm:text-label-sm px-2 sm:px-gutter-sm py-0.5 sm:py-gutter-xs rounded-full bg-dark-primary-container text-dark-on-primary-container">Marine Captain</span>
+          <div class="lg:col-span-4 flex items-center gap-2 lg:gap-gutter-md min-w-0">
+            <img id="enemy-img" src="" alt="Enemy portrait" class="w-11 h-11 sm:w-14 sm:h-14 lg:w-20 lg:h-20 rounded-md object-cover object-top border-2 border-dark-primary-container shadow-lg shrink-0">
+            <div class="flex flex-col gap-0.5 lg:gap-gutter-xs min-w-0">
+              <div class="hidden lg:flex flex-wrap items-center gap-gutter-sm">
+                <span id="enemy-title" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-primary-container text-dark-on-primary-container">Marine Captain</span>
               </div>
-              <h1 id="enemy-name" class="font-headline text-title-md sm:text-headline-md text-dark-on-surface truncate">Axe-Hand Morgan</h1>
-              <div id="enemy-rule-badge" class="inline-flex items-center gap-gutter-xs px-2 sm:px-gutter-sm py-0.5 sm:py-gutter-xs rounded bg-dark-error-container text-dark-on-error-container border border-dark-error/40 w-fit font-body text-[11px] sm:text-body-sm"></div>
+              <h1 id="enemy-name" class="font-headline text-label-lg sm:text-title-md lg:text-headline-md text-dark-on-surface truncate">Axe-Hand Morgan</h1>
+              <div id="enemy-rule-badge" class="inline-flex items-center gap-1 px-1.5 lg:px-gutter-sm py-0.5 rounded bg-dark-error-container text-dark-on-error-container border border-dark-error/40 w-fit max-w-full font-body text-[10px] lg:text-body-sm leading-tight"></div>
             </div>
           </div>
 
-          <!-- Battle Goal & Suggested Combo (Dead Center) -->
-          <div class="md:col-span-4 flex flex-col items-center justify-center gap-gutter-xs text-center mx-auto">
-            <span id="combat-goal-threat" class="font-body text-body-sm sm:text-body-md text-on-gold-container">Deal 300 damage with 4 attacks. Next Strike: 16.</span>
-            <span id="combat-tutorial-hint" hidden class="font-label text-[11px] sm:text-label-sm px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-high text-dark-secondary border border-dark-secondary/30"></span>
+          <!-- Battle Goal & Suggested Combo (Desktop Center) -->
+          <div class="hidden lg:flex lg:col-span-4 flex-col items-center justify-center gap-gutter-xs text-center mx-auto">
+            <span id="combat-goal-threat" class="font-body text-body-md text-on-gold-container">Deal 300 damage with 4 attacks. Next Strike: 16.</span>
+            <span id="combat-tutorial-hint" hidden class="font-label text-label-sm px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-high text-dark-secondary border border-dark-secondary/30"></span>
           </div>
 
           <!-- Incoming Strike Intent -->
-          <div class="md:col-span-3 lg:col-span-4 flex md:justify-end">
-            <div class="w-full md:w-auto md:min-w-28 lg:min-w-36 flex md:flex-col items-center justify-between md:justify-center gap-gutter-xs px-3 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded-md bg-dark-surface-container-high border border-dark-primary/40">
-              <span class="font-label text-label-sm text-dark-primary uppercase">Next Strike</span>
-              <div class="flex items-center gap-gutter-xs">
-                <span class="material-symbols-outlined text-title-md sm:text-headline-md text-dark-primary" aria-hidden="true">bolt</span>
-                <span id="enemy-strike" class="font-headline text-headline-md sm:text-headline-lg text-dark-on-surface tabular-nums">16</span>
+          <div class="lg:col-span-4 flex justify-end shrink-0">
+            <div class="lg:min-w-36 flex flex-col items-center justify-center gap-0.5 px-2.5 lg:px-gutter-md py-1 lg:py-gutter-sm rounded-md bg-dark-surface-container-high border border-dark-primary/40">
+              <span class="font-label text-[10px] lg:text-label-sm text-dark-primary uppercase">Strike</span>
+              <div class="flex items-center gap-0.5 lg:gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-md lg:text-headline-md text-dark-primary" aria-hidden="true">bolt</span>
+                <span id="enemy-strike" class="font-headline text-title-md lg:text-headline-lg text-dark-on-surface tabular-nums">16</span>
               </div>
-              <span class="font-body text-[11px] sm:text-body-sm text-dark-on-surface-variant">Blocked by Guard</span>
+              <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Blocked by Guard</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- CREW JOKER SHELF (Horizontal Swipe on Closed Fold, 5-Col Row on Open Fold & Desktop) -->
-      <section aria-label="Crew Slots" class="flex flex-col gap-1.5 sm:gap-gutter-sm">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-gutter-sm">
-            <h2 class="font-title text-label-lg sm:text-title-md text-dark-on-surface uppercase tracking-wider">Crew Slots</h2>
-            <span class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high text-gold border border-gold/30 tabular-nums"><span id="combat-crew-count">1</span> / 5 Active</span>
+      <!-- CREW JOKER SHELF (Drawer on Mobile < lg, Inline 5-Col Row on Desktop lg:) -->
+      <div id="crew-drawer-shell" class="mobile-drawer-shell">
+        <section aria-label="Crew Slots" class="mobile-drawer-card flex flex-col gap-2 lg:gap-gutter-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-gutter-sm">
+              <h2 class="font-title text-title-md text-dark-on-surface uppercase tracking-wider">Crew Slots</h2>
+              <span class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high text-gold border border-gold/30 tabular-nums"><span id="combat-crew-count">1</span> / 5 Active</span>
+            </div>
+            <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Crew triggers score left to right during Attack &amp; Guard</span>
+            <button id="crew-drawer-close" type="button" class="lg:hidden px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Done</button>
           </div>
-          <span class="hidden sm:inline font-body text-body-sm text-dark-on-surface-variant">Crew triggers score left to right during Attack &amp; Guard</span>
-        </div>
 
-        <div id="combat-crew-slots" class="flex overflow-x-auto no-scrollbar snap-x gap-2 pb-1 md:grid md:grid-cols-5 md:gap-2.5 lg:gap-gutter-md md:overflow-visible md:pb-0 items-stretch"></div>
-      </section>
+          <div id="combat-crew-slots" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 lg:gap-gutter-md items-stretch"></div>
+        </section>
+      </div>
 
       <!-- LOWER PLAY AREA: SKILLS CONTAINER + COMBAT COMMAND DECK -->
-      <div class="flex flex-col gap-gutter-sm">
-        <!-- SKILLS CONTAINER (Sits on top of the Hand bar) -->
-        <section id="abilities-panel" aria-label="Skills Container" class="rounded-lg bg-dark-surface-container-low border border-dashed border-dark-outline-variant px-gutter-md py-gutter-sm min-h-12 flex flex-wrap items-center justify-between gap-gutter-md">
-          <div class="flex flex-wrap items-center gap-gutter-sm">
-            <span class="font-label text-label-lg text-dark-on-surface uppercase tracking-wider">Skills</span>
-            <button id="captain-power-btn" type="button" class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container text-on-gold-container border border-gold/40 hover:brightness-110 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"></button>
-            <span class="font-mono text-mono-sm text-dark-secondary ml-1" data-tip-title="Haki Tokens" data-tip="You get 3 Haki tokens per arc. Unused tokens expire when the arc ends.">Haki <strong id="combat-haki">3</strong>:</span>
-            <button id="haki-obs-btn" type="button" aria-label="Observation Haki" data-tip-title="Observation Haki (1 Token)" data-tip="See the next 5 cards in the draw pile and reorder them." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
-            <button id="haki-arm-pwr-btn" type="button" aria-label="Armament Haki +50 Power" data-tip-title="Armament Haki: +50 Power (1 Token)" data-tip="Your cards ignore debuffs this turn and gain +50 Power." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-primary/40 text-dark-primary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span></button>
-            <button id="haki-arm-grd-btn" type="button" aria-label="Armament Haki Double Guard" data-tip-title="Armament Haki: Double Guard (1 Token)" data-tip="Your cards ignore debuffs this turn and your Guard is doubled." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-tertiary/40 text-dark-tertiary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span></button>
-            <button id="haki-conq-btn" type="button" aria-label="Conqueror's Haki" data-tip-title="Conqueror's Haki (3 Tokens)" data-tip="Cancels the boss rule for this turn." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container border border-gold/50 text-on-gold-container hover:brightness-110 cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">flare</span></button>
-          </div>
-          <div class="flex flex-wrap items-center gap-gutter-sm">
-            <div id="devil-fruit-bar" class="flex flex-wrap items-center gap-1.5"></div>
-            <div id="fruit-target-banner" hidden class="font-label text-label-sm text-dark-primary animate-pulse">Click a card in hand to feed Fruit (click Fruit again to cancel)</div>
-          </div>
-        </section>
+      <div class="flex flex-col gap-1.5 lg:gap-gutter-sm">
+        <!-- SKILLS CONTAINER (Drawer on Mobile < lg, Inline Bar on Desktop lg:) -->
+        <div id="skills-drawer-shell" class="mobile-drawer-shell">
+          <section id="abilities-panel" aria-label="Skills Container" class="mobile-drawer-card lg:rounded-lg lg:bg-dark-surface-container-low lg:border lg:border-dashed lg:border-dark-outline-variant lg:px-gutter-md lg:py-gutter-sm lg:min-h-12 flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-3 lg:gap-gutter-md">
+            <div class="flex items-center justify-between lg:hidden border-b border-dark-outline-variant/60 pb-2">
+              <span class="font-headline text-title-md text-gold">Captain, Haki &amp; Devil Fruits</span>
+              <button id="skills-drawer-close" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Done</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 lg:gap-gutter-sm">
+              <span class="font-label text-label-lg text-dark-on-surface uppercase tracking-wider">Skills</span>
+              <button id="captain-power-btn" type="button" class="w-9 h-9 lg:w-8 lg:h-8 rounded-full inline-flex items-center justify-center bg-gold-container text-on-gold-container border border-gold/40 hover:brightness-110 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"></button>
+              <span class="font-mono text-mono-sm text-dark-secondary ml-1" data-tip-title="Haki Charges" data-tip="Start with 1 Haki charge. Gain +1 after every boss you defeat.">Haki <strong id="combat-haki">1</strong>:</span>
+              <button id="haki-arm-grd-btn" type="button" aria-label="Armament Haki Double Guard" data-tip-title="Armament Haki: Double Guard (1 Charge)" data-tip="Your cards ignore debuffs this turn and your Guard is doubled." class="w-9 h-9 lg:w-8 lg:h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-tertiary/40 text-dark-tertiary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span></button>
+              <button id="haki-obs-btn" type="button" aria-label="Observation Haki" data-tip-title="Observation Haki (2 Charges)" data-tip="See the next 5 cards in the draw pile and reorder them." class="w-9 h-9 lg:w-8 lg:h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
+              <button id="haki-conq-btn" type="button" aria-label="Conqueror's Haki" data-tip-title="Conqueror's Haki (3 Charges)" data-tip="Cancels the boss rule for this turn." class="w-9 h-9 lg:w-8 lg:h-8 rounded-full inline-flex items-center justify-center bg-gold-container border border-gold/50 text-on-gold-container hover:brightness-110 cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">flare</span></button>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <div id="devil-fruit-bar" class="flex flex-wrap items-center gap-1.5"></div>
+              <div id="fruit-target-banner" hidden class="font-label text-label-sm text-dark-primary animate-pulse">Tap a card in hand to feed Fruit</div>
+            </div>
+            <p class="lg:hidden text-[11px] text-dark-on-surface-variant leading-snug">
+              Shield = Armament (1) · Eye = Observation (2) · Star = Conqueror's (3)
+            </p>
+          </section>
+        </div>
 
         <!-- Contextual Mode Banner (Law Room / Buggy Chop / Usopp Lie) -->
-        <div id="mode-helper-bar" hidden class="bg-dark-secondary-container/40 border border-dark-secondary/50 rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-2 text-body-sm">
+        <div id="mode-helper-bar" hidden class="bg-dark-secondary-container/40 border border-dark-secondary/50 rounded-md px-2.5 lg:px-gutter-md py-1.5 lg:py-gutter-sm flex flex-wrap items-center justify-between gap-2 text-body-sm">
           <span id="mode-helper-text" class="font-label text-label-sm text-dark-secondary"></span>
           <div id="mode-helper-actions" class="flex items-center gap-1.5"></div>
         </div>
 
-        <!-- LOWER COMMAND DECK: Responsive for Z Fold 7 Closed (<768px), Z Fold 7 Open (768-1023px), Desktop (1024px+) -->
-        <section aria-label="Combat Command Deck" class="grid grid-cols-1 md:grid-cols-12 gap-3 lg:gap-gutter-lg items-start">
+        <!-- LOWER COMMAND DECK: Zero-Scroll Mobile (<1024px) & 3-Column Desktop (1024px+) -->
+        <section aria-label="Combat Command Deck" class="grid grid-cols-1 lg:grid-cols-12 gap-1.5 sm:gap-2.5 lg:gap-gutter-lg items-start">
 
         <!-- LEFT: Balatro-Style Score, Guard & Resource Console -->
-        <aside class="order-1 md:order-2 md:col-span-8 lg:order-1 lg:col-span-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3 lg:p-gutter-md shadow-xl flex flex-col gap-2 sm:gap-gutter-sm">
-          <div class="flex flex-col gap-gutter-xs">
+        <aside class="order-1 lg:col-span-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant p-2 lg:p-gutter-md shadow-xl flex flex-col gap-1.5 lg:gap-gutter-sm">
+          <div class="flex flex-col gap-1">
             <div class="flex items-center justify-between gap-gutter-sm">
-              <span id="preview-hand-name" class="font-label text-label-lg text-dark-on-surface">Select 1–5 Cards</span>
-              <span id="selected-count" class="font-mono text-mono-sm text-gold tabular-nums">0 / 5</span>
+              <span id="preview-hand-name" class="font-label text-label-sm lg:text-label-lg text-dark-on-surface truncate">Select 1–5 Cards</span>
+              <span id="selected-count" class="font-mono text-[11px] lg:text-mono-sm text-gold tabular-nums shrink-0">0 / 5</span>
             </div>
 
             <!-- Power x Will = Damage -->
-            <div class="rounded-md bg-dark-surface-dim border border-dark-outline-variant px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
-              <div class="flex items-center justify-between">
+            <div class="rounded-md bg-dark-surface-dim border border-dark-outline-variant px-2 lg:px-gutter-md py-1.5 lg:py-gutter-sm flex flex-col gap-1 lg:gap-gutter-sm">
+              <div class="hidden lg:flex items-center justify-between">
                 <span class="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Attack Output</span>
                 <span class="font-label text-label-sm text-gold">Power × Will</span>
               </div>
               <div class="grid grid-cols-11 items-center gap-1 text-center">
                 <div class="col-span-3 flex flex-col items-center">
-                  <span class="text-[10px] font-label uppercase text-dark-secondary mb-0.5">Power</span>
-                  <span id="preview-power" class="w-full font-mono text-mono-lg text-dark-secondary tabular-nums px-2 py-1 rounded bg-dark-secondary-container/40 border border-dark-secondary/30">0</span>
+                  <span class="text-[9px] lg:text-[10px] font-label uppercase text-dark-secondary">Power</span>
+                  <span id="preview-power" class="w-full font-mono text-mono-md lg:text-mono-lg text-dark-secondary tabular-nums px-1.5 lg:px-2 py-0.5 lg:py-1 rounded bg-dark-secondary-container/40 border border-dark-secondary/30">0</span>
                 </div>
-                <span class="col-span-1 font-title text-title-md text-dark-outline pt-4">×</span>
+                <span class="col-span-1 font-title text-body-md lg:text-title-md text-dark-outline pt-3 lg:pt-4">×</span>
                 <div class="relative col-span-3 flex flex-col items-center">
-                  <span class="text-[10px] font-label uppercase text-dark-primary mb-0.5">Will</span>
-                  <span id="preview-will" class="w-full font-mono text-mono-lg text-dark-primary tabular-nums px-2 py-1 rounded bg-dark-primary-container/30 border border-dark-primary/30">0</span>
+                  <span class="text-[9px] lg:text-[10px] font-label uppercase text-dark-primary">Will</span>
+                  <span id="preview-will" class="w-full font-mono text-mono-md lg:text-mono-lg text-dark-primary tabular-nums px-1.5 lg:px-2 py-0.5 lg:py-1 rounded bg-dark-primary-container/30 border border-dark-primary/30">0</span>
                 </div>
-                <span class="col-span-1 font-title text-title-md text-dark-outline pt-4">=</span>
+                <span class="col-span-1 font-title text-body-md lg:text-title-md text-dark-outline pt-3 lg:pt-4">=</span>
                 <div class="col-span-3 flex flex-col items-center">
-                  <span class="text-[10px] font-label uppercase text-gold mb-0.5">Damage</span>
-                  <span id="preview-damage" class="w-full font-headline text-headline-md text-gold tabular-nums px-2 py-1 rounded bg-gold-container/40 border border-gold/30">0</span>
+                  <span class="text-[9px] lg:text-[10px] font-label uppercase text-gold">Damage</span>
+                  <span id="preview-damage" class="w-full font-headline text-title-md lg:text-headline-md text-gold tabular-nums px-1.5 lg:px-2 py-0.5 lg:py-1 rounded bg-gold-container/40 border border-gold/30">0</span>
                 </div>
               </div>
-              <div id="preview-breakdown" class="text-[11px] text-dark-on-surface-variant leading-snug pt-1 border-t border-dark-outline-variant/50">Played cards attack · Kept cards guard</div>
+              <div id="preview-breakdown" class="hidden lg:block text-[11px] text-dark-on-surface-variant leading-snug pt-1 border-t border-dark-outline-variant/50">Played cards attack · Kept cards guard</div>
             </div>
           </div>
 
-          <!-- Guard vs Strike Readout -->
-          <div id="preview-guard-box" class="rounded-md bg-dark-secondary-container/40 border border-dark-secondary/40 px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
-            <div class="flex items-center justify-between gap-gutter-sm">
-              <div class="flex items-center gap-gutter-xs">
-                <span class="material-symbols-outlined text-title-md text-dark-secondary" aria-hidden="true">shield</span>
-                <span class="font-label text-label-lg text-dark-on-surface">Guard</span>
+          <!-- Guard vs Strike + Attacks/Maneuvers (Side-by-side on mobile, stacked on desktop) -->
+          <div class="grid grid-cols-2 lg:grid-cols-1 gap-1.5 lg:gap-gutter-sm">
+            <!-- Guard vs Strike Readout -->
+            <div id="preview-guard-box" class="rounded-md bg-dark-secondary-container/40 border border-dark-secondary/40 px-2 lg:px-gutter-md py-1 lg:py-gutter-sm flex flex-col justify-center gap-0.5">
+              <div class="flex items-center justify-between gap-1">
+                <div class="flex items-center gap-1">
+                  <span class="material-symbols-outlined text-body-md lg:text-title-md text-dark-secondary" aria-hidden="true">shield</span>
+                  <span class="font-label text-[11px] lg:text-label-lg text-dark-on-surface">Guard</span>
+                </div>
+                <span class="font-mono text-[11px] lg:text-mono-md text-dark-secondary tabular-nums"><span id="preview-guard">0</span>/<span id="preview-strike-val">16</span></span>
               </div>
-              <span class="font-mono text-mono-md text-dark-secondary tabular-nums"><span id="preview-guard">0</span> / <span id="preview-strike-val">16</span> Strike</span>
+              <div class="flex items-center justify-between gap-1">
+                <span id="preview-dream-hint" class="font-label text-[10px] lg:text-label-sm text-dark-on-secondary-container truncate">Blocks Strike</span>
+                <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Kept</span>
+              </div>
             </div>
-            <div class="flex items-center justify-between gap-gutter-sm">
-              <span id="preview-dream-hint" class="font-label text-label-sm text-dark-on-secondary-container truncate">Guard Blocks Strike</span>
-              <span class="font-body text-body-sm text-dark-on-surface-variant">Kept</span>
+
+            <!-- Attacks & Maneuvers Remaining -->
+            <div class="grid grid-cols-2 gap-1.5 lg:gap-gutter-sm">
+              <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-1.5 lg:px-gutter-md py-1 flex flex-col items-center justify-center">
+                <span class="font-label text-[9px] lg:text-label-sm text-dark-on-surface-variant uppercase">Atk</span>
+                <span class="font-mono text-[12px] lg:text-mono-md text-dark-primary tabular-nums"><span id="attacks-left">4</span>/4</span>
+              </div>
+              <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-1.5 lg:px-gutter-md py-1 flex flex-col items-center justify-center">
+                <span class="font-label text-[9px] lg:text-label-sm text-dark-on-surface-variant uppercase">Mnv</span>
+                <span class="font-mono text-[12px] lg:text-mono-md text-dark-secondary tabular-nums"><span id="maneuvers-left">3</span>/3</span>
+              </div>
             </div>
           </div>
 
-          <!-- Attacks & Maneuvers Remaining -->
-          <div class="grid grid-cols-2 gap-gutter-sm">
-            <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-gutter-md py-gutter-xs flex flex-col items-center">
-              <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">Attacks</span>
-              <span class="font-mono text-mono-md text-dark-primary tabular-nums"><span id="attacks-left">4</span> / 4</span>
-            </div>
-            <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-gutter-md py-gutter-xs flex flex-col items-center">
-              <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">Maneuvers</span>
-              <span class="font-mono text-mono-md text-dark-secondary tabular-nums"><span id="maneuvers-left">3</span> / 3</span>
-            </div>
-          </div>
-
-          <button id="usopp-lie-btn" type="button" hidden data-tip-title="Usopp's Lie" data-tip="Declare a new value (3–10) for 1 selected card before attacking. 25% chance it fails unless Awakened." class="w-full py-gutter-xs rounded bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary font-label text-label-sm hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40">Usopp: Lie Value</button>
+          <button id="usopp-lie-btn" type="button" hidden data-tip-title="Usopp's Lie" data-tip="Declare a new value (3–10) for 1 selected card before attacking. 25% chance it fails unless Awakened." class="w-full py-1 rounded bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary font-label text-label-sm hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40">Usopp: Lie Value</button>
         </aside>
 
         <!-- CENTER: Fanned Playing Card Hand (5:7 Aspect Ratio) -->
-        <div class="order-2 md:order-1 md:col-span-12 lg:order-2 lg:col-span-7 flex flex-col gap-2 sm:gap-gutter-sm">
-          <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-gutter-sm px-2.5 sm:px-gutter-md py-2 sm:py-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant">
-            <div class="flex items-center gap-2 sm:gap-gutter-sm">
-              <span class="font-label text-label-sm sm:text-label-lg text-dark-on-surface">Hand (<span id="hand-count">8</span>)</span>
+        <div class="order-2 lg:col-span-7 flex flex-col gap-1.5 lg:gap-gutter-sm">
+          <div class="flex items-center justify-between gap-1.5 px-2 lg:px-gutter-md py-1.5 lg:py-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant">
+            <div class="flex items-center gap-1.5 lg:gap-gutter-sm">
+              <span class="hidden sm:inline font-label text-label-sm lg:text-label-lg text-dark-on-surface">Hand (<span id="hand-count">8</span>)</span>
               <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Left-click: Play · Right-click: Redraw</span>
               <!-- Touch Tap Mode Toggle for Mobile / Z Fold 7 -->
               <div class="inline-flex lg:hidden rounded bg-dark-surface-container border border-dark-outline-variant p-0.5 text-[11px] font-label" role="group" aria-label="Tap mode">
-                <button id="tap-mode-play-btn" type="button" class="px-2 py-0.5 rounded bg-gold text-on-gold cursor-pointer">Tap: Play</button>
+                <button id="tap-mode-play-btn" type="button" class="px-2 py-0.5 rounded bg-gold text-on-gold cursor-pointer">Play</button>
                 <button id="tap-mode-redraw-btn" type="button" class="px-2 py-0.5 rounded text-dark-on-surface-variant cursor-pointer">Redraw</button>
               </div>
             </div>
-            <div class="flex items-center gap-gutter-xs">
-              <button id="sort-rank-btn" type="button" data-tip-title="Sort by Value" data-tip="Sort your hand from highest value (10) to lowest (3)." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] sm:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Value</button>
-              <button id="sort-suit-btn" type="button" data-tip-title="Sort by Suit" data-tip="Group your hand by suit: Blades (♠), Fists (♣), Berries (♦), Hearts (♥)." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] sm:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Suit</button>
+            <div class="flex items-center gap-1 lg:gap-gutter-xs">
+              <button id="sort-rank-btn" type="button" data-tip-title="Sort by Value" data-tip="Sort your hand from highest value (10) to lowest (3)." class="inline-flex items-center justify-center px-2 lg:px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] lg:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Value</button>
+              <button id="sort-suit-btn" type="button" data-tip-title="Sort by Suit" data-tip="Group your hand by suit: Blades (♠), Fists (♣), Berries (♦), Hearts (♥)." class="inline-flex items-center justify-center px-2 lg:px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] lg:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Suit</button>
             </div>
           </div>
 
-          <div id="hand-cards" class="relative flex items-end justify-center pt-5 sm:pt-gutter-lg pb-2 sm:pb-gutter-sm px-1 sm:px-gutter-md min-h-36 sm:min-h-48 lg:min-h-52 overflow-visible"></div>
+          <div id="hand-cards" class="relative flex items-end justify-center pt-4 sm:pt-6 lg:pt-gutter-lg pb-1 sm:pb-2 lg:pb-gutter-sm px-1 lg:px-gutter-md min-h-32 sm:min-h-44 lg:min-h-52 overflow-visible"></div>
 
-          <div class="flex flex-wrap items-center justify-center gap-gutter-md text-body-sm">
+          <div class="hidden lg:flex flex-wrap items-center justify-center gap-gutter-md text-body-sm">
             <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-on-surface-variant"><img src="assets/cards/Blades.png" alt="Blades" class="w-3.5 h-3.5 object-contain">Blades</span>
             <span class="text-dark-outline-variant" aria-hidden="true">·</span>
             <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-tertiary"><img src="assets/cards/Fists.png" alt="Fists" class="w-3.5 h-3.5 object-contain">Fists</span>
@@ -468,22 +523,22 @@ globalThis.tailwind.config = {
           </div>
         </div>
 
-        <!-- RIGHT: Primary Combat Actions (2-Col Thumb Row on Closed Fold, Stacked on Open Fold & Desktop) -->
-        <div class="order-3 md:col-span-4 lg:col-span-2 grid grid-cols-2 md:flex md:flex-col gap-2 sm:gap-gutter-sm">
-          <button id="attack-btn" type="button" data-tip-title="Attack" data-tip="Play 1–5 selected cards to deal damage. Unselected cards stay in hand as Guard." class="w-full inline-flex flex-col items-center justify-center gap-gutter-xs px-gutter-md py-gutter-md rounded-lg bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg shadow-xl border border-dark-primary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-            <div class="flex items-center gap-gutter-sm">
-              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">swords</span>
-              <span class="font-headline text-headline-md">Attack</span>
+        <!-- RIGHT: Primary Combat Actions (Thumb Row on Mobile, Stacked Column on Desktop) -->
+        <div class="order-3 lg:col-span-2 grid grid-cols-2 lg:flex lg:flex-col gap-2 lg:gap-gutter-sm">
+          <button id="attack-btn" type="button" data-tip-title="Attack" data-tip="Play 1–5 selected cards to deal damage. Unselected cards stay in hand as Guard." class="w-full inline-flex flex-col items-center justify-center gap-0.5 lg:gap-gutter-xs px-3 lg:px-gutter-md py-2.5 lg:py-gutter-md rounded-lg bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg shadow-xl border border-dark-primary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <div class="flex items-center gap-1.5 lg:gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md lg:text-headline-md" aria-hidden="true">swords</span>
+              <span class="font-headline text-title-md lg:text-headline-md">Attack</span>
             </div>
-            <span class="font-body text-body-sm text-dark-on-primary-container">Play selected</span>
+            <span class="hidden lg:inline font-body text-body-sm text-dark-on-primary-container">Play selected</span>
           </button>
 
-          <button id="maneuver-btn" type="button" data-tip-title="Maneuver" data-tip="Discard right-clicked cards and draw the same number. Your left-clicked Play cards stay selected!" class="w-full inline-flex flex-col items-center justify-center gap-gutter-xs px-gutter-md py-gutter-md rounded-lg bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-lg shadow-xl border border-dark-secondary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
-            <div class="flex items-center gap-gutter-sm">
+          <button id="maneuver-btn" type="button" data-tip-title="Maneuver" data-tip="Discard right-clicked cards and draw the same number. Your left-clicked Play cards stay selected!" class="w-full inline-flex flex-col items-center justify-center gap-0.5 lg:gap-gutter-xs px-3 lg:px-gutter-md py-2.5 lg:py-gutter-md rounded-lg bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-lg shadow-xl border border-dark-secondary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <div class="flex items-center gap-1.5 lg:gap-gutter-sm">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">swap_horiz</span>
-              <span class="font-title text-title-md">Maneuver</span>
+              <span class="font-title text-label-lg lg:text-title-md">Maneuver</span>
             </div>
-            <span class="font-body text-body-sm text-dark-on-secondary-container/90">Redraw (<span id="redraw-count">0</span>)</span>
+            <span class="font-body text-[11px] lg:text-body-sm text-dark-on-secondary-container/90">Redraw (<span id="redraw-count">0</span>)</span>
           </button>
         </div>
 
@@ -559,14 +614,14 @@ globalThis.tailwind.config = {
   </div>
 
   <!-- OBSERVATION HAKI MODAL -->
-  <div id="observation-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-xl bg-dark-surface-container border-2 border-dark-secondary rounded-lg p-gutter-lg space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-headline text-headline-md text-dark-secondary">Observation Haki — Next 5 Cards</h3>
-        <button id="obs-done-btn" type="button" class="px-4 py-1.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-sm cursor-pointer">Confirm Order</button>
+  <div id="observation-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl bg-dark-surface-container border-2 border-dark-secondary rounded-lg p-4 sm:p-gutter-lg space-y-4 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-headline text-title-md sm:text-headline-md text-dark-secondary">Observation Haki — Next 5 Cards</h3>
+        <button id="obs-done-btn" type="button" class="px-4 py-1.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-sm border border-dark-secondary/40 hover:brightness-110 cursor-pointer">Confirm Order</button>
       </div>
-      <p class="font-body text-body-sm text-dark-on-surface-variant">Reorder the top 5 cards of your draw pile. Top card is drawn first.</p>
-      <div id="obs-cards-list" class="space-y-2"></div>
+      <p class="font-body text-body-sm text-dark-on-surface-variant">Drag and drop cards horizontally to reorder your draw pile. Leftmost card (#1) is drawn first.</p>
+      <div id="obs-cards-list" class="flex items-end justify-center gap-2 sm:gap-3 py-3 px-1"></div>
     </div>
   </div>
 
@@ -603,6 +658,11 @@ globalThis.tailwind.config = {
           <button id="settings-mute-btn" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Mute</button>
         </div>
       </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="settings-log-btn" type="button" class="px-3 py-2 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Voyage Log</button>
+        <button id="settings-restart-btn" type="button" class="px-3 py-2 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm border border-dark-error/40 hover:brightness-110 cursor-pointer">Restart Run</button>
+      </div>
     </div>
   </div>
 
@@ -621,6 +681,6 @@ globalThis.tailwind.config = {
     <div id="game-tooltip-body" class="font-body text-body-sm text-dark-on-surface leading-snug"></div>
   </div>
 
-  <script type="module" src="src/main.js?v=22"></script>
+  <script type="module" src="src/main.js?v=25"></script>
 </body>
 </html>
