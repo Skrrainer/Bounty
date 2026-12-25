@@ -26,17 +26,36 @@ const SOUND_NAMES = [
   'victory',
 ];
 
+const VOLUME_STORAGE_KEY = 'grand_line_gamble_volume';
+
 class AudioManager {
   constructor() {
     this.ctx = null;
     this.buffers = new Map();
     this.loaded = false;
-    this.masterVolume = 0.8;
+    this.masterVolume = this.loadSavedVolume();
     this.muted = false;
+  }
+
+  loadSavedVolume() {
+    try {
+      const raw = localStorage.getItem(VOLUME_STORAGE_KEY);
+      if (raw !== null && !Number.isNaN(Number(raw))) {
+        return Math.max(0, Math.min(1, Number(raw)));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return 0.5;
   }
 
   setVolume(val) {
     this.masterVolume = Math.max(0, Math.min(1, Number(val)));
+    try {
+      localStorage.setItem(VOLUME_STORAGE_KEY, String(this.masterVolume));
+    } catch {
+      // Ignore storage errors
+    }
   }
 
   setMuted(flag) {

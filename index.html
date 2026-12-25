@@ -258,9 +258,9 @@ globalThis.tailwind.config = {
           <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
           <span class="font-mono text-[11px] sm:text-mono-sm text-gold tabular-nums">Coins: <strong id="combat-coins">35</strong></span>
           <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm text-dark-on-surface-variant tabular-nums">Draw: <strong id="combat-deck-count">40</strong></span>
+          <span class="font-mono text-[11px] sm:text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Draw Pile" data-tip="Cards remaining in your 32-card deck waiting to be drawn.">Draw: <strong id="combat-deck-count">24</strong></span>
           <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm text-dark-on-surface-variant tabular-nums">Disc: <strong id="combat-discard-count">0</strong></span>
+          <span class="font-mono text-[11px] sm:text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Discard Pile" data-tip="Cards already played or redrawn this fight. Shuffles back into Draw when empty.">Disc: <strong id="combat-discard-count">0</strong></span>
         </div>
 
         <span id="combat-hazard-badge" hidden class="px-gutter-md py-gutter-xs rounded-full bg-dark-error-container text-dark-on-error-container border border-dark-error/40 font-label text-label-sm"></span>
@@ -277,6 +277,7 @@ globalThis.tailwind.config = {
         </div>
 
         <button id="combat-log-btn" type="button" data-tip-title="Voyage Log" data-tip="View recent combat actions, Dream progress, and damage events." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Log</button>
+        <button id="combat-settings-btn" type="button" aria-label="Settings" data-tip-title="Settings" data-tip="Adjust master audio volume." class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span></button>
         <button id="combat-restart-btn" type="button" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Restart</button>
       </nav>
     </header>
@@ -503,6 +504,7 @@ globalThis.tailwind.config = {
         <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-on-gold-container">Bounty: <strong id="port-bounty">0</strong> B</span>
         <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-gold">Coins: <strong id="port-coins">35</strong></span>
         <button id="port-next-btn" type="button" class="px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm hover:brightness-110 cursor-pointer">Next Boss →</button>
+        <button id="port-settings-btn" type="button" aria-label="Settings" data-tip-title="Settings" data-tip="Adjust master audio volume." class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span></button>
         <button id="port-restart-btn" type="button" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Restart</button>
       </div>
     </header>
@@ -579,6 +581,31 @@ globalThis.tailwind.config = {
     </div>
   </div>
 
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-dark-surface-container border-2 border-gold rounded-lg p-gutter-lg space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-title-md text-gold" aria-hidden="true">settings</span>
+          <h3 class="font-headline text-headline-md text-gold">Settings</h3>
+        </div>
+        <button id="settings-close-btn" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Close</button>
+      </div>
+
+      <div class="space-y-2 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md">
+        <div class="flex items-center justify-between">
+          <label for="settings-volume-slider" class="font-label text-label-lg text-dark-on-surface">Master Volume</label>
+          <span id="settings-volume-value" class="font-mono text-mono-md text-gold tabular-nums">50%</span>
+        </div>
+        <input id="settings-volume-slider" type="range" min="0" max="100" step="1" value="50" class="w-full accent-gold cursor-pointer">
+        <div class="flex items-center justify-between pt-1">
+          <span class="font-body text-body-sm text-dark-on-surface-variant">Saved automatically</span>
+          <button id="settings-mute-btn" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Mute</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- END RUN MODAL -->
   <div id="end-modal" hidden class="fixed inset-0 bg-dark-scrim/80 z-50 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-dark-surface-container border-2 border-gold rounded-lg p-gutter-lg text-center space-y-4 shadow-2xl">
@@ -594,6 +621,6 @@ globalThis.tailwind.config = {
     <div id="game-tooltip-body" class="font-body text-body-sm text-dark-on-surface leading-snug"></div>
   </div>
 
-  <script type="module" src="src/main.js?v=18"></script>
+  <script type="module" src="src/main.js?v=19"></script>
 </body>
 </html>

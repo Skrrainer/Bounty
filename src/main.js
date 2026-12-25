@@ -21,7 +21,7 @@ import {
   resolveAttack,
   shuffle,
 } from './pokerEngine.js?v=18';
-import { audio } from './audioManager.js';
+import { audio } from './audioManager.js?v=19';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -2205,6 +2205,48 @@ function wireEvents() {
 
   $('info-modal-close').addEventListener('click', () => {
     $('info-modal').hidden = true;
+  });
+
+  // Settings Modal (Master Volume)
+  const volSlider = $('settings-volume-slider');
+  const volValue = $('settings-volume-value');
+  const muteBtn = $('settings-mute-btn');
+  const syncVolumeUI = () => {
+    const pct = Math.round(audio.masterVolume * 100);
+    if (volSlider) volSlider.value = String(audio.muted ? 0 : pct);
+    if (volValue) volValue.textContent = audio.muted ? 'Muted' : `${pct}%`;
+    if (muteBtn) muteBtn.textContent = audio.muted ? 'Unmute' : 'Mute';
+  };
+  const openSettings = () => {
+    syncVolumeUI();
+    $('settings-modal').hidden = false;
+  };
+  syncVolumeUI();
+  $('combat-settings-btn')?.addEventListener('click', openSettings);
+  $('port-settings-btn')?.addEventListener('click', openSettings);
+  $('settings-close-btn')?.addEventListener('click', () => {
+    $('settings-modal').hidden = true;
+  });
+  $('settings-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('settings-modal')) $('settings-modal').hidden = true;
+  });
+  volSlider?.addEventListener('input', (e) => {
+    const val = Number(e.target.value) / 100;
+    audio.setMuted(false);
+    audio.setVolume(val);
+    syncVolumeUI();
+  });
+  volSlider?.addEventListener('change', () => {
+    audio.ensureLoaded();
+    audio.play('card_slot');
+  });
+  muteBtn?.addEventListener('click', () => {
+    audio.setMuted(!audio.muted);
+    syncVolumeUI();
+    if (!audio.muted) {
+      audio.ensureLoaded();
+      audio.play('card_slot');
+    }
   });
 
   $('sort-rank-btn').addEventListener('click', () => {
