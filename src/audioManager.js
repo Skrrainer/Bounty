@@ -1,0 +1,102 @@
+const SOUND_NAMES = [
+  'bond_tier1',
+  'bond_tier2',
+  'bond_tier3',
+  'boss_counter',
+  'boss_defeat',
+  'card_hover',
+  'card_lock',
+  'card_recruit',
+  'card_slot',
+  'card_unlock',
+  'card_unslot',
+  'clash_heavy',
+  'clash_impact',
+  'clash_weak',
+  'defeat',
+  'discard_redraw',
+  'discard_select',
+  'energy_reject',
+  'finisher_ready',
+  'guard_break',
+  'relic_trigger',
+  'score_jam',
+  'step_tick',
+  'synergy_bond',
+  'victory',
+];
+
+class AudioManager {
+  constructor() {
+    this.ctx = null;
+    this.buffers = new Map();
+    this.loaded = false;
+    this.masterVolume = 0.8;
+    this.muted = false;
+  }
+
+  setVolume(val) {
+    this.masterVolume = Math.max(0, Math.min(1, Number(val)));
+  }
+
+  setMuted(flag) {
+    this.muted = Boolean(flag);
+  }
+
+  async ensureLoaded() {
+    if (this.loaded) return;
+    this.loaded = true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+
+    // Soft master compressor so overlapping combo sounds never clip or spike loudly
+    this.compressor = this.ctx.createDynamicsCompressor();
+    this.compressor.threshold.value = -14;
+    this.compressor.knee.value = 18;
+    this.compressor.ratio.value = 6;
+    this.compressor.attack.value = 0.003;
+    this.compressor.release.value = 0.15;
+    this.compressor.connect(this.ctx.destination);
+
+    await Promise.all(
+      SOUND_NAMES.map(async (name) => {
+        try {
+          const res = await fetch(`assets/audio/${name}.wav`);
+          if (!res.ok) return;
+          const arr = await res.arrayBuffer();
+          const buf = await this.ctx.decodeAudioData(arr);
+          this.buffers.set(name, buf);
+        } catch {
+          // Ignore missing/unplayable audio in headless or restricted contexts
+        }
+      })
+    );
+  }
+
+  play(name, pitchScale = 1.0, volume = 0.75) {
+    if (this.muted || this.masterVolume <= 0) return;
+    if (!this.ctx) {
+      this.ensureLoaded();
+      return;
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    const buf = this.buffers.get(name);
+    if (!buf) return;
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = pitchScale;
+
+    const gain = this.ctx.createGain();
+    gain.gain.value = volume * this.masterVolume;
+
+    src.connect(gain);
+    gain.connect(this.compressor || this.ctx.destination);
+    src.start(0);
+  }
+}
+
+export const audio = new AudioManager();

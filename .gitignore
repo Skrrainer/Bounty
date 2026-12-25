@@ -1,0 +1,25 @@
+# Build / platform
+.netlify/
+node_modules/
+
+# Unused Godot folders & import artifacts
+export_templates/
+feature_profiles/
+script_templates/
+text_editor_themes/
+*.import
+*.uid
+
+# Legacy unused data & scripts
+data/
+src/cardDatabase.js
+src/comboResolver.js
+src/devEditor.js
+tests/comboResolver.test.mjs
+
+# Design documents
+*.pdf
+
+# OS / Editor
+.DS_Store
+Thumbs.db

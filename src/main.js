@@ -1,0 +1,2427 @@
+import {
+  ARCS,
+  CAPTAINS,
+  CREW_CATALOG,
+  DEBUFF_TYPES,
+  DEVIL_FRUITS,
+  HAND_TYPES,
+  MAP_SPACE_TYPES,
+  PORT_PRICES,
+  SUITS,
+  SUIT_ORDER,
+  rankLabel,
+  rankPower,
+} from './gameData.js?v=18';
+import {
+  computeGuard,
+  createStandardDeck,
+  evaluatePokerHand,
+  isBossRuleActiveForAttack,
+  nextUid,
+  resolveAttack,
+  shuffle,
+} from './pokerEngine.js?v=18';
+import { audio } from './audioManager.js';
+
+const $ = (id) => document.getElementById(id);
+const SAVE_KEY = 'grand_line_gamble_save_v1';
+
+const state = {
+  phase: 'captain', // 'captain' | 'route' | 'combat' | 'port'
+  captainId: 'luffy',
+  arcIndex: 0,
+  stepIndex: 0, // 0, 1, 2 -> then 3 = Boss
+  shipCol: 2,   // 0..4 in the 5-column island grid
+  visitedCols: [], // chosen column per cleared step in current arc
+  bounty: 0,
+  coins: 35,
+  hakiTokens: 3,
+  hull: 5,
+  maxHull: 5,
+  maxHullUpgraded: false,
+  poneglyphs: 0,
+  visitedSpaceTypes: new Set(),
+  handSortMode: 'rank', // 'none' | 'rank' | 'suit'
+  mobileTapMode: 'play', // 'play' | 'redraw' (for touchscreens)
+  handLevels: {},
+  deck: [],
+  crew: [], // max 5
+  fruits: [], // consumable Devil Fruit IDs
+  arcMap: [], // array of 3 steps, each [spaceA, spaceB]
+  portStock: null,
+  postFightNotes: [],
+  combat: null,
+  log: [],
+};
+
+function saveGameState() {
+  if (state.phase === 'captain') return;
+  if (state.combat?.animating) return;
+  try {
+    const payload = {
+      ...state,
+      visitedSpaceTypes: Array.from(state.visitedSpaceTypes || []),
+      combat: state.combat ? { ...state.combat, animating: false, mode: null, activeFruitIdx: null } : null,
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota / private-mode errors
+  }
+}
+
+function clearSavedGame() {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+function loadSavedGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    if (!saved || (saved.phase !== 'combat' && saved.phase !== 'port')) return false;
+    if (!Array.isArray(saved.deck) || !Array.isArray(saved.crew)) return false;
+
+    Object.assign(state, saved);
+    state.visitedSpaceTypes = new Set(saved.visitedSpaceTypes || []);
+    // Refresh crew text & metadata from catalog so updated descriptions apply to resumed runs
+    state.crew = state.crew
+      .map((m) => (CREW_CATALOG[m.id] ? { ...CREW_CATALOG[m.id], progress: m.progress || 0, awakened: Boolean(m.awakened) } : m))
+      .filter(Boolean);
+
+    if (state.combat) {
+      state.combat.animating = false;
+      state.combat.mode = null;
+      state.combat.activeFruitIdx = null;
+    }
+
+    if (state.phase === 'combat' && state.combat) {
+      showView('combat');
+      renderCombat();
+      return true;
+    }
+    if (state.phase === 'port' && state.portStock) {
+      showView('port');
+      renderPortView();
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function restartRun() {
+  clearSavedGame();
+  renderCaptainSelection();
+}
+
+function addLog(msg) {
+  state.log.unshift(msg);
+  if (state.log.length > 80) state.log.pop();
+}
+
+function showView(name) {
+  state.phase = name;
+  $('captain-view').hidden = name !== 'captain';
+  $('route-view').hidden = name !== 'route';
+  $('combat-view').hidden = name !== 'combat';
+  $('port-view').hidden = name !== 'port';
+}
+
+function getArcBoss(arcIndex) {
+  const arc = ARCS[arcIndex];
+  if (arcIndex === 0 && state.captainId === 'buggy' && arc.altBossForBuggy) {
+    return arc.altBossForBuggy;
+  }
+  return arc.boss;
+}
+
+function bossNameOnly(arc) {
+  return arc.id === 'east_blue' && state.captainId === 'buggy' && arc.altBossForBuggy
+    ? arc.altBossForBuggy.name
+    : arc.boss.name;
+}
+
+// ============================================================================
+// CAPTAIN SELECTION
+// ============================================================================
+
+let setupCaptainId = 'luffy';
+let setupStarterCrewId = 'zoro';
+
+function renderCaptainSelection() {
+  showView('captain');
+  const capGrid = $('captain-cards-grid');
+  capGrid.innerHTML = '';
+
+  Object.values(CAPTAINS).forEach((cap) => {
+    const selected = setupCaptainId === cap.id;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `text-left rounded-lg p-gutter-md flex flex-col justify-between gap-3 transition-all cursor-pointer border-2 ${
+      selected
+        ? 'bg-dark-surface-container-high border-gold ring-2 ring-gold/40 shadow-2xl'
+        : 'bg-dark-surface-container-low border-dark-outline-variant hover:border-dark-secondary'
+    }`;
+    card.innerHTML = `
+      <div class="space-y-3">
+        <div class="flex items-center gap-3">
+          <img src="${cap.img}" alt="${cap.name}" class="w-16 h-20 rounded-md object-cover object-top border-2 ${selected ? 'border-gold' : 'border-dark-outline-variant'} shrink-0">
+          <div class="min-w-0">
+            <span class="font-label text-[11px] uppercase tracking-wider ${selected ? 'text-gold' : 'text-dark-secondary'}">${cap.title}</span>
+            <h2 class="font-headline text-headline-md text-dark-on-surface truncate">${cap.name}</h2>
+          </div>
+        </div>
+        <div class="rounded-md bg-dark-surface-dim border border-dark-outline-variant p-2.5 space-y-1 text-body-sm">
+          <div><strong class="text-gold">${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>
+          <div class="text-dark-on-surface-variant"><strong>Passive:</strong> ${cap.passiveDesc}</div>
+        </div>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      setupCaptainId = cap.id;
+      audio.play('card_slot');
+      renderCaptainSelection();
+    });
+    capGrid.appendChild(card);
+  });
+
+  const crewGrid = $('starter-crew-grid');
+  if (crewGrid) {
+    crewGrid.innerHTML = '';
+    Object.values(CREW_CATALOG).forEach((m) => {
+      const selected = setupStarterCrewId === m.id;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `text-left rounded-md p-2.5 flex flex-col justify-between gap-2 transition-all cursor-pointer border-2 ${
+        selected
+          ? 'bg-dark-surface-container-high border-dark-secondary ring-2 ring-dark-secondary/40 shadow-xl'
+          : 'bg-dark-surface-container-low border-dark-outline-variant hover:border-gold/60'
+      }`;
+      card.innerHTML = `
+        <div class="flex items-center gap-2">
+          <img src="${m.img}" alt="${m.name}" class="w-10 h-11 rounded-sm object-cover object-top border ${selected ? 'border-dark-secondary' : 'border-dark-outline-variant'} shrink-0">
+          <div class="min-w-0">
+            <div class="font-title text-body-md font-bold text-dark-on-surface truncate">${m.name.split(' ').slice(-1)[0]}</div>
+            <div class="font-label text-[10px] text-dark-tertiary">${m.role}</div>
+          </div>
+        </div>
+        <div class="text-[11px] text-dark-on-surface-variant leading-snug line-clamp-3">${m.effectText}</div>
+        <div class="text-[10px] text-gold leading-tight">Dream: ${m.dreamText}</div>
+      `;
+      card.addEventListener('click', () => {
+        setupStarterCrewId = m.id;
+        audio.play('card_slot');
+        renderCaptainSelection();
+      });
+      crewGrid.appendChild(card);
+    });
+  }
+
+  const capShort = CAPTAINS[setupCaptainId].name.split(' ').slice(-1)[0];
+  const crewShort = CREW_CATALOG[setupStarterCrewId].name.split(' ').slice(-1)[0];
+  const label = $('start-run-label');
+  if (label) label.textContent = `Set Sail — ${capShort} & ${crewShort}`;
+  const startBtn = $('start-run-btn');
+  if (startBtn) startBtn.onclick = () => startRun(setupCaptainId, setupStarterCrewId);
+}
+
+function startRun(captainId, starterCrewId = 'zoro') {
+  audio.ensureLoaded();
+  audio.play('card_recruit');
+  state.captainId = captainId;
+  state.arcIndex = 0;
+  state.stepIndex = 0;
+  state.shipCol = 2;
+  state.visitedCols = [];
+  state.bounty = 0;
+  state.coins = 35;
+  state.hakiTokens = 3;
+  state.hull = 5;
+  state.maxHull = 5;
+  state.maxHullUpgraded = false;
+  state.poneglyphs = 0;
+  state.visitedSpaceTypes = new Set();
+  state.handSortMode = 'rank';
+  state.handLevels = {};
+  state.deck = createStandardDeck();
+  const starter = CREW_CATALOG[starterCrewId] || CREW_CATALOG.zoro;
+  state.crew = [{ ...starter, progress: 0, awakened: false }];
+  state.fruits = ['gum_gum'];
+  state.log = [`Set sail under Captain ${CAPTAINS[captainId].name} with ${starter.name} in slot 1!`];
+  $('end-modal').hidden = true;
+  $('boss-prep-modal').hidden = true;
+  startBossFight(false);
+}
+
+// ============================================================================
+// MAP & ARC PROGRESSION (3 Steps + Boss)
+// ============================================================================
+
+function generateArcMap() {
+  const poolTypes = ['fight', 'storm', 'port', 'treasure'];
+  if (state.bounty >= 1000) poolTypes.push('elite');
+
+  const steps = [];
+  for (let s = 0; s < 3; s++) {
+    const row = [];
+    for (let col = 0; col < 5; col++) {
+      if (state.arcIndex === 0 && s === 0) {
+        row.push('fight');
+      } else {
+        row.push(poolTypes[Math.floor(Math.random() * poolTypes.length)]);
+      }
+    }
+    steps.push(row);
+  }
+  state.arcMap = steps;
+}
+
+function getClosestThreeCols(shipCol) {
+  const cols = [0, 1, 2, 3, 4].sort((a, b) => Math.abs(a - shipCol) - Math.abs(b - shipCol) || a - b);
+  return new Set(cols.slice(0, 3));
+}
+
+function enterRoutePhase() {
+  if (state.hull <= 0) {
+    endRun(false, 'Your ship hull reached 0!');
+    return;
+  }
+  if (state.stepIndex >= 3) {
+    openBossPrepModal();
+    return;
+  }
+  showView('route');
+  renderRouteView();
+}
+
+function renderRouteView() {
+  const arc = ARCS[state.arcIndex];
+  const cap = CAPTAINS[state.captainId];
+  $('route-cap-img').src = cap.img;
+  $('route-cap-name').textContent = cap.name;
+  $('route-arc-label').textContent = `Arc ${state.arcIndex + 1} / ${ARCS.length} · ${arc.name}`;
+  $('route-hull').textContent = state.hull;
+  $('route-max-hull').textContent = state.maxHull;
+  $('route-bounty').textContent = state.bounty.toLocaleString();
+  $('route-coins').textContent = state.coins;
+  $('route-haki').textContent = state.hakiTokens;
+  $('route-poneglyphs').textContent = state.poneglyphs;
+
+  const nami = state.crew.find((m) => m.id === 'nami');
+  const robin = state.crew.find((m) => m.id === 'robin');
+  const mapRevealed = Boolean(nami?.awakened);
+
+  $('route-step-title').textContent = `Step ${state.stepIndex + 1} of 3 — Chart Your Path to ${bossNameOnly(arc)}`;
+  $('route-map-status').textContent = mapRevealed
+    ? 'Whole Voyage Revealed (Nami Awakened)'
+    : `Ship at Col ${state.shipCol + 1} · 3 closest islands in range`;
+
+  const choicesEl = $('route-choices');
+  choicesEl.innerHTML = '';
+  const reachableCols = getClosestThreeCols(state.shipCol);
+
+  // Arc Boss Destination Row at the TOP (sailing bottom -> top)
+  const boss = getArcBoss(state.arcIndex);
+  const showRule = Boolean((robin && state.stepIndex >= 1) || mapRevealed);
+  const bossRow = document.createElement('div');
+  bossRow.className = 'rounded-md bg-dark-surface-container-high border border-dark-primary/50 p-3 flex flex-wrap items-center justify-between gap-3';
+  bossRow.innerHTML = `
+    <div class="flex items-center gap-3">
+      <img src="${boss.img}" alt="${boss.name}" class="w-11 h-11 rounded-sm object-cover object-top border border-dark-primary">
+      <div>
+        <div class="text-[10px] font-mono uppercase text-dark-primary font-bold">STEP 4 · ARC BOSS</div>
+        <div class="font-headline text-title-md text-dark-on-surface">${boss.name} <span class="text-xs font-normal text-dark-on-surface-variant">(${boss.title})</span></div>
+        <div class="text-[11px] text-dark-on-surface-variant">${showRule ? `Rule: ${boss.rule.name} — ${boss.rule.desc}` : 'Recruit Robin to reveal Boss Rule 2 steps early.'}</div>
+      </div>
+    </div>
+    <div class="font-mono text-xs text-right">
+      <div class="text-dark-primary font-bold">Resolve: ${boss.resolve}</div>
+      <div class="text-gold">Strike: ${boss.strike}</div>
+    </div>
+  `;
+  choicesEl.appendChild(bossRow);
+
+  const ISLAND_SHAPES = [
+    '62% 38% 34% 66% / 44% 62% 38% 56%',
+    '35% 65% 58% 42% / 64% 32% 68% 36%',
+    '72% 28% 44% 56% / 36% 70% 30% 64%',
+    '41% 59% 29% 71% / 58% 42% 58% 42%',
+    '52% 48% 68% 32% / 34% 56% 44% 66%',
+    '28% 72% 46% 54% / 68% 34% 66% 32%',
+    '64% 36% 62% 38% / 48% 36% 64% 52%',
+    '45% 55% 36% 64% / 70% 44% 56% 30%',
+    '58% 42% 72% 28% / 40% 64% 36% 60%',
+    '33% 67% 52% 48% / 46% 68% 32% 54%',
+    '68% 32% 39% 61% / 55% 38% 62% 45%',
+    '48% 52% 64% 36% / 62% 46% 54% 38%',
+  ];
+  // Large organic vertical & horizontal jitter (in % of sea canvas) so islands never sit in a line
+  const Y_JITTER = [-9, 8, -6, 9, -8, 7, -9, 8, -4, 9, -7, 6, -8, 7, -5];
+  const X_JITTER = [-2, 2, -1.5, 2, -2, 1.5, -2, 1, 2, -1.5, 2, -2, 1.5, -2, 2];
+  const ROTATIONS = [-4, 3, -2, 4, -3, 2, -4, 3, -1, 4, -3, 2];
+  const BASE_Y = [80, 50, 20]; // Step 1 (bottom), Step 2 (mid), Step 3 (top)
+
+  const seaCanvas = document.createElement('div');
+  seaCanvas.style.position = 'relative';
+  seaCanvas.style.width = '100%';
+  seaCanvas.style.height = '560px';
+  seaCanvas.className = 'relative w-full rounded-lg bg-dark-surface-dim border border-dark-outline-variant/60 overflow-hidden';
+
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('class', 'pointer-events-none absolute inset-0 w-full h-full');
+  seaCanvas.appendChild(svg);
+
+  const coords = state.arcMap.map((rowSpaces, sIdx) =>
+    rowSpaces.map((_, colIdx) => {
+      const idx = sIdx * 5 + colIdx;
+      const x = 10 + colIdx * 20 + X_JITTER[idx % X_JITTER.length];
+      const y = BASE_Y[sIdx] + Y_JITTER[idx % Y_JITTER.length];
+      return { x, y };
+    })
+  );
+
+  // Draw past visited trail (teal) and dashed sea routes to 3 closest islands on current step (gold)
+  for (let v = 0; v < state.visitedCols.length; v++) {
+    const fromX = v === 0 ? 50 : coords[v - 1][state.visitedCols[v - 1]].x;
+    const fromY = v === 0 ? 97 : coords[v - 1][state.visitedCols[v - 1]].y;
+    const to = coords[v][state.visitedCols[v]];
+    const trail = document.createElementNS(svgNS, 'line');
+    trail.setAttribute('x1', String(fromX));
+    trail.setAttribute('y1', String(fromY));
+    trail.setAttribute('x2', String(to.x));
+    trail.setAttribute('y2', String(to.y));
+    trail.setAttribute('stroke', '#44E2CD');
+    trail.setAttribute('stroke-width', '0.6');
+    trail.setAttribute('stroke-opacity', '0.85');
+    svg.appendChild(trail);
+  }
+
+  if (state.stepIndex < state.arcMap.length) {
+    const startX = state.stepIndex === 0 ? 50 : coords[state.stepIndex - 1][state.shipCol].x;
+    const startY = state.stepIndex === 0 ? 97 : coords[state.stepIndex - 1][state.shipCol].y;
+    reachableCols.forEach((colIdx) => {
+      const target = coords[state.stepIndex][colIdx];
+      const line = document.createElementNS(svgNS, 'line');
+      line.setAttribute('x1', String(startX));
+      line.setAttribute('y1', String(startY));
+      line.setAttribute('x2', String(target.x));
+      line.setAttribute('y2', String(target.y));
+      line.setAttribute('stroke', '#F59E0B');
+      line.setAttribute('stroke-width', '0.45');
+      line.setAttribute('stroke-dasharray', '1.4 1.2');
+      line.setAttribute('stroke-opacity', '0.65');
+      svg.appendChild(line);
+    });
+  }
+
+  for (let sIdx = state.arcMap.length - 1; sIdx >= 0; sIdx--) {
+    const rowSpaces = state.arcMap[sIdx];
+    const isPast = sIdx < state.stepIndex;
+    const isCurrent = sIdx === state.stepIndex;
+    const isFuture = sIdx > state.stepIndex;
+
+    rowSpaces.forEach((spaceId, colIdx) => {
+      const sp = MAP_SPACE_TYPES[spaceId];
+      const inRange = isCurrent && reachableCols.has(colIdx);
+      const isCurrentCol = colIdx === state.shipCol;
+      const idx = sIdx * 5 + colIdx;
+      const { x, y } = coords[sIdx][colIdx];
+      const shape = ISLAND_SHAPES[(sIdx * 7 + colIdx * 3) % ISLAND_SHAPES.length];
+      const rot = ROTATIONS[idx % ROTATIONS.length];
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.disabled = !inRange;
+
+      const wasVisited = isPast && state.visitedCols[sIdx] === colIdx;
+      const isShipHere = isPast && sIdx === state.stepIndex - 1 && wasVisited;
+
+      let statusLabel = `S${sIdx + 1}`;
+      let cardCls = 'bg-dark-surface-container-low border-dark-outline-variant opacity-75 cursor-default';
+      if (isPast) {
+        if (isShipHere) {
+          statusLabel = '⛵ Here';
+          cardCls = 'bg-dark-secondary-container/60 border-dark-secondary ring-2 ring-dark-secondary/40 cursor-default z-10';
+        } else if (wasVisited) {
+          statusLabel = '✓ Visited';
+          cardCls = 'bg-dark-surface-container border-dark-secondary/50 opacity-70 cursor-default';
+        } else {
+          statusLabel = 'Skipped';
+          cardCls = 'bg-dark-surface-container-low border-dark-outline-variant opacity-25 cursor-default';
+        }
+      } else if (isCurrent) {
+        if (inRange) {
+          statusLabel = isCurrentCol ? '★ Ahead' : 'In Range';
+          cardCls = 'bg-dark-surface-container-high border-gold/80 ring-2 ring-gold/30 hover:border-gold hover:scale-105 cursor-pointer shadow-2xl z-20';
+        } else {
+          statusLabel = 'Too Far';
+          cardCls = 'bg-dark-surface-container-low border-dark-outline-variant opacity-30 cursor-not-allowed';
+        }
+      }
+
+      btn.style.position = 'absolute';
+      btn.style.left = `${x}%`;
+      btn.style.top = `${y}%`;
+      btn.style.borderRadius = shape;
+      btn.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+      btn.className = `absolute w-32 px-2.5 py-2.5 border-2 flex flex-col items-center justify-center gap-0.5 text-center transition-all duration-state-change ${cardCls}`;
+      btn.innerHTML = `
+        <span class="text-[9px] font-mono uppercase tracking-wider ${inRange ? 'text-gold font-bold' : 'text-dark-outline'}">${statusLabel}</span>
+        <div class="flex items-center justify-center gap-1 font-title text-body-sm font-bold ${inRange || isFuture ? 'text-dark-on-surface' : 'text-dark-outline'}">
+          <span class="material-symbols-outlined text-base ${inRange ? 'text-gold' : isFuture ? 'text-dark-secondary' : 'text-dark-outline'}">${sp.icon}</span>
+          <span>${sp.name}</span>
+        </div>
+        <span class="font-mono text-[10px] text-dark-secondary">${sp.rewardText}</span>
+      `;
+      btn.dataset.tipTitle = `${sp.name} (Step ${sIdx + 1})`;
+      btn.dataset.tip = sp.desc;
+      if (inRange) {
+        btn.addEventListener('click', () => {
+          state.shipCol = colIdx;
+          state.visitedCols[sIdx] = colIdx;
+          enterSpace(spaceId);
+        });
+      }
+      seaCanvas.appendChild(btn);
+    });
+  }
+
+  choicesEl.appendChild(seaCanvas);
+
+  // Intel box (Robin / Nami Awakened future arcs)
+  const intelLines = [];
+  if (mapRevealed && ARCS[state.arcIndex + 1]) {
+    intelLines.push(`<div class="font-bold text-gold">Nami Awakened — Upcoming Arcs:</div>`);
+    ARCS.slice(state.arcIndex + 1).forEach((a, i) => {
+      const b = getArcBoss(state.arcIndex + 1 + i);
+      intelLines.push(`<div class="text-dark-on-surface-variant">• ${a.name}: <strong>${b.name}</strong> (${b.resolve} Resolve) — ${b.rule.desc}</div>`);
+    });
+  } else {
+    intelLines.push(`<div class="text-dark-on-surface-variant">Plan your 3-step route above to reach <strong class="text-dark-primary">${boss.name}</strong>.</div>`);
+  }
+  $('route-intel-box').innerHTML = intelLines.join('');
+
+  // Crew Roster
+  $('route-crew-count').textContent = state.crew.length;
+  const crewList = $('route-crew-list');
+  crewList.innerHTML = '';
+  state.crew.forEach((m, idx) => {
+    const div = document.createElement('div');
+    div.className = 'rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center gap-2.5';
+    div.innerHTML = `
+      <img src="${m.img}" alt="${m.name}" class="w-10 h-12 rounded-sm object-cover object-top border border-dark-outline-variant">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-bold text-xs text-dark-on-surface truncate">Slot ${idx + 1}: ${m.name}</span>
+          ${m.awakened ? '<span class="px-1.5 py-0.5 rounded bg-gold text-on-gold text-[10px] font-bold">AWAKENED</span>' : `<span class="text-[10px] font-mono text-dark-secondary">${m.progress}/${m.dreamTarget}</span>`}
+        </div>
+        <div class="text-[11px] text-dark-on-surface-variant truncate">${m.awakened ? m.awakenedText : m.effectText}</div>
+        <div class="text-[10px] text-dark-outline truncate">Dream: ${m.dreamText}</div>
+      </div>
+    `;
+    crewList.appendChild(div);
+  });
+}
+
+function markSpaceVisited(spaceId) {
+  const before = state.visitedSpaceTypes.size;
+  state.visitedSpaceTypes.add(spaceId);
+  if (state.visitedSpaceTypes.size > before) {
+    advanceDream('nami', 1);
+  }
+}
+
+function enterSpace(spaceId) {
+  markSpaceVisited(spaceId);
+  const arc = ARCS[state.arcIndex];
+
+  if (spaceId === 'port') {
+    enterPortPhase();
+    return;
+  }
+
+  if (spaceId === 'treasure') {
+    const roll = Math.random();
+    let rewardHtml = '';
+    if (roll < 0.34) {
+      state.coins += 15;
+      addLog('Treasure Space: Found 15 coins!');
+      rewardHtml = `
+        <div class="flex items-center gap-3 p-3 rounded-md bg-dark-surface-container-low border border-gold/40">
+          <span class="material-symbols-outlined text-3xl text-gold">payments</span>
+          <div>
+            <div class="font-title text-title-md text-gold">+15 Coins</div>
+            <div class="text-xs text-dark-on-surface-variant">Spend coins at Port taverns, Black Markets, Training, or Shipyards.</div>
+          </div>
+        </div>`;
+    } else if (roll < 0.67) {
+      const fIds = Object.keys(DEVIL_FRUITS);
+      const fId = fIds[Math.floor(Math.random() * fIds.length)];
+      const fruit = DEVIL_FRUITS[fId];
+      state.fruits.push(fId);
+      addLog(`Treasure Space: Found ${fruit.name}!`);
+      rewardHtml = `
+        <div class="flex items-center gap-3 p-3 rounded-md bg-dark-surface-container-low border border-dark-primary/40">
+          <span class="material-symbols-outlined text-3xl text-dark-primary">eco</span>
+          <div>
+            <div class="font-title text-title-md text-dark-primary">${fruit.name}</div>
+            <div class="text-xs text-dark-on-surface-variant">${fruit.cardEffect}</div>
+          </div>
+        </div>`;
+    } else {
+      state.poneglyphs += 1;
+      advanceDream('robin', 1);
+      addLog(`Treasure Space: Found a Poneglyph! (${state.poneglyphs}/3)`);
+      rewardHtml = `
+        <div class="flex items-center gap-3 p-3 rounded-md bg-dark-surface-container-low border border-dark-secondary/40">
+          <span class="material-symbols-outlined text-3xl text-dark-secondary">history_edu</span>
+          <div>
+            <div class="font-title text-title-md text-dark-secondary">Ancient Poneglyph (${state.poneglyphs}/3)</div>
+            <div class="text-xs text-dark-on-surface-variant">Counts toward Robin's Dream (3 Poneglyphs).</div>
+          </div>
+        </div>`;
+    }
+    audio.play('relic_trigger', 1.0, 0.5);
+    state.stepIndex += 1;
+    enterRoutePhase();
+    $('info-modal-title').textContent = 'Treasure Found!';
+    $('info-modal-body').innerHTML = rewardHtml;
+    $('info-modal').hidden = false;
+    return;
+  }
+
+  // Fight, Elite, or Storm
+  const isElite = spaceId === 'elite';
+  const isStorm = spaceId === 'storm';
+  const resolve = isElite ? Math.round(arc.marineResolve * 1.5) : arc.marineResolve;
+  const strike = isElite ? arc.marineStrike + 4 : arc.marineStrike;
+  const rewardCoins = isElite ? 20 : isStorm ? 15 : 10;
+
+  startCombat({
+    stageLabel: `${arc.name} · ${MAP_SPACE_TYPES[spaceId].name}`,
+    isBoss: false,
+    isStormFight: isStorm,
+    bindCount: state.arcIndex < 4 ? 1 : 2,
+    enemy: {
+      name: isElite ? `Elite ${arc.marineName}` : arc.marineName,
+      title: arc.marineTitle,
+      img: arc.marineImg,
+      resolve,
+      baseStrike: strike,
+      rule: null,
+    },
+    rewardCoins,
+    bountyMult: 1,
+    coinMult: 1,
+  });
+}
+
+function openBossPrepModal() {
+  const arc = ARCS[state.arcIndex];
+  const boss = getArcBoss(state.arcIndex);
+  $('prep-boss-name').textContent = `${arc.name} Boss: ${boss.name}`;
+  $('prep-boss-desc').textContent = `Resolve: ${boss.resolve} · Strike: ${boss.strike} · Rule: ${boss.rule.desc}`;
+  $('boss-prep-modal').hidden = false;
+}
+
+function startBossFight(makeAScene) {
+  $('boss-prep-modal').hidden = true;
+  markSpaceVisited('boss');
+  const arc = ARCS[state.arcIndex];
+  const boss = getArcBoss(state.arcIndex);
+  const resolve = makeAScene ? Math.round(boss.resolve * 1.25) : boss.resolve;
+  const strike = makeAScene ? boss.strike + 4 : boss.strike;
+
+  startCombat({
+    stageLabel: `${arc.name} · Boss`,
+    isBoss: true,
+    isStormFight: false,
+    bindCount: 0,
+    enemy: {
+      ...boss,
+      resolve,
+      baseStrike: strike,
+    },
+    rewardCoins: 25,
+    bountyMult: makeAScene ? 2 : 1,
+    coinMult: makeAScene ? 2 : 1,
+  });
+}
+
+// ============================================================================
+// COMBAT PHASE
+// ============================================================================
+
+function rollNextStrike(baseStrike) {
+  const delta = Math.floor(Math.random() * 9) - 4; // -4 to +4
+  return Math.max(1, baseStrike + delta);
+}
+
+function startCombat(encounter) {
+  audio.play('card_slot');
+  const isFirstFightTutorial = state.arcIndex === 0 && state.stepIndex === 0 && !encounter.isBoss;
+  const drawPile = shuffle(state.deck.map((c) => ({ ...c, debuff: null, chosenSuit: null })));
+  const hand = drawPile.splice(0, 8);
+
+  // Normal enemies (Marines) bind random cards in opening hand: 1 in arcs 1-4, 2 in arcs 5-8
+  if (encounter.bindCount > 0) {
+    const candidates = shuffle(hand);
+    for (let i = 0; i < Math.min(encounter.bindCount, candidates.length); i++) {
+      candidates[i].debuff = 'seastone_bind';
+    }
+  }
+
+  state.combat = {
+    ...encounter,
+    resolve: encounter.enemy.resolve,
+    maxResolve: encounter.enemy.resolve,
+    currentStrike: rollNextStrike(encounter.enemy.baseStrike),
+    attacksLeft: 4,
+    maneuversLeft: 3,
+    drawPile,
+    hand,
+    discardPile: [],
+    selectedUids: [],
+    redrawUids: [],
+    markedUids: [], // Doflamingo marks 2 held cards
+    lieOverrides: {},
+    luffyDoubleWill: false,
+    armamentActive: false,
+    armamentMode: 'power',
+    conquerorActive: false,
+    captainUsed: false,
+    mode: null,
+    activeFruitIdx: null,
+    chopperCuresUsed: 0,
+    wasHitByStrike: false,
+    damageDealtInFight: 0,
+    isFirstFightTutorial,
+  };
+
+  runChopperAutoCure();
+  applyDoflamingoMarks();
+  applyHandSort(state.combat.hand);
+
+  showView('combat');
+  renderCombat();
+}
+
+function applyDoflamingoMarks() {
+  const c = state.combat;
+  if (!c || c.enemy.rule?.id !== 'doflamingo_rule') return;
+  const attackNum = 5 - c.attacksLeft;
+  const ruleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
+  if (!ruleActive) {
+    c.markedUids = [];
+    return;
+  }
+  const picks = shuffle(c.hand).slice(0, 2);
+  c.markedUids = picks.map((p) => p.uid);
+}
+
+function runChopperAutoCure() {
+  const c = state.combat;
+  const chopperIdx = state.crew.findIndex((m) => m.id === 'chopper');
+  if (!c || chopperIdx < 0) return;
+  const chopper = state.crew[chopperIdx];
+  const attackNum = 5 - c.attacksLeft;
+  const ruleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
+  if (ruleActive && c.enemy.rule?.id === 'lucci_rule' && chopperIdx === attackNum - 1) return;
+
+  const debuffed = c.hand.filter((card) => card.debuff);
+  if (debuffed.length === 0) return;
+
+  if (chopper.awakened) {
+    debuffed.forEach((card) => { card.debuff = null; });
+    advanceDream('chopper', debuffed.length);
+    addLog(`Chopper (Awakened) cured all ${debuffed.length} debuffs!`);
+  } else if (c.chopperCuresUsed < 1) {
+    debuffed[0].debuff = null;
+    c.chopperCuresUsed += 1;
+    advanceDream('chopper', 1);
+    addLog(`Chopper cured 1 Seastone Bind!`);
+  }
+}
+
+function advanceDream(crewId, amount = 1, silencedSlotIdx = -1) {
+  const idx = state.crew.findIndex((m) => m.id === crewId);
+  if (idx < 0 || idx === silencedSlotIdx) return;
+  const member = state.crew[idx];
+  if (member.awakened) return;
+  member.progress = Math.min(member.dreamTarget, member.progress + amount);
+  if (member.progress >= member.dreamTarget) {
+    member.awakened = true;
+    audio.play('finisher_ready', 1.0, 0.35);
+    addLog(`★ ${member.name} achieved their Dream and AWAKENED: ${member.awakenedText}!`);
+  } else {
+    addLog(`${member.name}'s Dream progressed: ${member.progress}/${member.dreamTarget}`);
+  }
+}
+
+function applyHandSort(hand) {
+  if (!hand || state.handSortMode === 'none') return;
+  if (state.handSortMode === 'rank') {
+    hand.sort((a, b) => b.rank - a.rank || SUIT_ORDER.indexOf(a.suit) - SUIT_ORDER.indexOf(b.suit));
+  } else if (state.handSortMode === 'suit') {
+    hand.sort((a, b) => {
+      const sa = SUIT_ORDER.indexOf(a.devilFruit === 'op_op' && a.chosenSuit ? a.chosenSuit : a.suit);
+      const sb = SUIT_ORDER.indexOf(b.devilFruit === 'op_op' && b.chosenSuit ? b.chosenSuit : b.suit);
+      return sa - sb || b.rank - a.rank;
+    });
+  }
+}
+
+function drawUpToEight() {
+  const c = state.combat;
+  while (c.hand.length < 8) {
+    if (c.drawPile.length === 0) {
+      if (c.discardPile.length === 0) break;
+      c.drawPile = shuffle(c.discardPile);
+      c.discardPile = [];
+    }
+    c.hand.push(c.drawPile.shift());
+  }
+  applyHandSort(c.hand);
+}
+
+function findSuggestedTutorialHand(hand) {
+  // Suggest best 2-card Match or highest Solo card for first fight tutorial
+  const byRank = new Map();
+  hand.forEach((c) => {
+    if (!byRank.has(c.rank)) byRank.set(c.rank, []);
+    byRank.get(c.rank).push(c);
+  });
+  for (const [, group] of byRank) {
+    if (group.length >= 2) {
+      return `Suggested: Match of ${rankLabel(group[0].rank)}s`;
+    }
+  }
+  const best = [...hand].sort((a, b) => b.rank - a.rank)[0];
+  return best ? `Suggested: Play ${rankLabel(best.rank)}${SUITS[best.suit].symbol} (Solo) & keep the rest for Guard` : '';
+}
+
+function renderCombat() {
+  const c = state.combat;
+  if (!c) return;
+
+  const attackNum = 5 - c.attacksLeft;
+  const bossRuleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
+  const globalFruitsOff = Boolean(c.isStormFight || (bossRuleActive && c.enemy.rule?.id === 'blackbeard_rule'));
+
+  $('combat-stage-badge').textContent = c.stageLabel;
+  $('combat-hull').textContent = state.hull;
+  $('combat-max-hull').textContent = state.maxHull;
+  $('combat-bounty').textContent = state.bounty.toLocaleString();
+  $('combat-coins').textContent = state.coins;
+  $('combat-deck-count').textContent = c.drawPile.length;
+  $('combat-discard-count').textContent = c.discardPile.length;
+  $('combat-haki').textContent = state.hakiTokens;
+  $('attacks-left').textContent = c.attacksLeft;
+  $('maneuvers-left').textContent = c.maneuversLeft;
+
+  $('combat-hazard-badge').hidden = !globalFruitsOff;
+  if (globalFruitsOff) {
+    $('combat-hazard-badge').textContent = c.isStormFight ? 'Storm: Fruits Off' : 'Blackbeard: Fruits Off';
+  }
+
+  $('combat-goal-threat').textContent = `Deal ${c.resolve} damage with ${c.attacksLeft} attack${c.attacksLeft === 1 ? '' : 's'}. Next Strike: ${c.currentStrike}.`;
+  $('abilities-panel').hidden = false;
+  if (c.isFirstFightTutorial) {
+    $('combat-tutorial-hint').hidden = false;
+    $('combat-tutorial-hint').textContent = findSuggestedTutorialHand(c.hand);
+  } else {
+    $('combat-tutorial-hint').hidden = true;
+  }
+
+  // Enemy
+  $('enemy-img').src = c.enemy.img;
+  $('enemy-name').textContent = c.enemy.name;
+  $('enemy-title').textContent = c.enemy.title;
+  $('enemy-resolve').textContent = c.resolve;
+  $('enemy-resolve-max').textContent = c.maxResolve;
+  $('enemy-resolve-bar').style.width = `${Math.max(0, Math.min(100, (c.resolve / c.maxResolve) * 100))}%`;
+  $('enemy-strike').textContent = c.currentStrike;
+
+  const ruleBadge = $('enemy-rule-badge');
+  if (c.enemy.rule) {
+    ruleBadge.dataset.tipTitle = c.enemy.rule.name;
+    ruleBadge.dataset.tip = c.enemy.rule.desc;
+    ruleBadge.textContent = c.conquerorActive
+      ? `Conqueror's Haki: ${c.enemy.rule.name} CANCELLED this turn`
+      : !bossRuleActive
+      ? `Robin Awakened: ${c.enemy.rule.name} inactive on attack ${attackNum}`
+      : `Boss Rule: ${c.enemy.rule.name} — ${c.enemy.rule.desc}`;
+  } else {
+    ruleBadge.dataset.tipTitle = 'Marine Hazard';
+    ruleBadge.dataset.tip = DEBUFF_TYPES.seastone_bind.desc;
+    ruleBadge.textContent = `Marine: Binds ${c.bindCount} opening card${c.bindCount > 1 ? 's' : ''}`;
+  }
+
+  // Crew Slots (1..5)
+  $('combat-crew-count').textContent = state.crew.length;
+  const silencedSlotIdx = bossRuleActive && c.enemy.rule?.id === 'lucci_rule' ? attackNum - 1 : -1;
+  const crewGrid = $('combat-crew-slots');
+  crewGrid.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const m = state.crew[i];
+    const slot = document.createElement('article');
+    if (!m) {
+      slot.className = 'min-w-[146px] w-[146px] shrink-0 snap-start md:min-w-0 md:w-auto h-full min-h-24 md:min-h-32 rounded-md bg-dark-surface-container-low border border-dashed border-dark-outline-variant p-2.5 lg:p-gutter-md flex flex-col items-center justify-center gap-gutter-xs';
+      slot.innerHTML = `
+        <span class="material-symbols-outlined text-title-md text-dark-outline" aria-hidden="true">person_add</span>
+        <span class="font-label text-label-sm text-dark-outline">Slot ${i + 1} · Empty</span>
+      `;
+    } else {
+      const isSilenced = i === silencedSlotIdx;
+      slot.className = `relative min-w-[162px] w-[162px] shrink-0 snap-start md:min-w-0 md:w-auto h-full rounded-md bg-dark-surface-container-high border ${isSilenced ? 'border-dark-error opacity-60' : 'border-dark-secondary/50'} p-2.5 lg:p-gutter-md shadow-xl flex flex-col justify-between gap-gutter-xs`;
+      slot.dataset.tipTitle = `${m.name} (${m.role})`;
+      slot.dataset.tip = `${m.awakened ? `AWAKENED: ${m.awakenedText}` : m.effectText} | Dream (${m.progress}/${m.dreamTarget}): ${m.dreamText}`;
+      slot.innerHTML = `
+        <header class="flex items-center gap-2 lg:gap-gutter-sm">
+          <img src="${m.img}" alt="${m.name}" class="w-9 h-9 lg:w-11 lg:h-11 rounded-sm object-cover object-top border border-dark-secondary/60 shrink-0">
+          <div class="flex flex-col min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <h3 class="font-title text-label-lg lg:text-title-md text-dark-on-surface truncate">${m.name.split(' ').slice(-1)[0]}</h3>
+              <span class="font-mono text-[11px] lg:text-mono-sm ${m.awakened ? 'text-gold font-bold' : 'text-dark-secondary'} tabular-nums">${m.awakened ? '★' : `${m.progress}/${m.dreamTarget}`}</span>
+            </div>
+            <span class="font-label text-[10px] lg:text-label-sm text-dark-tertiary truncate">${m.role}</span>
+          </div>
+        </header>
+        <p class="font-body text-[11px] lg:text-body-sm text-dark-on-surface text-pretty leading-snug">
+          ${isSilenced ? 'SILENCED (Lucci)' : m.awakened ? m.awakenedText : m.effectText}
+        </p>
+        <div class="flex justify-end gap-1">
+          ${i > 0 ? `<button data-move="-1" type="button" class="px-1.5 py-0.5 rounded bg-dark-surface-container text-[10px] text-dark-on-surface-variant hover:text-gold cursor-pointer">◀</button>` : ''}
+          ${i < state.crew.length - 1 ? `<button data-move="1" type="button" class="px-1.5 py-0.5 rounded bg-dark-surface-container text-[10px] text-dark-on-surface-variant hover:text-gold cursor-pointer">▶</button>` : ''}
+        </div>
+      `;
+      slot.querySelectorAll('button[data-move]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const dir = Number(btn.dataset.move);
+          const tmp = state.crew[i];
+          state.crew[i] = state.crew[i + dir];
+          state.crew[i + dir] = tmp;
+          renderCombat();
+        });
+      });
+    }
+    crewGrid.appendChild(slot);
+  }
+
+  // Captain Power (icon-only circle)
+  const capBtn = $('captain-power-btn');
+  const capInfo = CAPTAINS[state.captainId];
+  capBtn.dataset.tipTitle = `${capInfo.name} — ${capInfo.activeName}`;
+  capBtn.dataset.tip = `${capInfo.activeDesc} Passive: ${capInfo.passiveDesc}`;
+  if (state.captainId === 'luffy') {
+    capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">electric_bolt</span>`;
+    capBtn.disabled = c.luffyDoubleWill || c.attacksLeft < 2;
+  } else if (state.captainId === 'law') {
+    capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>`;
+    capBtn.disabled = c.captainUsed;
+  } else {
+    capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_cut</span>`;
+    capBtn.disabled = c.captainUsed;
+  }
+
+  // Haki
+  $('haki-obs-btn').disabled = state.hakiTokens < 1 || c.drawPile.length === 0;
+  $('haki-arm-pwr-btn').disabled = state.hakiTokens < 1 || c.armamentActive;
+  $('haki-arm-grd-btn').disabled = state.hakiTokens < 1 || c.armamentActive;
+  $('haki-conq-btn').disabled = state.hakiTokens < 3 || c.conquerorActive || !c.enemy.rule;
+
+  // Devil Fruits (icon-only circles)
+  const fruitIcons = {
+    gum_gum: 'gesture',
+    flame_flame: 'local_fire_department',
+    chop_chop: 'content_cut',
+    op_op: 'medical_services',
+  };
+  const fruitBar = $('devil-fruit-bar');
+  fruitBar.innerHTML = '';
+  $('fruit-target-banner').hidden = c.mode !== 'feed_fruit';
+  state.fruits.forEach((fId, idx) => {
+    const f = DEVIL_FRUITS[fId];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.ariaLabel = f.name;
+    btn.className = `w-8 h-8 rounded-full inline-flex items-center justify-center border cursor-pointer ${f.badge}`;
+    btn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">${fruitIcons[fId] || 'eco'}</span>`;
+    btn.dataset.tipTitle = f.name;
+    btn.dataset.tip = `${f.cardEffect} Click to feed to a card in hand. Warning: a 2nd fruit destroys the card!`;
+    btn.addEventListener('click', () => {
+      c.mode = c.mode === 'feed_fruit' && c.activeFruitIdx === idx ? null : 'feed_fruit';
+      c.activeFruitIdx = c.mode === 'feed_fruit' ? idx : null;
+      renderCombat();
+    });
+    fruitBar.appendChild(btn);
+  });
+
+  // Usopp Lie
+  const hasUsopp = state.crew.some((m, idx) => m.id === 'usopp' && idx !== silencedSlotIdx);
+  $('usopp-lie-btn').hidden = !hasUsopp || c.isFirstFightTutorial;
+  $('usopp-lie-btn').disabled = c.selectedUids.length !== 1;
+
+  // Helper Bar
+  const helperBar = $('mode-helper-bar');
+  const helperText = $('mode-helper-text');
+  const helperActions = $('mode-helper-actions');
+  helperActions.innerHTML = '';
+  if (c.mode === 'law_swap') {
+    helperBar.hidden = false;
+    const [ca, cb] = c.selectedUids.map((uid) => c.hand.find((x) => x.uid === uid));
+    const sameSuit = Boolean(ca && cb && ca.suit === cb.suit);
+    const sameRank = Boolean(ca && cb && ca.rank === cb.rank);
+    helperText.textContent = ca && cb
+      ? `Law Room: ${ca.rank}${SUITS[ca.suit].symbol} ↔ ${cb.rank}${SUITS[cb.suit].symbol} (Swapping changes suit/value between them)`
+      : `Law Room: Select 2 cards (${c.selectedUids.length}/2)`;
+    const s1 = document.createElement('button');
+    s1.type = 'button';
+    s1.className = 'px-3 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 font-bold cursor-pointer disabled:opacity-40';
+    s1.textContent = sameSuit ? 'Same Suit' : 'Swap Suits';
+    s1.disabled = c.selectedUids.length !== 2 || sameSuit;
+    s1.onclick = () => executeLawSwap('suit');
+    const s2 = document.createElement('button');
+    s2.type = 'button';
+    s2.className = 'px-3 py-1 rounded bg-gold text-on-gold font-bold cursor-pointer disabled:opacity-40';
+    s2.textContent = sameRank ? 'Same Value' : 'Swap Values';
+    s2.disabled = c.selectedUids.length !== 2 || sameRank;
+    s2.onclick = () => executeLawSwap('rank');
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'px-2.5 py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant cursor-pointer';
+    cancel.textContent = 'Cancel';
+    cancel.onclick = () => { c.mode = null; renderCombat(); };
+    helperActions.append(s1, s2, cancel);
+  } else if (c.mode === 'buggy_chop') {
+    helperBar.hidden = false;
+    helperText.textContent = 'Buggy Chop: Select 1 card of value 6+ to split into two halves (vanish after fight).';
+    const splitBtn = document.createElement('button');
+    splitBtn.type = 'button';
+    splitBtn.className = 'px-3 py-1 rounded bg-gold text-on-gold font-bold cursor-pointer disabled:opacity-40';
+    splitBtn.textContent = 'Chop Card';
+    const target = c.hand.find((x) => x.uid === c.selectedUids[0]);
+    splitBtn.disabled = !target || target.rank < 6;
+    splitBtn.onclick = executeBuggyChop;
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'px-2.5 py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant cursor-pointer';
+    cancel.textContent = 'Cancel';
+    cancel.onclick = () => { c.mode = null; renderCombat(); };
+    helperActions.append(splitBtn, cancel);
+  } else if (c.mode === 'usopp_lie') {
+    helperBar.hidden = false;
+    const usopp = state.crew.find((m) => m.id === 'usopp');
+    helperText.textContent = `Usopp Lie (${usopp?.awakened ? 'Awakened: Never fails' : '25% fail'}):`;
+    for (const r of [3, 4, 5, 6, 7, 8, 9, 10]) {
+      const rb = document.createElement('button');
+      rb.type = 'button';
+      rb.className = 'px-2.5 py-0.5 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-secondary-container hover:text-dark-on-secondary-container font-mono font-bold cursor-pointer';
+      rb.textContent = rankLabel(r);
+      rb.onclick = () => { c.lieOverrides = { [c.selectedUids[0]]: r }; c.mode = null; renderCombat(); };
+      helperActions.appendChild(rb);
+    }
+    const clr = document.createElement('button');
+    clr.type = 'button';
+    clr.className = 'px-2.5 py-0.5 rounded bg-dark-error-container text-dark-on-error-container cursor-pointer';
+    clr.textContent = 'Clear';
+    clr.onclick = () => { c.lieOverrides = {}; c.mode = null; renderCombat(); };
+    helperActions.appendChild(clr);
+  } else {
+    helperBar.hidden = true;
+  }
+
+  // Live Preview (Damage + Guard vs Strike + Dream Progress)
+  const selectedCards = c.hand.filter((card) => c.selectedUids.includes(card.uid));
+  const keptCards = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
+  const guardRes = computeGuard(keptCards, {
+    armamentActive: c.armamentActive,
+    armamentMode: c.armamentMode,
+    arlongRuleActive: bossRuleActive && c.enemy.rule?.id === 'arlong_rule',
+  });
+
+  $('selected-count').textContent = `${selectedCards.length} / 5`;
+  $('preview-guard').textContent = guardRes.guard;
+  $('preview-strike-val').textContent = c.currentStrike;
+  const blocked = guardRes.guard >= c.currentStrike;
+  $('preview-guard-box').className = `rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs border ${
+    blocked
+      ? 'bg-dark-secondary-container/40 border-dark-secondary/40 text-dark-secondary'
+      : 'bg-dark-error-container/50 border-dark-error text-dark-error'
+  }`;
+
+  let preview = null;
+  if (selectedCards.length > 0) {
+    preview = resolveAttack(selectedCards, {
+      crew: state.crew,
+      handLevels: state.handLevels,
+      isStormFight: c.isStormFight,
+      bossRule: c.enemy.rule,
+      attackNumber: attackNum,
+      luffyDoubleWill: c.luffyDoubleWill,
+      armamentActive: c.armamentActive,
+      armamentMode: c.armamentMode,
+      conquerorActive: c.conquerorActive,
+      guardBlocked: blocked,
+      lieOverrides: c.lieOverrides,
+      isPreview: true,
+    });
+    $('preview-hand-name').textContent = `${preview.handType.name} (${selectedCards.length}/5)`;
+    $('preview-power').textContent = preview.power;
+    $('preview-will').textContent = preview.will;
+    $('preview-damage').textContent = '???';
+    const dreamHints = [];
+    if (preview.isBladeAttack) {
+      dreamHints.push(c.isBoss ? '★ Blade Attack (Advances Zoro Dream!)' : 'Blade Attack (Zoro Dream: Bosses only)');
+    }
+    if (preview.scoredAllFourSuits) dreamHints.push('★ 4 Suits (Advances Sanji Dream!)');
+    $('preview-dream-hint').textContent = dreamHints.join(' · ') || (blocked ? 'Guard Blocks Strike' : 'Guard < Strike (-1 Hull if survives)');
+
+    const extraCount = selectedCards.length - preview.scoringIndices.length;
+    const parts = [preview.breakdown.join(' · ')];
+    if (extraCount > 0) {
+      parts.push(`${extraCount} extra card${extraCount > 1 ? 's' : ''} not in ${preview.handType.name}`);
+    }
+    const boundPill = preview.anyBoundInAttack
+      ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container text-[10px] font-bold ml-1">Bound</span>`
+      : '';
+    $('preview-breakdown').innerHTML = `${parts.join(' · ')}${boundPill}`;
+  } else {
+    $('preview-hand-name').textContent = 'Select 1–5 Cards';
+    $('preview-power').textContent = '0';
+    $('preview-will').textContent = '0';
+    $('preview-damage').textContent = '0';
+    $('preview-breakdown').textContent = 'Played cards attack · Kept cards guard';
+    $('preview-dream-hint').textContent = blocked ? 'Guard Blocks Strike' : 'Guard < Strike (-1 Hull if survives)';
+  }
+
+  // Doflamingo mark requirement check
+  const missingMarked =
+    bossRuleActive &&
+    c.enemy.rule?.id === 'doflamingo_rule' &&
+    c.markedUids.some((uid) => !c.selectedUids.includes(uid));
+
+  $('attack-btn').disabled =
+    Boolean(c.animating) ||
+    selectedCards.length === 0 ||
+    selectedCards.length > 5 ||
+    c.attacksLeft <= 0 ||
+    c.mode !== null ||
+    missingMarked;
+  $('redraw-count').textContent = c.redrawUids.length;
+  $('maneuver-btn').disabled = Boolean(c.animating) || c.redrawUids.length === 0 || c.maneuversLeft <= 0 || c.mode !== null;
+
+  // Render 8-card Fanned Hand (5:7 aspect ratio)
+  $('hand-count').textContent = c.hand.length;
+  const sortRankBtn = $('sort-rank-btn');
+  const sortSuitBtn = $('sort-suit-btn');
+  const activeSortCls = 'inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-gold-container text-on-gold-container font-label text-label-sm border border-gold cursor-pointer';
+  const idleSortCls = 'inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer';
+  if (sortRankBtn) {
+    const on = state.handSortMode === 'rank';
+    sortRankBtn.className = on ? activeSortCls : idleSortCls;
+    sortRankBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  if (sortSuitBtn) {
+    const on = state.handSortMode === 'suit';
+    sortSuitBtn.className = on ? activeSortCls : idleSortCls;
+    sortSuitBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  const handEl = $('hand-cards');
+  handEl.innerHTML = '';
+  const totalHand = c.hand.length;
+  const mid = (totalHand - 1) / 2;
+
+  // Responsive card fan geometry: Z Fold 7 Closed (<520px), Z Fold 7 Open (520-1023px), Desktop (1024px+)
+  const vw = window.innerWidth;
+  const isClosedMobile = vw < 520;
+  const isFoldOpen = vw >= 520 && vw < 1024;
+  const cardWidthCls = isClosedMobile ? 'w-[64px] p-1' : isFoldOpen ? 'w-24 p-1.5' : 'w-28 p-gutter-sm';
+  const overlapPx = isClosedMobile ? -18 : isFoldOpen ? -14 : -18;
+  const angleStep = isClosedMobile ? 1.8 : isFoldOpen ? 2.6 : 3.2;
+  const arcStep = isClosedMobile ? 1.1 : isFoldOpen ? 1.7 : 2.2;
+  const rankTextCls = isClosedMobile ? 'text-title-md' : 'text-headline-md';
+  const centerSymCls = isClosedMobile ? 'text-headline-lg' : 'text-display-lg';
+
+  // Update mobile Tap Mode buttons
+  const tapPlayBtn = $('tap-mode-play-btn');
+  const tapRedrawBtn = $('tap-mode-redraw-btn');
+  if (tapPlayBtn && tapRedrawBtn) {
+    const isRedrawMode = state.mobileTapMode === 'redraw';
+    tapPlayBtn.className = `px-2 py-0.5 rounded cursor-pointer ${!isRedrawMode ? 'bg-gold text-on-gold font-bold' : 'text-dark-on-surface-variant'}`;
+    tapRedrawBtn.className = `px-2 py-0.5 rounded cursor-pointer ${isRedrawMode ? 'bg-dark-secondary-container text-dark-on-secondary-container font-bold' : 'text-dark-on-surface-variant'}`;
+  }
+
+  c.hand.forEach((card, idx) => {
+    const suitKey = card.devilFruit === 'op_op' && card.chosenSuit ? card.chosenSuit : card.suit;
+    const suitInfo = SUITS[suitKey];
+    const isSelected = c.selectedUids.includes(card.uid);
+    const isRedraw = c.redrawUids.includes(card.uid);
+    const isMarked = c.markedUids.includes(card.uid);
+    const lieRank = c.lieOverrides[card.uid];
+    const displayRank = lieRank ? `${rankLabel(lieRank)}*` : rankLabel(card.rank);
+    const isScoring = preview && isSelected && preview.scoringSet.has(selectedCards.findIndex((sc) => sc.uid === card.uid));
+    const totalPwr = rankPower(lieRank || card.rank) + (card.bonusPower || 0);
+
+    const offset = idx - mid;
+    const angle = offset * angleStep;
+    const arcY = Math.abs(offset) * Math.abs(offset) * arcStep;
+    const liftY = isSelected ? arcY - (isClosedMobile ? 16 : 22) : isRedraw ? arcY - 10 : arcY;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'transition-transform duration-card-hover ease-card-hover';
+    wrapper.style.marginLeft = idx === 0 ? '0px' : `${overlapPx}px`;
+    wrapper.style.zIndex = isSelected ? String(30 + idx) : isRedraw ? String(20 + idx) : String(10 + idx);
+    wrapper.style.transform = `rotate(${angle.toFixed(1)}deg) translateY(${liftY.toFixed(1)}px)`;
+
+    const el = document.createElement('div');
+    el.dataset.uid = card.uid;
+    el.className = [
+      `relative ${cardWidthCls} aspect-[5/7] rounded-md bg-card-face text-card-ink shadow-2xl flex flex-col justify-between text-left transition-transform duration-card-hover ease-card-hover select-none cursor-pointer`,
+      card.debuff
+        ? 'border-2 border-dark-primary-container'
+        : isSelected
+        ? 'border-2 border-gold ring-2 ring-gold -translate-y-2'
+        : isRedraw
+        ? 'border-2 border-dark-secondary ring-2 ring-dark-secondary -translate-y-1'
+        : isMarked
+        ? 'border-2 border-dark-primary'
+        : 'border-2 border-dark-outline-variant hover:-translate-y-3',
+    ].join(' ');
+
+    el.innerHTML = `
+      <header class="relative z-10 flex items-start justify-between w-full">
+        <div class="flex flex-col items-center leading-none">
+          <span class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums">${displayRank}</span>
+          <button data-suit-cycle="1" type="button" class="font-body text-body-sm leading-none ${suitInfo.color} ${card.devilFruit === 'op_op' ? 'px-1 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitInfo.name}" data-tip="${card.devilFruit === 'op_op' ? 'Op-Op Fruit: Click to choose suit.' : `${suitInfo.name} suit`}">${suitInfo.symbol}</button>
+        </div>
+        ${card.devilFruit ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[40px] sm:max-w-[54px]" data-tip-title="${DEVIL_FRUITS[card.devilFruit].name}" data-tip="${DEVIL_FRUITS[card.devilFruit].cardEffect}">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
+      </header>
+      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+        <span class="font-display ${centerSymCls} leading-none ${suitInfo.color}">${suitInfo.symbol}</span>
+        ${card.bonusPower > 0 ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold" data-tip-title="Sanji / Bonus Power" data-tip="This card permanently adds +${card.bonusPower} extra Power when scored and +${card.bonusPower} Guard when kept.">+${card.bonusPower} PWR</span>` : ''}
+        ${card.debuff ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-primary-container text-dark-on-primary-container" data-tip-title="Seastone Bind" data-tip="${DEBUFF_TYPES[card.debuff].desc}">Bound</span>` : ''}
+        ${isMarked ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-error-container text-dark-on-error-container" data-tip-title="Doflamingo's Strings" data-tip="Cannot be redrawn. Your attack must include both marked cards.">Marked</span>` : ''}
+      </div>
+      <footer class="relative z-10 flex items-center justify-between w-full">
+        ${isScoring
+          ? `<span class="font-label text-[10px] font-bold uppercase px-1 rounded bg-gold text-on-gold">★ Score</span>`
+          : isSelected
+          ? `<span class="font-label text-[10px] font-bold uppercase text-card-muted" data-tip-title="Not in Combo" data-tip="Only cards forming the combo (${preview?.handType?.name || 'combo'}) score and trigger crew.">Extra</span>`
+          : isRedraw
+          ? `<span class="font-label text-[10px] font-bold uppercase text-suit-blades">Redraw</span>`
+          : `<span></span>`}
+        <span class="font-body text-body-sm ${suitInfo.color}">${suitInfo.symbol}</span>
+      </footer>
+    `;
+
+    const suitBtn = el.querySelector('[data-suit-cycle]');
+    if (card.devilFruit === 'op_op') {
+      suitBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const cur = card.chosenSuit || card.suit;
+        const nextIdx = (SUIT_ORDER.indexOf(cur) + 1) % SUIT_ORDER.length;
+        card.chosenSuit = SUIT_ORDER[nextIdx];
+        renderCombat();
+      });
+    }
+
+    el.addEventListener('click', () => onCardClick(card));
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      onCardRightClick(card);
+    });
+    wrapper.appendChild(el);
+    handEl.appendChild(wrapper);
+  });
+
+  saveGameState();
+}
+
+function onCardClick(card) {
+  const c = state.combat;
+  if (!c) return;
+  if (c.mode === 'feed_fruit') {
+    feedFruitToCard(card);
+    return;
+  }
+  if (window.innerWidth < 1024 && state.mobileTapMode === 'redraw' && c.mode === null) {
+    onCardRightClick(card);
+    return;
+  }
+  c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
+  const idx = c.selectedUids.indexOf(card.uid);
+  if (idx >= 0) {
+    c.selectedUids.splice(idx, 1);
+    audio.play('card_unslot');
+  } else {
+    const maxSel = c.mode === 'law_swap' ? 2 : c.mode === 'buggy_chop' ? 1 : 5;
+    if (c.selectedUids.length < maxSel) {
+      c.selectedUids.push(card.uid);
+      audio.play('card_slot');
+    }
+  }
+  renderCombat();
+}
+
+function onCardRightClick(card) {
+  const c = state.combat;
+  if (!c || c.mode !== null) return;
+  if (c.markedUids.includes(card.uid)) {
+    const el = $('hand-cards')?.querySelector(`[data-uid="${card.uid}"]`);
+    if (el) pulseEl(el);
+    return;
+  }
+  c.selectedUids = c.selectedUids.filter((id) => id !== card.uid);
+  const idx = c.redrawUids.indexOf(card.uid);
+  if (idx >= 0) {
+    c.redrawUids.splice(idx, 1);
+    audio.play('card_unslot');
+  } else if (c.redrawUids.length < 5) {
+    c.redrawUids.push(card.uid);
+    audio.play('discard_select');
+  }
+  renderCombat();
+}
+
+function feedFruitToCard(card) {
+  const c = state.combat;
+  const fruitId = state.fruits[c.activeFruitIdx];
+  state.fruits.splice(c.activeFruitIdx, 1);
+  c.mode = null;
+  c.activeFruitIdx = null;
+
+  if (card.devilFruit) {
+    audio.play('defeat');
+    c.hand = c.hand.filter((x) => x.uid !== card.uid);
+    state.deck = state.deck.filter((x) => x.uid !== card.uid);
+    c.selectedUids = c.selectedUids.filter((id) => id !== card.uid);
+    addLog(`Fed a 2nd Devil Fruit to ${rankLabel(card.rank)} — card was DESTROYED!`);
+  } else {
+    card.devilFruit = fruitId;
+    const deckCard = state.deck.find((x) => x.uid === card.uid);
+    if (deckCard) deckCard.devilFruit = fruitId;
+    audio.play('relic_trigger');
+    addLog(`Fed ${DEVIL_FRUITS[fruitId].name} to ${rankLabel(card.rank)}${SUITS[card.suit].symbol}!`);
+  }
+  renderCombat();
+}
+
+function executeLawSwap(kind) {
+  const c = state.combat;
+  const [a, b] = c.selectedUids.map((uid) => c.hand.find((x) => x.uid === uid));
+  if (!a || !b) return;
+  const swappedUids = [a.uid, b.uid];
+  if (kind === 'suit') {
+    [a.suit, b.suit] = [b.suit, a.suit];
+  } else {
+    [a.rank, b.rank] = [b.rank, a.rank];
+  }
+  c.captainUsed = true;
+  c.mode = null;
+  c.selectedUids = [];
+  applyHandSort(c.hand);
+  audio.play('synergy_bond', 1.0, 0.5);
+  addLog(`Law Room: Swapped ${kind === 'suit' ? 'suits' : 'values'} → ${a.rank}${SUITS[a.suit].symbol} & ${b.rank}${SUITS[b.suit].symbol}.`);
+  renderCombat();
+  const handEl = $('hand-cards');
+  swappedUids.forEach((uid) => {
+    const el = handEl?.querySelector(`[data-uid="${uid}"]`);
+    if (el) pulseEl(el);
+  });
+}
+
+function executeBuggyChop() {
+  const c = state.combat;
+  const card = c.hand.find((x) => x.uid === c.selectedUids[0]);
+  if (!card || card.rank < 6) return;
+  const half = Math.max(3, Math.floor(rankPower(card.rank) / 2));
+  const idx = c.hand.findIndex((x) => x.uid === card.uid);
+  const c1 = { ...card, uid: nextUid('chop'), rank: half, chopTemporary: true };
+  const c2 = { ...card, uid: nextUid('chop'), rank: half, chopTemporary: true };
+  c.hand.splice(idx, 1, c1, c2);
+  c.captainUsed = true;
+  c.mode = null;
+  c.selectedUids = [];
+  audio.play('guard_break');
+  addLog(`Buggy Chop: Split ${rankLabel(card.rank)} into two ${rankLabel(half)}s (vanish after fight).`);
+  renderCombat();
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function floatNumberOn(el, text, pillClass = 'bg-gold text-on-gold') {
+  if (!el) return;
+  const badge = document.createElement('div');
+  badge.className = `animate-mod-float pointer-events-none absolute -top-2 left-1/2 z-50 px-2 py-0.5 rounded-full ${pillClass} font-mono text-mono-sm font-bold shadow-lg whitespace-nowrap`;
+  badge.textContent = text;
+  el.appendChild(badge);
+  setTimeout(() => badge.remove(), 760);
+}
+
+function pulseEl(el) {
+  if (!el) return;
+  el.classList.remove('animate-crew-pop');
+  void el.offsetWidth;
+  el.classList.add('animate-crew-pop');
+}
+
+async function animateCount(el, from, to, durationMs = 180) {
+  if (!el || from === to) {
+    if (el) el.textContent = to;
+    return;
+  }
+  const steps = Math.min(12, Math.max(4, Math.abs(to - from)));
+  const stepMs = Math.max(16, Math.floor(durationMs / steps));
+  for (let i = 1; i <= steps; i++) {
+    const val = Math.round(from + ((to - from) * i) / steps);
+    el.textContent = val;
+    await sleep(stepMs);
+  }
+  el.textContent = to;
+}
+
+async function flyNumberTo(sourceEl, targetEl, text, pillClass = 'bg-gold text-on-gold', durationMs = 130) {
+  if (!sourceEl || !targetEl) return;
+  const sRect = sourceEl.getBoundingClientRect();
+  const tRect = targetEl.getBoundingClientRect();
+  const startX = sRect.left + sRect.width / 2;
+  const startY = sRect.top + 10;
+  const peekY = sRect.top - 18;
+  const endX = tRect.left + tRect.width / 2;
+  const endY = tRect.top + tRect.height / 2;
+
+  const badge = document.createElement('div');
+  badge.className = `pointer-events-none fixed px-2.5 py-0.5 rounded-full ${pillClass} font-mono text-mono-sm font-bold border-2 border-dark-background shadow-2xl whitespace-nowrap`;
+  badge.textContent = text;
+  badge.style.zIndex = '5';
+  badge.style.left = `${startX}px`;
+  badge.style.top = `${startY}px`;
+  badge.style.transform = 'translate(-50%, -50%) scale(0.8)';
+  badge.style.transition = 'top 45ms ease-out, transform 45ms ease-out';
+  document.body.appendChild(badge);
+
+  // Peek up from behind the top edge of the card
+  void badge.offsetWidth;
+  badge.style.top = `${peekY}px`;
+  badge.style.transform = 'translate(-50%, -50%) scale(1.15)';
+  await sleep(50);
+
+  // Bring to front and fly to the counter
+  badge.style.zIndex = '120';
+  badge.style.transition = `left ${durationMs}ms cubic-bezier(0.2, 0.8, 0.2, 1), top ${durationMs}ms cubic-bezier(0.2, 0.8, 0.2, 1), transform ${durationMs}ms ease-in, opacity ${durationMs}ms ease-in`;
+  void badge.offsetWidth;
+  badge.style.left = `${endX}px`;
+  badge.style.top = `${endY}px`;
+  badge.style.transform = 'translate(-50%, -50%) scale(0.85)';
+  badge.style.opacity = '0.9';
+
+  await sleep(durationMs);
+  badge.remove();
+}
+
+async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
+  const handEl = $('hand-cards');
+  const crewGrid = $('combat-crew-slots');
+  const pwrEl = $('preview-power');
+  const willEl = $('preview-will');
+  const dmgEl = $('preview-damage');
+  const coinsEl = $('combat-coins');
+
+  let runningPwr = res.baseComboPower;
+  let runningWill = 0;
+  let runningCoins = state.coins;
+  let pitch = 0.82;
+  const tickSound = () => {
+    audio.play('step_tick', pitch, 0.45);
+    pitch = Math.min(1.95, pitch + 0.08);
+  };
+
+  const scoreCardAnim = (el) => {
+    if (!el) return;
+    el.classList.remove('animate-card-score');
+    void el.offsetWidth;
+    el.classList.add('animate-card-score');
+  };
+
+  const glowCardAnim = (el) => {
+    if (!el) return;
+    el.classList.remove('animate-card-glow');
+    void el.offsetWidth;
+    el.classList.add('animate-card-glow');
+  };
+
+  pwrEl.textContent = runningPwr;
+  willEl.textContent = runningWill;
+  dmgEl.textContent = '???';
+  await sleep(35);
+
+  // PHASE 1: Card Power from RIGHT TO LEFT -> flies into #preview-power
+  for (let i = res.cardSteps.length - 1; i >= 0; i--) {
+    const step = res.cardSteps[i];
+    const cardEl = handEl?.querySelector(`[data-uid="${step.uid}"]`);
+    if (cardEl) scoreCardAnim(cardEl);
+    if (step.isRetrigger && step.brookSlotIdx >= 0) {
+      pulseEl(crewGrid?.children?.[step.brookSlotIdx]);
+    }
+    tickSound();
+    await flyNumberTo(
+      cardEl,
+      pwrEl,
+      step.isRetrigger ? `↻ +${step.powerAdded}` : `+${step.powerAdded}`,
+      step.isRetrigger ? 'bg-gold text-on-gold' : 'bg-dark-secondary text-dark-on-secondary',
+      125
+    );
+    const prevPwr = runningPwr;
+    runningPwr += step.powerAdded;
+    pulseEl(pwrEl);
+    await animateCount(pwrEl, prevPwr, runningPwr, 65);
+    await sleep(25);
+  }
+
+  if (hadArmamentPwr) {
+    const prevPwr = runningPwr;
+    runningPwr += 50;
+    pulseEl(pwrEl);
+    tickSound();
+    await animateCount(pwrEl, prevPwr, runningPwr, 90);
+    await sleep(30);
+  }
+
+  // PHASE 2: Combo Base Will divided across scoring cards (RIGHT TO LEFT) -> glows card & flies into #preview-will
+  const nCards = Math.max(1, res.cardSteps.length);
+  const basePerCard = Math.floor(res.baseComboWill / nCards);
+  let remainder = res.baseComboWill % nCards;
+
+  for (let i = res.cardSteps.length - 1; i >= 0; i--) {
+    const share = basePerCard + (remainder > 0 ? 1 : 0);
+    if (remainder > 0) remainder -= 1;
+    if (share <= 0) continue;
+
+    const step = res.cardSteps[i];
+    const cardEl = handEl?.querySelector(`[data-uid="${step.uid}"]`);
+    if (cardEl) glowCardAnim(cardEl);
+    tickSound();
+    await flyNumberTo(cardEl, willEl, `+${share} Will`, 'bg-dark-primary text-dark-on-primary', 125);
+    const prevWill = runningWill;
+    runningWill += share;
+    pulseEl(willEl);
+    await animateCount(willEl, prevWill, runningWill, 60);
+    await sleep(25);
+  }
+
+  // PHASE 3: Crewmates (RIGHT TO LEFT across cards, 1 pop per trigger) -> flies off crewmate into #preview-will
+  for (let i = res.cardSteps.length - 1; i >= 0; i--) {
+    const step = res.cardSteps[i];
+    for (const ct of step.crewTriggers) {
+      const slotEl = crewGrid?.children?.[ct.slotIdx];
+      if (slotEl) pulseEl(slotEl);
+      tickSound();
+      if (ct.willAdded > 0) {
+        await flyNumberTo(slotEl, willEl, ct.label, 'bg-gold text-on-gold', 135);
+        const prevWill = runningWill;
+        runningWill += ct.willAdded;
+        pulseEl(willEl);
+        await animateCount(willEl, prevWill, runningWill, 65);
+      } else if (ct.coinsAdded > 0) {
+        await flyNumberTo(slotEl, coinsEl || willEl, ct.label, 'bg-gold text-on-gold', 125);
+        runningCoins += ct.coinsAdded;
+        if (coinsEl) {
+          coinsEl.textContent = runningCoins;
+          pulseEl(coinsEl);
+        }
+      }
+      await sleep(30);
+    }
+  }
+
+  // PHASE 3b: Multiplicative Crewmates (Slot 1 -> Slot 5) -> flies ×Will into #preview-will
+  for (const cm of res.crewMultipliers || []) {
+    const slotEl = crewGrid?.children?.[cm.slotIdx];
+    if (slotEl) pulseEl(slotEl);
+    tickSound();
+    await flyNumberTo(slotEl, willEl, cm.label, 'bg-dark-primary-container text-dark-on-primary-container', 140);
+    const prevWill = runningWill;
+    runningWill = Math.round(runningWill * cm.mult * 10) / 10;
+    pulseEl(willEl);
+    await animateCount(willEl, prevWill, runningWill, 75);
+    await sleep(30);
+  }
+
+  if (hadGear2nd) {
+    const prevWill = runningWill;
+    runningWill *= 2;
+    pulseEl(willEl);
+    tickSound();
+    await animateCount(willEl, prevWill, runningWill, 90);
+    await sleep(30);
+  }
+
+  // PHASE 4: Reveal total damage over ???, then strike the boss
+  pwrEl.textContent = res.power;
+  willEl.textContent = res.will;
+  pulseEl(dmgEl);
+  tickSound();
+  await animateCount(dmgEl, 0, res.damage, 130);
+  await sleep(140);
+}
+
+async function executeAttack() {
+  const c = state.combat;
+  if (!c || c.animating) return;
+  const selected = c.hand.filter((card) => c.selectedUids.includes(card.uid));
+  if (!selected.length || c.attacksLeft <= 0) return;
+
+  c.animating = true;
+  $('attack-btn').disabled = true;
+  $('maneuver-btn').disabled = true;
+
+  const attackNum = 5 - c.attacksLeft;
+  const hadArmamentPwr = c.armamentActive && c.armamentMode === 'power';
+  const hadGear2nd = c.luffyDoubleWill;
+  const bossRuleActiveNow = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
+  const keptBeforeAttack = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
+  const preGuardRes = computeGuard(keptBeforeAttack, {
+    armamentActive: c.armamentActive,
+    armamentMode: c.armamentMode,
+    arlongRuleActive: bossRuleActiveNow && c.enemy.rule?.id === 'arlong_rule',
+  });
+  const preGuardBlocked = preGuardRes.guard >= c.currentStrike;
+
+  const res = resolveAttack(selected, {
+    crew: state.crew,
+    handLevels: state.handLevels,
+    isStormFight: c.isStormFight,
+    bossRule: c.enemy.rule,
+    attackNumber: attackNum,
+    luffyDoubleWill: c.luffyDoubleWill,
+    armamentActive: c.armamentActive,
+    armamentMode: c.armamentMode,
+    conquerorActive: c.conquerorActive,
+    guardBlocked: preGuardBlocked,
+    lieOverrides: c.lieOverrides,
+    isPreview: false,
+  });
+
+  await playAttackSequence(res, hadArmamentPwr, hadGear2nd);
+
+  // Crocodile rule: attack without a heart costs 1 maneuver on next round
+  let crocodileDrained = false;
+  if (res.bossRuleActive && c.enemy.rule?.id === 'crocodile_rule') {
+    const hasHeart = selected.some((x) => x.suit === 'hearts' || x.chosenSuit === 'hearts');
+    if (!hasHeart) {
+      crocodileDrained = true;
+      addLog('Crocodile Desert Drain: No ♥ played, -1 maneuver next round.');
+    }
+  }
+
+  c.attacksLeft -= 1;
+  c.damageDealtInFight += res.damage;
+  state.coins = Math.max(0, state.coins + res.coinsEarned);
+  c.resolve = Math.max(0, c.resolve - res.damage);
+
+  // Animate damage hitting the enemy Resolve bar in sync with impact SFX
+  audio.play(res.damage >= 250 ? 'clash_heavy' : 'clash_impact', 1.0, 0.55);
+  $('enemy-resolve').textContent = c.resolve;
+  $('enemy-resolve-bar').style.width = `${Math.max(0, Math.min(100, (c.resolve / c.maxResolve) * 100))}%`;
+  const enemyStage = $('enemy-stage');
+  if (enemyStage) {
+    enemyStage.classList.add('relative');
+    enemyStage.classList.remove('animate-enemy-shake');
+    void enemyStage.offsetWidth;
+    enemyStage.classList.add('animate-enemy-shake');
+    const dmgPop = document.createElement('div');
+    dmgPop.className = 'animate-mod-float pointer-events-none absolute top-4 left-1/2 z-50 px-4 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-headline text-headline-md border-2 border-gold shadow-2xl whitespace-nowrap';
+    dmgPop.textContent = `-${res.damage} DMG`;
+    enemyStage.appendChild(dmgPop);
+    setTimeout(() => dmgPop.remove(), 900);
+  }
+  addLog(`Attack ${attackNum}: ${res.handType.name} → ${res.damage} DMG!`);
+  await sleep(520);
+
+  if (res.scoredAllFourSuits) advanceDream('sanji', 1, res.silencedSlotIdx);
+  if (res.coinsEarned > 0) advanceDream('nami', res.coinsEarned, res.silencedSlotIdx);
+  if (selected.length === 5) advanceDream('franky', 1, res.silencedSlotIdx);
+  if (res.retriggerCount > 0) advanceDream('brook', res.retriggerCount, res.silencedSlotIdx);
+  if (res.scoringHeartCount > 0) advanceDream('ace', res.scoringHeartCount, res.silencedSlotIdx);
+  if (['TRIAD', 'FULL_CREW', 'CORE', 'FIVE_OF_A_KIND'].includes(res.handType.id)) {
+    advanceDream('hancock', 1, res.silencedSlotIdx);
+  }
+
+  // Flame-Flame transfers & burns
+  for (const tr of res.flameTransfers) {
+    const ht = c.hand.find((x) => x.uid === tr.targetUid);
+    const dt = state.deck.find((x) => x.uid === tr.targetUid);
+    if (ht) ht.bonusPower += tr.amount;
+    if (dt) dt.bonusPower += tr.amount;
+  }
+  for (const burnUid of res.burnedCardUids) {
+    state.deck = state.deck.filter((x) => x.uid !== burnUid);
+  }
+
+  // Move non-burned played cards to discard
+  const playedSet = new Set(selected.map((x) => x.uid));
+  const burnedSet = new Set(res.burnedCardUids);
+  const keptCards = c.hand.filter((x) => !playedSet.has(x.uid));
+  c.discardPile.push(...c.hand.filter((x) => playedSet.has(x.uid) && !burnedSet.has(x.uid)));
+  c.hand = keptCards;
+  c.selectedUids = [];
+
+  // Check if attack defeated enemy (prevents strike)
+  if (c.resolve <= 0) {
+    onCombatVictory(res, selected, false);
+    return;
+  }
+
+  // Kaido rule: regains 10% max Resolve after surviving an attack
+  if (res.bossRuleActive && c.enemy.rule?.id === 'kaido_rule') {
+    const heal = Math.floor(c.maxResolve * 0.1);
+    c.resolve = Math.min(c.maxResolve, c.resolve + heal);
+    addLog(`Kaido Dragon Scales: Regained ${heal} Resolve!`);
+  }
+
+  // Enel rule: before each strike, a random kept card is destroyed for this fight (Luffy immune!)
+  if (res.bossRuleActive && c.enemy.rule?.id === 'enel_rule' && state.captainId !== 'luffy' && c.hand.length > 0) {
+    const rIdx = Math.floor(Math.random() * c.hand.length);
+    const lost = c.hand.splice(rIdx, 1)[0];
+    addLog(`Enel El Thor: Destroyed kept ${rankLabel(lost.rank)}${SUITS[lost.suit].symbol} for this fight!`);
+  }
+
+  // Enemy Strike vs Guard
+  const guardRes = computeGuard(c.hand, {
+    armamentActive: c.armamentActive,
+    armamentMode: c.armamentMode,
+    arlongRuleActive: res.arlongRuleActive,
+  });
+
+  if (guardRes.guard >= c.currentStrike) {
+    addLog(`Blocked Strike (${guardRes.guard} ≥ ${c.currentStrike})!`);
+    advanceDream('jinbe', 1, res.silencedSlotIdx);
+    // Zoro counter: each kept ♠ counters for 10% of that attack's damage
+    const zoroIdx = state.crew.findIndex((m) => m.id === 'zoro');
+    if (zoroIdx >= 0 && zoroIdx !== res.silencedSlotIdx && guardRes.keptBlades > 0) {
+      const counterDmg = Math.floor(res.damage * 0.1 * guardRes.keptBlades);
+      if (counterDmg > 0) {
+        c.resolve = Math.max(0, c.resolve - counterDmg);
+        c.damageDealtInFight += counterDmg;
+        addLog(`Zoro Counter: ${guardRes.keptBlades} kept ♠ dealt ${counterDmg} DMG!`);
+        if (c.resolve <= 0) {
+          onCombatVictory(res, selected, true);
+          return;
+        }
+      }
+    }
+  } else {
+    state.hull = Math.max(0, state.hull - 1);
+    c.wasHitByStrike = true;
+    audio.play('boss_counter');
+    addLog(`Strike Hit! Guard ${guardRes.guard} < ${c.currentStrike} → Lost 1 Hull (${state.hull}/${state.maxHull}).`);
+    if (state.hull <= 0) {
+      endRun(false, 'Your ship hull reached 0!');
+      return;
+    }
+  }
+
+  // Reset turn flags & refresh maneuvers every round
+  c.luffyDoubleWill = false;
+  c.armamentActive = false;
+  c.armamentMode = 'power';
+  c.conquerorActive = false;
+  c.lieOverrides = {};
+  c.maneuversLeft = crocodileDrained ? 2 : 3;
+
+  if (c.attacksLeft <= 0) {
+    onCombatLoss();
+    return;
+  }
+
+  c.animating = false;
+  c.currentStrike = rollNextStrike(c.enemy.baseStrike);
+  drawUpToEight();
+  runChopperAutoCure();
+  applyDoflamingoMarks();
+  renderCombat();
+}
+
+function executeManeuver() {
+  const c = state.combat;
+  const validRedraws = c.redrawUids.filter((uid) => !c.markedUids.includes(uid));
+  if (c.maneuversLeft <= 0 || validRedraws.length === 0) return;
+  const redrawSet = new Set(validRedraws);
+  const discarded = c.hand.filter((x) => redrawSet.has(x.uid));
+
+  const attackNum = 5 - c.attacksLeft;
+  const akainuActive =
+    isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive) &&
+    c.enemy.rule?.id === 'akainu_rule';
+
+  if (akainuActive) {
+    const uids = new Set(discarded.map((d) => d.uid));
+    state.deck = state.deck.filter((d) => !uids.has(d.uid));
+    addLog(`Akainu Magma Purge: ${discarded.length} maneuvered card(s) removed for the run!`);
+  } else {
+    c.discardPile.push(...discarded);
+  }
+
+  c.hand = c.hand.filter((x) => !redrawSet.has(x.uid));
+  c.redrawUids = [];
+  c.maneuversLeft -= 1;
+  audio.play('discard_redraw');
+  drawUpToEight();
+  renderCombat();
+}
+
+function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
+  const c = state.combat;
+  audio.play('victory', 1.0, 0.25);
+
+  const bountyGain = c.damageDealtInFight * (c.bountyMult || 1);
+  const coinGain = c.rewardCoins * (c.coinMult || 1);
+  state.bounty += bountyGain;
+  state.coins += coinGain;
+  addLog(`Victory over ${c.enemy.name}! +${bountyGain} Bounty, +${coinGain} Coins.`);
+
+  if (c.attacksLeft === 0) advanceDream('usopp', 1, lastRes.silencedSlotIdx);
+  if (c.isBoss && lastRes.isBladeAttack && !wonByZoroCounter) {
+    advanceDream('zoro', 1, lastRes.silencedSlotIdx);
+  }
+
+  state.postFightNotes = [];
+
+  // Chopper post-win: repairs 1 hull if a strike hit you in that fight
+  const chopper = state.crew.find((m) => m.id === 'chopper');
+  if (chopper && c.wasHitByStrike && state.hull < state.maxHull) {
+    state.hull = Math.min(state.maxHull, state.hull + 1);
+    const note = 'Chopper repaired +1 Hull after the fight!';
+    state.postFightNotes.push(note);
+    addLog(note);
+  }
+
+  // Sanji post-win: 1 random card (2 if Awakened) from final attack gains +5 Power for the run
+  const sanji = state.crew.find((m) => m.id === 'sanji');
+  if (sanji && finalAttackCards.length > 0) {
+    const count = sanji.awakened ? 2 : 1;
+    const picks = shuffle(finalAttackCards).slice(0, count);
+    const fedLabels = [];
+    picks.forEach((p) => {
+      const deckCard = state.deck.find((d) => d.uid === p.uid);
+      if (deckCard) {
+        deckCard.bonusPower += 5;
+        fedLabels.push(`${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol}`);
+        addLog(`Sanji cooked for ${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol} (+5 Power for the run)!`);
+      }
+    });
+    if (fedLabels.length > 0) {
+      state.postFightNotes.push(`Sanji cooked! ${fedLabels.join(' & ')} permanently gained +5 Power for the run.`);
+    }
+  }
+
+  advanceAfterCombat(c.isBoss);
+}
+
+function onCombatLoss() {
+  const c = state.combat;
+  if (c.isBoss) {
+    endRun(false, `Defeated by ${c.enemy.name}.`);
+    return;
+  }
+  state.hull = Math.max(0, state.hull - 1);
+  addLog(`Ran out of attacks against ${c.enemy.name}! Lost 1 Hull (${state.hull}/${state.maxHull}) and sailed on.`);
+  if (state.hull <= 0) {
+    endRun(false, 'Your ship hull reached 0!');
+    return;
+  }
+  advanceAfterCombat(false);
+}
+
+function advanceAfterCombat(wasBoss) {
+  if (state.arcIndex >= ARCS.length - 1) {
+    endRun(true, `You defeated Blackbeard and cleared all 8 bosses with ${state.bounty.toLocaleString()} ฿ Bounty!`);
+    return;
+  }
+  state.arcIndex += 1;
+  state.hakiTokens = 3; // 3 Haki tokens per boss
+  enterPortPhase();
+}
+
+function endRun(won, desc) {
+  clearSavedGame();
+  audio.play(won ? 'victory' : 'defeat', 1.0, won ? 0.25 : 0.6);
+  $('end-title').textContent = won ? 'PIRATE KING!' : 'RUN ENDED';
+  $('end-desc').textContent = `${desc} Final Bounty: ${state.bounty.toLocaleString()} ฿.`;
+  $('end-modal').hidden = false;
+}
+
+// ============================================================================
+// PORT SHOP
+// ============================================================================
+
+function enterPortPhase() {
+  showView('port');
+  const ownedIds = new Set(state.crew.map((m) => m.id));
+  const tavernCandidates = Object.values(CREW_CATALOG).filter(
+    (m) => !ownedIds.has(m.id) && state.bounty >= m.minBounty
+  );
+  const fIds = Object.keys(DEVIL_FRUITS);
+
+  state.portStock = {
+    tavern: shuffle(tavernCandidates).slice(0, 2),
+    fruit: fIds[Math.floor(Math.random() * fIds.length)],
+    poneglyph: state.poneglyphs < 3,
+  };
+  renderPortView();
+}
+
+function renderPortView() {
+  const arc = ARCS[state.arcIndex];
+  $('port-title').textContent = `${arc.name} Port`;
+  $('port-hull').textContent = state.hull;
+  $('port-max-hull').textContent = state.maxHull;
+  $('port-bounty').textContent = state.bounty.toLocaleString();
+  $('port-coins').textContent = state.coins;
+  const noteBanner = $('port-postfight-banner');
+  if (noteBanner) {
+    if (state.postFightNotes && state.postFightNotes.length > 0) {
+      noteBanner.hidden = false;
+      noteBanner.textContent = state.postFightNotes.join(' · ');
+    } else {
+      noteBanner.hidden = true;
+    }
+  }
+
+  // Tavern
+  const crewEl = $('port-crew-stock');
+  crewEl.innerHTML = '';
+  if (state.portStock.tavern.length === 0) {
+    crewEl.innerHTML = '<div class="text-xs text-dark-outline">No available recruits here (Sanji & Robin appear at 1,000+ bounty).</div>';
+  }
+  state.portStock.tavern.forEach((m) => {
+    const div = document.createElement('div');
+    div.className = 'rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center justify-between gap-2';
+    div.innerHTML = `
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="${m.img}" alt="${m.name}" class="w-9 h-11 rounded object-cover object-top">
+        <div class="min-w-0">
+          <div class="font-bold text-xs text-dark-on-surface">${m.name}</div>
+          <div class="text-[10px] text-dark-on-surface-variant">${m.effectText}</div>
+          <div class="text-[10px] text-dark-secondary">Dream: ${m.dreamText}</div>
+        </div>
+      </div>
+      <button type="button" ${state.coins >= PORT_PRICES.crew && state.crew.length < 5 ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-gold text-on-gold font-bold text-xs shrink-0 cursor-pointer disabled:opacity-40">${PORT_PRICES.crew}c</button>
+    `;
+    div.querySelector('button').addEventListener('click', () => {
+      state.coins -= PORT_PRICES.crew;
+      state.crew.push({ ...m, progress: 0, awakened: false });
+      state.portStock.tavern = state.portStock.tavern.filter((x) => x.id !== m.id);
+      audio.play('card_recruit');
+      renderPortView();
+    });
+    crewEl.appendChild(div);
+  });
+
+  // Current crew dismiss
+  const curEl = $('port-current-crew');
+  curEl.innerHTML = '';
+  state.crew.forEach((m) => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between text-xs bg-dark-surface-container-low border border-dark-outline-variant/60 rounded px-2.5 py-1.5';
+    row.innerHTML = `
+      <span class="text-dark-on-surface">${m.name} (${m.awakened ? 'Awakened' : `${m.progress}/${m.dreamTarget}`})</span>
+      <button type="button" class="text-[11px] text-dark-error hover:underline cursor-pointer">Dismiss</button>
+    `;
+    row.querySelector('button').addEventListener('click', () => {
+      state.crew = state.crew.filter((x) => x.id !== m.id);
+      renderPortView();
+    });
+    curEl.appendChild(row);
+  });
+
+  // Black Market (Devil Fruit + Poneglyph)
+  const fruitEl = $('port-fruit-stock');
+  fruitEl.innerHTML = '';
+  if (state.portStock.fruit) {
+    const f = DEVIL_FRUITS[state.portStock.fruit];
+    const div = document.createElement('div');
+    div.className = 'rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center justify-between gap-2 mb-2';
+    div.innerHTML = `
+      <div>
+        <div class="font-bold text-xs ${f.color}">${f.name}</div>
+        <div class="text-[10px] text-dark-on-surface-variant">${f.cardEffect}</div>
+      </div>
+      <button type="button" ${state.coins >= PORT_PRICES.fruit ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-dark-primary-container text-dark-on-primary-container font-bold text-xs shrink-0 cursor-pointer disabled:opacity-40">${PORT_PRICES.fruit}c</button>
+    `;
+    div.querySelector('button').addEventListener('click', () => {
+      state.coins -= PORT_PRICES.fruit;
+      state.fruits.push(state.portStock.fruit);
+      state.portStock.fruit = null;
+      audio.play('relic_trigger');
+      renderPortView();
+    });
+    fruitEl.appendChild(div);
+  }
+  if (state.portStock.poneglyph) {
+    const pDiv = document.createElement('div');
+    pDiv.className = 'rounded-lg bg-dark-surface-container-low border border-dark-secondary/40 p-2.5 flex items-center justify-between gap-2';
+    pDiv.innerHTML = `
+      <div>
+        <div class="font-bold text-xs text-dark-secondary">Ancient Poneglyph (${state.poneglyphs}/3)</div>
+        <div class="text-[10px] text-dark-on-surface-variant">Counts toward Robin's Dream.</div>
+      </div>
+      <button type="button" ${state.coins >= 15 ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-xs shrink-0 cursor-pointer disabled:opacity-40">15c</button>
+    `;
+    pDiv.querySelector('button').addEventListener('click', () => {
+      state.coins -= 15;
+      state.poneglyphs += 1;
+      state.portStock.poneglyph = false;
+      advanceDream('robin', 1);
+      audio.play('synergy_bond');
+      renderPortView();
+    });
+    fruitEl.appendChild(pDiv);
+  }
+  if (!state.portStock.fruit && !state.portStock.poneglyph) {
+    fruitEl.innerHTML = '<div class="text-xs text-dark-outline">Sold out.</div>';
+  }
+
+  // Training
+  const trainEl = $('port-training-list');
+  trainEl.innerHTML = '';
+  Object.values(HAND_TYPES)
+    .sort((a, b) => a.rankOrder - b.rankOrder)
+    .forEach((h) => {
+      const lv = state.handLevels[h.id] || 0;
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between bg-dark-surface-container-low border border-dark-outline-variant/60 rounded px-2.5 py-1.5 text-xs';
+      row.innerHTML = `
+        <span class="text-dark-on-surface"><strong>${h.name}</strong> Lv.${lv + 1} (${h.basePower + lv * 15}×${h.baseWill + lv * 2})</span>
+        <button type="button" ${state.coins >= PORT_PRICES.training ? '' : 'disabled'} class="px-2.5 py-0.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-[11px] cursor-pointer disabled:opacity-40">10c</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => {
+        state.coins -= PORT_PRICES.training;
+        state.handLevels[h.id] = lv + 1;
+        audio.play('synergy_bond');
+        renderPortView();
+      });
+      trainEl.appendChild(row);
+    });
+
+  // Shipyard
+  const shipEl = $('port-shipyard');
+  shipEl.innerHTML = `
+    <div class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+      <div>
+        <div class="font-bold text-xs text-dark-tertiary">Repair 1 Hull</div>
+        <div class="text-[11px] text-dark-on-surface-variant">Restore 1 ship hull (${state.hull}/${state.maxHull}).</div>
+      </div>
+      <button id="ship-repair-btn" type="button" ${state.coins >= PORT_PRICES.repairHull && state.hull < state.maxHull ? '' : 'disabled'} class="px-3 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-xs cursor-pointer disabled:opacity-40">${PORT_PRICES.repairHull}c</button>
+    </div>
+    <div class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+      <div>
+        <div class="font-bold text-xs text-gold">Raise Max Hull to 6</div>
+        <div class="text-[11px] text-dark-on-surface-variant">Once per run. Also gains +1 hull.</div>
+      </div>
+      <button id="ship-max-btn" type="button" ${state.coins >= PORT_PRICES.maxHull && !state.maxHullUpgraded ? '' : 'disabled'} class="px-3 py-1 rounded bg-gold text-on-gold font-bold text-xs cursor-pointer disabled:opacity-40">${state.maxHullUpgraded ? 'Done' : `${PORT_PRICES.maxHull}c`}</button>
+    </div>
+  `;
+  $('ship-repair-btn').addEventListener('click', () => {
+    state.coins -= PORT_PRICES.repairHull;
+    state.hull = Math.min(state.maxHull, state.hull + 1);
+    audio.play('relic_trigger');
+    renderPortView();
+  });
+  $('ship-max-btn').addEventListener('click', () => {
+    state.coins -= PORT_PRICES.maxHull;
+    state.maxHull = 6;
+    state.hull = Math.min(6, state.hull + 1);
+    state.maxHullUpgraded = true;
+    audio.play('finisher_ready');
+    renderPortView();
+  });
+
+  saveGameState();
+}
+
+// ============================================================================
+// OBSERVATION HAKI & WIRING
+// ============================================================================
+
+function openObservationModal() {
+  const c = state.combat;
+  if (!c || state.hakiTokens < 1 || c.drawPile.length === 0) return;
+  state.hakiTokens -= 1;
+  audio.play('synergy_bond');
+
+  const renderList = () => {
+    const list = $('obs-cards-list');
+    list.innerHTML = '';
+    const count = Math.min(5, c.drawPile.length);
+    for (let i = 0; i < count; i++) {
+      const card = c.drawPile[i];
+      const s = SUITS[card.suit];
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2';
+      row.innerHTML = `
+        <span class="font-mono text-sm font-bold ${s.color}">#${i + 1}: ${rankLabel(card.rank)}${s.symbol} (${s.name})</span>
+        <div class="flex gap-1">
+          ${i > 0 ? `<button data-dir="-1" type="button" class="px-2 py-1 rounded bg-surface-container-high text-xs cursor-pointer">▲</button>` : ''}
+          ${i < count - 1 ? `<button data-dir="1" type="button" class="px-2 py-1 rounded bg-surface-container-high text-xs cursor-pointer">▼</button>` : ''}
+        </div>
+      `;
+      row.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dir = Number(btn.dataset.dir);
+          const tmp = c.drawPile[i];
+          c.drawPile[i] = c.drawPile[i + dir];
+          c.drawPile[i + dir] = tmp;
+          renderList();
+        });
+      });
+      list.appendChild(row);
+    }
+  };
+
+  renderList();
+  $('observation-modal').hidden = false;
+  renderCombat();
+}
+
+function wireEvents() {
+  $('route-restart-btn').addEventListener('click', restartRun);
+  $('combat-restart-btn').addEventListener('click', restartRun);
+  $('port-restart-btn')?.addEventListener('click', restartRun);
+  $('end-restart-btn').addEventListener('click', restartRun);
+
+  $('tap-mode-play-btn')?.addEventListener('click', () => {
+    state.mobileTapMode = 'play';
+    renderCombat();
+  });
+  $('tap-mode-redraw-btn')?.addEventListener('click', () => {
+    state.mobileTapMode = 'redraw';
+    renderCombat();
+  });
+
+  // Re-render card fan smoothly when folding/unfolding (e.g., Z Fold 7 cover <-> inner screen)
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    if (state.phase !== 'combat' || !state.combat || state.combat.animating) return;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => renderCombat(), 120);
+  });
+
+  $('prep-lie-low-btn').addEventListener('click', () => startBossFight(false));
+  $('prep-make-scene-btn').addEventListener('click', () => startBossFight(true));
+
+  $('port-next-btn').addEventListener('click', () => {
+    openBossPrepModal();
+  });
+
+  $('attack-btn').addEventListener('click', executeAttack);
+  $('maneuver-btn').addEventListener('click', executeManeuver);
+
+  $('captain-power-btn').addEventListener('click', () => {
+    const c = state.combat;
+    if (!c) return;
+    if (state.captainId === 'luffy' && c.attacksLeft >= 2 && !c.luffyDoubleWill) {
+      c.attacksLeft -= 1;
+      c.luffyDoubleWill = true;
+      audio.play('finisher_ready');
+      addLog('Luffy Gear 2nd: Gave up 1 attack for 2× Will on next attack!');
+      renderCombat();
+    } else if (state.captainId === 'law' && !c.captainUsed) {
+      c.mode = c.mode === 'law_swap' ? null : 'law_swap';
+      c.redrawUids = [];
+      if (c.mode === 'law_swap' && c.selectedUids.length !== 2) c.selectedUids = [];
+      renderCombat();
+    } else if (state.captainId === 'buggy' && !c.captainUsed) {
+      c.mode = c.mode === 'buggy_chop' ? null : 'buggy_chop';
+      c.redrawUids = [];
+      if (c.mode === 'buggy_chop' && c.selectedUids.length !== 1) c.selectedUids = [];
+      renderCombat();
+    }
+  });
+
+  $('usopp-lie-btn').addEventListener('click', () => {
+    const c = state.combat;
+    if (!c || c.selectedUids.length !== 1) return;
+    c.mode = 'usopp_lie';
+    renderCombat();
+  });
+
+  $('haki-obs-btn').addEventListener('click', openObservationModal);
+  $('obs-done-btn').addEventListener('click', () => {
+    $('observation-modal').hidden = true;
+    renderCombat();
+  });
+
+  $('haki-arm-pwr-btn').addEventListener('click', () => {
+    const c = state.combat;
+    if (!c || state.hakiTokens < 1 || c.armamentActive) return;
+    state.hakiTokens -= 1;
+    c.armamentActive = true;
+    c.armamentMode = 'power';
+    audio.play('guard_break');
+    addLog('Armament Haki: Debuffs ignored & +50 Power this turn!');
+    renderCombat();
+  });
+
+  $('haki-arm-grd-btn').addEventListener('click', () => {
+    const c = state.combat;
+    if (!c || state.hakiTokens < 1 || c.armamentActive) return;
+    state.hakiTokens -= 1;
+    c.armamentActive = true;
+    c.armamentMode = 'guard';
+    audio.play('guard_break');
+    addLog('Armament Haki: Debuffs ignored & Double Guard this turn!');
+    renderCombat();
+  });
+
+  $('haki-conq-btn').addEventListener('click', () => {
+    const c = state.combat;
+    if (!c || state.hakiTokens < 3 || c.conquerorActive || !c.enemy.rule) return;
+    state.hakiTokens -= 3;
+    c.conquerorActive = true;
+    audio.play('boss_counter');
+    addLog("Conqueror's Haki: Boss rule cancelled for this turn!");
+    applyDoflamingoMarks();
+    renderCombat();
+  });
+
+  $('combat-log-btn').addEventListener('click', () => {
+    $('info-modal-title').textContent = 'Voyage Log';
+    $('info-modal-body').innerHTML = state.log.map((l) => `<div class="py-1 border-b border-outline-variant/50">${l}</div>`).join('');
+    $('info-modal').hidden = false;
+  });
+
+  $('info-modal-close').addEventListener('click', () => {
+    $('info-modal').hidden = true;
+  });
+
+  $('sort-rank-btn').addEventListener('click', () => {
+    const c = state.combat;
+    if (!c) return;
+    state.handSortMode = state.handSortMode === 'rank' ? 'none' : 'rank';
+    applyHandSort(c.hand);
+    audio.play('card_slot');
+    renderCombat();
+  });
+
+  $('sort-suit-btn').addEventListener('click', () => {
+    const c = state.combat;
+    if (!c) return;
+    state.handSortMode = state.handSortMode === 'suit' ? 'none' : 'suit';
+    applyHandSort(c.hand);
+    audio.play('card_slot');
+    renderCombat();
+  });
+
+  initStyledTooltip();
+  initCombosHelpPopover();
+}
+
+function initCombosHelpPopover() {
+  const btn = $('combos-help-btn');
+  const popover = $('combos-popover');
+  const header = $('combos-popover-header');
+  const list = $('combos-popover-list');
+  const closeBtn = $('combos-popover-close');
+  if (!btn || !popover || !list) return;
+
+  let pinned = false;
+  let hasCustomPos = false;
+
+  const positionBelowBtn = () => {
+    if (hasCustomPos) return;
+    const rect = btn.getBoundingClientRect();
+    const popWidth = 384;
+    const left = Math.max(12, Math.min(window.innerWidth - popWidth - 12, rect.right - popWidth));
+    const top = rect.bottom + 8;
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+  };
+
+  const renderList = () => {
+    list.innerHTML = Object.values(HAND_TYPES)
+      .map((h) => {
+        const lv = state.handLevels[h.id] || 0;
+        const pwr = h.basePower + lv * 15;
+        const will = h.baseWill + lv * 2;
+        return { ...h, lv, pwr, will, score: pwr * will };
+      })
+      .sort((a, b) => b.score - a.score || b.rankOrder - a.rankOrder)
+      .map((h) => {
+        const miniCards = (h.exampleCards || [])
+          .map((mc) => {
+            const sInfo = SUITS[mc.s];
+            return `
+              <div class="w-7 aspect-[5/7] rounded-[4px] bg-card-face text-card-ink border border-dark-outline-variant shadow flex flex-col items-center justify-between py-0.5 px-0.5 leading-none select-none shrink-0">
+                <span class="font-headline text-[10px] font-extrabold ${sInfo.color} self-start">${mc.r}</span>
+                <span class="font-display text-xs leading-none ${sInfo.color}">${sInfo.symbol}</span>
+              </div>`;
+          })
+          .join('');
+        return `
+          <div class="flex items-center justify-between gap-2 py-1.5 border-b border-dark-outline-variant/60 last:border-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-dark-on-surface">${h.name}${h.lv > 0 ? ` <span class="text-dark-secondary">Lv.${h.lv + 1}</span>` : ''}</span>
+                <span class="font-mono text-gold font-bold shrink-0">${h.pwr}×${h.will} (${h.score})</span>
+              </div>
+              <div class="text-[10px] text-dark-on-surface-variant leading-tight mb-1">${h.desc || ''}</div>
+              <div class="flex items-center gap-1">${miniCards}</div>
+            </div>
+          </div>`;
+      })
+      .join('');
+  };
+
+  const setPinned = (val) => {
+    pinned = val;
+    btn.classList.toggle('border-gold', pinned);
+    btn.classList.toggle('bg-gold-container', pinned);
+    popover.hidden = !pinned;
+    if (pinned) {
+      renderList();
+      positionBelowBtn();
+    } else {
+      hasCustomPos = false;
+    }
+  };
+
+  btn.addEventListener('mouseenter', () => {
+    renderList();
+    popover.hidden = false;
+    positionBelowBtn();
+  });
+
+  btn.addEventListener('mouseleave', () => {
+    if (!pinned) popover.hidden = true;
+  });
+
+  btn.addEventListener('click', () => {
+    setPinned(!pinned);
+  });
+
+  closeBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setPinned(false);
+  });
+
+  // Draggable when pinned open
+  let dragging = false;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+
+  header?.addEventListener('mousedown', (e) => {
+    if (!pinned || e.target === closeBtn) return;
+    dragging = true;
+    hasCustomPos = true;
+    const rect = popover.getBoundingClientRect();
+    dragOffsetX = e.clientX - rect.left;
+    dragOffsetY = e.clientY - rect.top;
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const rect = popover.getBoundingClientRect();
+    const left = Math.max(8, Math.min(window.innerWidth - rect.width - 8, e.clientX - dragOffsetX));
+    const top = Math.max(8, Math.min(window.innerHeight - rect.height - 8, e.clientY - dragOffsetY));
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+  });
+
+  document.addEventListener('mouseup', () => {
+    dragging = false;
+  });
+}
+
+function initStyledTooltip() {
+  const tipEl = $('game-tooltip');
+  const tipTitle = $('game-tooltip-title');
+  const tipBody = $('game-tooltip-body');
+  if (!tipEl) return;
+
+  const positionTip = (x, y) => {
+    const pad = 12;
+    const rect = tipEl.getBoundingClientRect();
+    let left = x + 14;
+    let top = y + 14;
+    if (left + rect.width > window.innerWidth - pad) left = Math.max(pad, x - rect.width - 14);
+    if (top + rect.height > window.innerHeight - pad) top = Math.max(pad, y - rect.height - 14);
+    tipEl.style.left = `${left}px`;
+    tipEl.style.top = `${top}px`;
+  };
+
+  const showForTarget = (target, x, y) => {
+    const host = target?.closest?.('[data-tip]');
+    if (!host || !host.dataset.tip) {
+      tipEl.hidden = true;
+      return;
+    }
+    tipTitle.textContent = host.dataset.tipTitle || '';
+    tipTitle.hidden = !host.dataset.tipTitle;
+    tipBody.textContent = host.dataset.tip;
+    tipEl.hidden = false;
+    positionTip(x, y);
+  };
+
+  document.addEventListener('mouseover', (e) => showForTarget(e.target, e.clientX, e.clientY));
+  document.addEventListener('mousemove', (e) => {
+    if (!tipEl.hidden) showForTarget(e.target, e.clientX, e.clientY);
+  });
+  document.addEventListener('mouseout', (e) => {
+    if (!e.relatedTarget || !e.relatedTarget.closest?.('[data-tip]')) {
+      tipEl.hidden = true;
+    }
+  });
+}
+
+function animateCrewContributions(contributions = []) {
+  if (!contributions.length) return;
+  const crewGrid = $('combat-crew-slots');
+  const willEl = $('preview-will');
+  const dmgEl = $('preview-damage');
+
+  contributions.forEach((entry, idx) => {
+    const slotEl = crewGrid?.children?.[entry.slotIdx];
+    if (!slotEl) return;
+    setTimeout(() => {
+      slotEl.classList.remove('animate-crew-pop');
+      void slotEl.offsetWidth;
+      slotEl.classList.add('animate-crew-pop');
+
+      const badge = document.createElement('div');
+      badge.className = 'animate-mod-float pointer-events-none absolute -top-2 left-1/2 z-40 px-2 py-0.5 rounded-full bg-gold text-on-gold font-mono text-mono-sm font-bold shadow-lg whitespace-nowrap';
+      badge.textContent = entry.label;
+      slotEl.appendChild(badge);
+      setTimeout(() => badge.remove(), 760);
+
+      if (entry.will > 0 && willEl) {
+        willEl.classList.remove('animate-crew-pop');
+        void willEl.offsetWidth;
+        willEl.classList.add('animate-crew-pop');
+      }
+      if (dmgEl) {
+        dmgEl.classList.remove('animate-crew-pop');
+        void dmgEl.offsetWidth;
+        dmgEl.classList.add('animate-crew-pop');
+      }
+    }, idx * 110);
+  });
+}
+
+wireEvents();
+if (!loadSavedGame()) {
+  renderCaptainSelection();
+}

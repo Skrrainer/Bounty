@@ -1,0 +1,583 @@
+import { ACTION_TIERS, HAND_TYPES, SUIT_ORDER, cardGuard, rankPower } from './gameData.js';
+
+let _uidCounter = 1;
+export function nextUid(prefix = 'card') {
+  return `${prefix}_${_uidCounter++}`;
+}
+
+export function createStandardDeck() {
+  const deck = [];
+  for (const suit of SUIT_ORDER) {
+    for (const tier of ACTION_TIERS) {
+      for (let copy = 0; copy < tier.copiesPerSuit; copy++) {
+        deck.push({
+          uid: nextUid('c'),
+          suit,
+          rank: tier.value,
+          role: tier.role,
+          bonusPower: 0,
+          devilFruit: null,
+          debuff: null,
+          chopTemporary: false,
+        });
+      }
+    }
+  }
+  return deck;
+}
+
+export function shuffle(arr, rng = Math.random) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function isCardFruitActive(card, globalFruitsOff, armamentActive) {
+  if (globalFruitsOff) return false;
+  if (!card.devilFruit) return false;
+  if (card.debuff === 'seastone_bind' && !armamentActive) return false;
+  return true;
+}
+
+function getEffectiveSuit(card, globalFruitsOff, armamentActive, targetFlushSuit = null) {
+  if (isCardFruitActive(card, globalFruitsOff, armamentActive) && card.devilFruit === 'op_op') {
+    return card.chosenSuit || targetFlushSuit || card.suit;
+  }
+  return card.suit;
+}
+
+function isEscalationSubset(subset, globalFruitsOff, armamentActive) {
+  if (subset.length !== 5) return false;
+  const sorted = [...subset].sort((a, b) => a.effectiveRank - b.effectiveRank);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].effectiveRank === sorted[i - 1].effectiveRank) return false;
+  }
+
+  const gumGumCount = sorted.filter(
+    (c) => isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'gum_gum'
+  ).length;
+
+  let skips = 0;
+  for (let i = 1; i < sorted.length; i++) {
+    const diff = sorted[i].effectiveRank - sorted[i - 1].effectiveRank;
+    if (diff === 1) continue;
+    if (diff === 2 && skips < gumGumCount) {
+      skips += 1;
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
+function findBestEscalationIndices(effectiveCards, globalFruitsOff, armamentActive) {
+  if (effectiveCards.length !== 5) return null;
+  if (isEscalationSubset(effectiveCards, globalFruitsOff, armamentActive)) {
+    return [0, 1, 2, 3, 4];
+  }
+  return null;
+}
+
+function findAllHandsIndices(effectiveCards, globalFruitsOff, armamentActive) {
+  if (effectiveCards.length < 4) return null;
+
+  const checkFour = (indices) => {
+    const fixedSuits = new Set();
+    let opOpCount = 0;
+    for (const i of indices) {
+      const c = effectiveCards[i];
+      if (isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'op_op' && !c.chosenSuit) {
+        opOpCount += 1;
+      } else {
+        const s = getEffectiveSuit(c, globalFruitsOff, armamentActive);
+        if (fixedSuits.has(s)) return false;
+        fixedSuits.add(s);
+      }
+    }
+    return fixedSuits.size + opOpCount === 4;
+  };
+
+  if (effectiveCards.length === 4) {
+    return checkFour([0, 1, 2, 3]) ? [0, 1, 2, 3] : null;
+  }
+
+  let best = null;
+  let bestSum = -1;
+  for (let skip = 0; skip < 5; skip++) {
+    const indices = [0, 1, 2, 3, 4].filter((i) => i !== skip);
+    if (checkFour(indices)) {
+      const sum = indices.reduce((acc, i) => acc + effectiveCards[i].effectiveRank, 0);
+      if (sum > bestSum) {
+        bestSum = sum;
+        best = indices;
+      }
+    }
+  }
+  return best;
+}
+
+export function evaluatePokerHand(cards, options = {}) {
+  const { globalFruitsOff = false, armamentActive = false, lieOverrides = {} } = options;
+  if (!cards || cards.length === 0) {
+    return {
+      handType: HAND_TYPES.SOLO,
+      scoringIndices: [],
+      effectiveCards: [],
+    };
+  }
+
+  const effectiveCards = cards.map((card) => {
+    const effectiveRank = lieOverrides[card.uid] !== undefined ? lieOverrides[card.uid] : card.rank;
+    return {
+      ...card,
+      effectiveRank,
+      effectiveSuit: getEffectiveSuit(card, globalFruitsOff, armamentActive),
+    };
+  });
+
+  // Check 5-card Monochrome (same suit)
+  let isMonochrome = false;
+  let monoSuit = null;
+  if (effectiveCards.length === 5) {
+    const fixedSuits = effectiveCards
+      .filter((c) => !(isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'op_op' && !c.chosenSuit))
+      .map((c) => getEffectiveSuit(c, globalFruitsOff, armamentActive));
+    const uniqueFixed = new Set(fixedSuits);
+    if (uniqueFixed.size <= 1) {
+      isMonochrome = true;
+      monoSuit = fixedSuits[0] || effectiveCards[0].suit;
+    }
+  }
+
+  const escalationIndices = findBestEscalationIndices(effectiveCards, globalFruitsOff, armamentActive);
+
+  // Value counts (Chop-Chop counts as two cards of its value)
+  const valCounts = new Map();
+  const valIndices = new Map();
+  effectiveCards.forEach((c, idx) => {
+    const hasChop = isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'chop_chop';
+    const weight = hasChop ? 2 : 1;
+    valCounts.set(c.effectiveRank, (valCounts.get(c.effectiveRank) || 0) + weight);
+    if (!valIndices.has(c.effectiveRank)) valIndices.set(c.effectiveRank, []);
+    valIndices.get(c.effectiveRank).push(idx);
+  });
+
+  const groups = [...valCounts.entries()]
+    .map(([rank, count]) => ({ rank, count, indices: valIndices.get(rank) }))
+    .sort((a, b) => b.count - a.count || b.rank - a.rank);
+
+  const topCount = groups[0]?.count || 0;
+  const secondCount = groups[1]?.count || 0;
+
+  // 0. Five of a Kind: 5+ cards of the same value (e.g. via Chop-Chop, Usopp, Buggy, or duplicates)
+  if (topCount >= 5) {
+    return {
+      handType: HAND_TYPES.FIVE_OF_A_KIND,
+      scoringIndices: [...groups[0].indices].sort((a, b) => a - b),
+      effectiveCards,
+    };
+  }
+
+  // 1. Overdrive: 5 cards of the same suit in rising order
+  if (isMonochrome && escalationIndices && escalationIndices.length === 5) {
+    for (const c of effectiveCards) {
+      if (isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'op_op' && !c.chosenSuit) {
+        c.effectiveSuit = monoSuit;
+      }
+    }
+    return {
+      handType: HAND_TYPES.OVERDRIVE,
+      scoringIndices: [0, 1, 2, 3, 4],
+      effectiveCards,
+    };
+  }
+
+  // 2. Core: 4 cards of the same value
+  if (topCount >= 4) {
+    return {
+      handType: HAND_TYPES.CORE,
+      scoringIndices: [...groups[0].indices].sort((a, b) => a - b),
+      effectiveCards,
+    };
+  }
+
+  // 3. Full Crew: Triad + Match (3 of one value + 2 of another)
+  if (topCount === 3 && secondCount >= 2) {
+    return {
+      handType: HAND_TYPES.FULL_CREW,
+      scoringIndices: [...groups[0].indices, ...groups[1].indices].sort((a, b) => a - b),
+      effectiveCards,
+    };
+  }
+
+  // 4. Monochrome: 5 cards of the same suit
+  if (isMonochrome) {
+    for (const c of effectiveCards) {
+      if (isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'op_op' && !c.chosenSuit) {
+        c.effectiveSuit = monoSuit;
+      }
+    }
+    return {
+      handType: HAND_TYPES.MONOCHROME,
+      scoringIndices: [0, 1, 2, 3, 4],
+      effectiveCards,
+    };
+  }
+
+  // 5. Escalation: 4 or 5 consecutive values
+  if (escalationIndices) {
+    return {
+      handType: HAND_TYPES.ESCALATION,
+      scoringIndices: escalationIndices,
+      effectiveCards,
+    };
+  }
+
+  // 6. Triad: 3 cards of the same value
+  if (topCount === 3) {
+    return {
+      handType: HAND_TYPES.TRIAD,
+      scoringIndices: [...groups[0].indices].sort((a, b) => a - b),
+      effectiveCards,
+    };
+  }
+
+  // 7. Double Match: 2 different Matches (4 cards)
+  if (topCount === 2 && secondCount >= 2) {
+    return {
+      handType: HAND_TYPES.DOUBLE_MATCH,
+      scoringIndices: [...groups[0].indices, ...groups[1].indices].sort((a, b) => a - b),
+      effectiveCards,
+    };
+  }
+
+  // 8. All-Hands: 4 cards, 1 of each suit
+  const allHandsIndices = findAllHandsIndices(effectiveCards, globalFruitsOff, armamentActive);
+  if (allHandsIndices) {
+    const usedSuits = new Set(
+      allHandsIndices
+        .map((i) => effectiveCards[i])
+        .filter((c) => !(isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'op_op' && !c.chosenSuit))
+        .map((c) => c.effectiveSuit)
+    );
+    const missingSuits = SUIT_ORDER.filter((s) => !usedSuits.has(s));
+    let mIdx = 0;
+    for (const i of allHandsIndices) {
+      const c = effectiveCards[i];
+      if (isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'op_op' && !c.chosenSuit) {
+        c.effectiveSuit = missingSuits[mIdx++] || c.suit;
+      }
+    }
+    return {
+      handType: HAND_TYPES.ALL_HANDS,
+      scoringIndices: allHandsIndices,
+      effectiveCards,
+    };
+  }
+
+  // 9. Match: 2 cards of the same value
+  if (topCount === 2) {
+    return {
+      handType: HAND_TYPES.MATCH,
+      scoringIndices: [...groups[0].indices].sort((a, b) => a - b),
+      effectiveCards,
+    };
+  }
+
+  // 9. Solo: highest card scores
+  let bestIdx = 0;
+  for (let i = 1; i < effectiveCards.length; i++) {
+    if (effectiveCards[i].effectiveRank > effectiveCards[bestIdx].effectiveRank) {
+      bestIdx = i;
+    }
+  }
+  return {
+    handType: HAND_TYPES.SOLO,
+    scoringIndices: [bestIdx],
+    effectiveCards,
+  };
+}
+
+export function computeGuard(keptCards, options = {}) {
+  const {
+    armamentActive = false,
+    armamentMode = null,
+    arlongRuleActive = false,
+  } = options;
+
+  let guard = 0;
+  let keptBlades = 0;
+
+  for (const card of keptCards) {
+    const isBound = card.debuff === 'seastone_bind' && !armamentActive;
+    if (isBound) continue;
+    if (arlongRuleActive && card.suit === 'berries') continue;
+
+    guard += cardGuard(card.rank) + (card.bonusPower || 0);
+    if (card.suit === 'blades') keptBlades += 1;
+  }
+
+  if (armamentActive && armamentMode === 'guard') {
+    guard *= 2;
+  }
+
+  return { guard, keptBlades };
+}
+
+export function isBossRuleActiveForAttack(bossRule, attackNumber, crew = [], conquerorActive = false) {
+  if (!bossRule || conquerorActive) return false;
+  const robin = crew.find((m) => m.id === 'robin');
+  if (robin?.awakened && (attackNumber === 2 || attackNumber === 4)) {
+    return false;
+  }
+  return true;
+}
+
+export function resolveAttack(playedCards, context = {}) {
+  const {
+    crew = [],
+    handLevels = {},
+    isStormFight = false,
+    bossRule = null,
+    attackNumber = 1,
+    luffyDoubleWill = false,
+    armamentActive = false,
+    armamentMode = 'power',
+    conquerorActive = false,
+    guardBlocked = false,
+    lieOverrides = {},
+    isPreview = false,
+    rng = Math.random,
+  } = context;
+
+  const bossRuleActive = isBossRuleActiveForAttack(bossRule, attackNumber, crew, conquerorActive);
+  const globalFruitsOff = Boolean(isStormFight || (bossRuleActive && bossRule?.id === 'blackbeard_rule'));
+  const arlongRuleActive = Boolean(bossRuleActive && bossRule?.id === 'arlong_rule');
+  const silencedSlotIdx = bossRuleActive && bossRule?.id === 'lucci_rule' ? attackNumber - 1 : -1;
+
+  const usoppIdx = crew.findIndex((c) => c.id === 'usopp');
+  const usopp = usoppIdx >= 0 && usoppIdx !== silencedSlotIdx ? crew[usoppIdx] : null;
+  let actualLieOverrides = { ...lieOverrides };
+  let lieFailed = false;
+  if (!isPreview && Object.keys(actualLieOverrides).length > 0) {
+    if (!usopp?.awakened && rng() < 0.25) {
+      actualLieOverrides = {};
+      lieFailed = true;
+    }
+  }
+
+  const evalResult = evaluatePokerHand(playedCards, {
+    globalFruitsOff,
+    armamentActive,
+    lieOverrides: actualLieOverrides,
+  });
+
+  const { handType, scoringIndices, effectiveCards } = evalResult;
+
+  // 1. Combo base Power and Will, including training levels (+15 PWR, +2 Will per level)
+  const level = handLevels[handType.id] || 0;
+  const baseComboPower = handType.basePower + level * 15;
+  const baseComboWill = handType.baseWill + level * 2;
+  let power = baseComboPower;
+  let will = baseComboWill;
+  let coinsEarned = 0;
+  const breakdown = [`${handType.name}${level > 0 ? ` Lv.${level + 1}` : ''}: ${power} × ${will}`];
+
+  const burnedCardUids = [];
+  const flameTransfers = [];
+  let scoringBladeCount = 0;
+  let scoringHeartCount = 0;
+  let retriggerCount = 0;
+  let zoroWillAdded = 0;
+  let aceWillAdded = 0;
+  let namiCoinsAdded = 0;
+  const crewSlotEffects = new Map();
+  const cardSteps = [];
+  const crewMultipliers = [];
+  const anyBoundInAttack = !armamentActive && effectiveCards.some((c) => c.debuff === 'seastone_bind');
+
+  // Check Brook (retriggers leftmost scoring card; Awakened retriggers leftmost AND rightmost)
+  const brookIdx = crew.findIndex((m) => m.id === 'brook');
+  const brookActive = !anyBoundInAttack && brookIdx >= 0 && brookIdx !== silencedSlotIdx;
+  const brookAwakened = Boolean(brookActive && crew[brookIdx].awakened);
+
+  // 2. Score cards left to right (with Brook retriggers)
+  for (let pos = 0; pos < scoringIndices.length; pos++) {
+    const idx = scoringIndices[pos];
+    const card = effectiveCards[idx];
+    const isBound = card.debuff === 'seastone_bind' && !armamentActive;
+    if (isBound) {
+      continue;
+    }
+
+    if (arlongRuleActive && card.effectiveSuit === 'berries') {
+      breakdown.push(`${card.effectiveRank}♦ (Arlong: 0 PWR)`);
+      continue;
+    }
+
+    const shouldRetrigger =
+      brookActive && (pos === 0 || (brookAwakened && pos === scoringIndices.length - 1 && scoringIndices.length > 1));
+    const procs = shouldRetrigger ? 2 : 1;
+    if (shouldRetrigger) retriggerCount += 1;
+
+    for (let proc = 0; proc < procs; proc++) {
+      const baseCardPwr = rankPower(card.effectiveRank) + (card.bonusPower || 0);
+      let cardPwrAdditions = 1;
+      const crewTriggers = [];
+
+      if (card.effectiveSuit === 'blades') {
+        if (proc === 0) scoringBladeCount += 1;
+      } else if (card.effectiveSuit === 'hearts') {
+        if (proc === 0) scoringHeartCount += 1;
+      }
+
+      if (!anyBoundInAttack) {
+        for (let s = 0; s < crew.length; s++) {
+          if (s === silencedSlotIdx) continue;
+          const member = crew[s];
+          if (member.id === 'zoro' && card.effectiveSuit === 'blades') {
+            const addW = member.awakened ? 6 : 3;
+            if (member.awakened) cardPwrAdditions = 2;
+            will += addW;
+            zoroWillAdded += addW;
+            crewTriggers.push({ slotIdx: s, willAdded: addW, coinsAdded: 0, label: `+${addW} Will` });
+            const prev = crewSlotEffects.get(s) || { will: 0, coins: 0 };
+            prev.will += addW;
+            crewSlotEffects.set(s, prev);
+          } else if (member.id === 'ace' && card.effectiveSuit === 'hearts') {
+            const addW = member.awakened ? 8 : 4;
+            if (member.awakened) cardPwrAdditions = 2;
+            will += addW;
+            aceWillAdded += addW;
+            crewTriggers.push({ slotIdx: s, willAdded: addW, coinsAdded: 0, label: `+${addW} Will` });
+            const prev = crewSlotEffects.get(s) || { will: 0, coins: 0 };
+            prev.will += addW;
+            crewSlotEffects.set(s, prev);
+          } else if (member.id === 'nami' && card.effectiveSuit === 'berries') {
+            const addCoins = member.awakened ? 2 : 1;
+            coinsEarned += addCoins;
+            namiCoinsAdded += addCoins;
+            crewTriggers.push({ slotIdx: s, willAdded: 0, coinsAdded: addCoins, label: `+${addCoins} Coin${addCoins > 1 ? 's' : ''}` });
+            const prev = crewSlotEffects.get(s) || { will: 0, coins: 0 };
+            prev.coins += addCoins;
+            crewSlotEffects.set(s, prev);
+          }
+        }
+      }
+
+      const totalCardPwr = baseCardPwr * cardPwrAdditions;
+      power += totalCardPwr;
+      cardSteps.push({ uid: card.uid, powerAdded: totalCardPwr, crewTriggers, isRetrigger: proc > 0, brookSlotIdx: proc > 0 ? brookIdx : -1 });
+
+      if (proc === 0 && !isPreview && isCardFruitActive(card, globalFruitsOff, armamentActive) && card.devilFruit === 'flame_flame') {
+        burnedCardUids.push(card.uid);
+        const neighbor = effectiveCards[idx + 1] || effectiveCards[idx - 1];
+        if (neighbor && neighbor.uid !== card.uid) {
+          flameTransfers.push({ targetUid: neighbor.uid, amount: baseCardPwr });
+          breakdown.push(`Flame-Flame burns card → +${baseCardPwr} PWR to neighbor`);
+        } else {
+          breakdown.push(`Flame-Flame burns card`);
+        }
+      }
+    }
+  }
+
+  if (zoroWillAdded > 0) breakdown.push(`Zoro: +${zoroWillAdded} Will`);
+  if (aceWillAdded > 0) breakdown.push(`Ace: +${aceWillAdded} Will`);
+  if (namiCoinsAdded > 0) breakdown.push(`Nami: +${namiCoinsAdded} Coin${namiCoinsAdded > 1 ? 's' : ''}`);
+  if (retriggerCount > 0) breakdown.push(`Brook: ${retriggerCount}× Retrigger`);
+
+  // Multiplicative Will crewmates trigger left to right (Slot 1 -> Slot 5)
+  if (!anyBoundInAttack) {
+    const isHancockHand = ['TRIAD', 'FULL_CREW', 'CORE', 'FIVE_OF_A_KIND'].includes(handType.id);
+    for (let s = 0; s < crew.length; s++) {
+      if (s === silencedSlotIdx) continue;
+      const member = crew[s];
+      let mult = 1;
+      if (member.id === 'franky' && playedCards.length === 5) {
+        mult = member.awakened ? 2 : 1.5;
+      } else if (member.id === 'jinbe' && guardBlocked) {
+        mult = member.awakened ? 2 : 1.5;
+      } else if (member.id === 'hancock' && isHancockHand) {
+        mult = member.awakened ? 2.25 : 1.5;
+      }
+      if (mult > 1) {
+        will = Math.round(will * mult * 10) / 10;
+        crewMultipliers.push({ slotIdx: s, mult, label: `×${mult} Will` });
+        breakdown.push(`${member.name.split(' ').slice(-1)[0]}: ×${mult} Will`);
+      }
+    }
+  }
+
+  const crewContributions = [...crewSlotEffects.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([slotIdx, ef]) => ({
+      slotIdx,
+      will: ef.will,
+      coins: ef.coins,
+      label: ef.will > 0 ? `+${ef.will} Will` : `+${ef.coins} Coin${ef.coins > 1 ? 's' : ''}`,
+    }));
+
+  // 3. Armament +50 Power
+  if (armamentActive && armamentMode === 'power') {
+    power += 50;
+    breakdown.push(`Armament: +50 PWR`);
+  }
+
+  // 4. Gear 2nd doubles Will
+  if (luffyDoubleWill) {
+    will *= 2;
+    breakdown.push(`Gear 2nd: Will ×2`);
+  }
+
+  // 5. Multiply Power x Will
+  let rawDamage = power * will;
+
+  // 6. Boss damage penalty & round down
+  if (bossRuleActive && bossRule?.id === 'buggy_rule' && handType.rankOrder <= HAND_TYPES.MATCH.rankOrder) {
+    rawDamage *= 0.7;
+    breakdown.push(`Buggy: -30% DMG`);
+  }
+
+  const damage = Math.floor(rawDamage);
+  const isBladeAttack = scoringBladeCount >= 2;
+  const scoringSet = new Set(scoringIndices);
+  const scoringSuits = new Set(
+    scoringIndices
+      .filter((i) => !(effectiveCards[i].debuff === 'seastone_bind' && !armamentActive))
+      .map((i) => effectiveCards[i].effectiveSuit)
+  );
+  const scoredAllFourSuits = SUIT_ORDER.every((s) => scoringSuits.has(s));
+
+  return {
+    handType,
+    scoringIndices,
+    scoringSet,
+    effectiveCards,
+    baseComboPower,
+    baseComboWill,
+    power,
+    will,
+    damage,
+    cardSteps,
+    coinsEarned,
+    lieFailed,
+    burnedCardUids,
+    flameTransfers,
+    isBladeAttack,
+    scoringHeartCount,
+    retriggerCount,
+    scoredAllFourSuits,
+    globalFruitsOff,
+    arlongRuleActive,
+    silencedSlotIdx,
+    bossRuleActive,
+    anyBoundInAttack,
+    crewContributions,
+    crewMultipliers,
+    breakdown,
+  };
+}

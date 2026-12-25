@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Grand Line Gamble — Battle Arena</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'gold': '#F59E0B',
+        'on-gold': '#1C1200',
+        'gold-container': '#3B2804',
+        'on-gold-container': '#FDE68A',
+        'card-face': '#F8FAFC',
+        'card-ink': '#0F172A',
+        'card-muted': '#475569',
+        'suit-blades': '#0284C7',
+        'suit-fists': '#047857',
+        'suit-berries': '#B45309',
+        'suit-hearts': '#D91B45',
+        'dark-primary': '#FFB3B6',
+        'dark-on-primary': '#68001A',
+        'dark-primary-container': '#E11D48',
+        'dark-on-primary-container': '#FFFAF9',
+        'dark-secondary': '#44E2CD',
+        'dark-on-secondary': '#003731',
+        'dark-secondary-container': '#005047',
+        'dark-on-secondary-container': '#B5FFF1',
+        'dark-tertiary': '#74D8BD',
+        'dark-on-tertiary': '#00382D',
+        'dark-tertiary-container': '#005142',
+        'dark-on-tertiary-container': '#EEFFF7',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F131E',
+        'dark-on-background': '#DFE2F2',
+        'dark-surface': '#0F131E',
+        'dark-surface-dim': '#0A0E19',
+        'dark-surface-bright': '#353945',
+        'dark-surface-container-lowest': '#0A0E19',
+        'dark-surface-container-low': '#171B27',
+        'dark-surface-container': '#1B1F2B',
+        'dark-surface-container-high': '#262A35',
+        'dark-surface-container-highest': '#313441',
+        'dark-on-surface': '#DFE2F2',
+        'dark-surface-variant': '#2C303C',
+        'dark-on-surface-variant': '#C3C6D5',
+        'dark-outline': '#8D909F',
+        'dark-outline-variant': '#434653',
+        'dark-inverse-surface': '#DFE2F2',
+        'dark-inverse-on-surface': '#171B27',
+        'dark-inverse-primary': '#BE0037',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"Fira Code"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['28px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '800' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '700' }],
+        'mono-lg': ['24px', { lineHeight: '28px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'mono-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'card-hover': '160ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes crew-pop {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(245,158,11,0); }
+      35% { transform: scale(1.08); box-shadow: 0 0 20px rgba(245,158,11,0.55); }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(245,158,11,0); }
+    }
+    .animate-crew-pop { animation: crew-pop 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+    @keyframes card-score {
+      0% { transform: scale(1) translateY(0); box-shadow: 0 10px 20px rgba(0,0,0,0.4); }
+      40% { transform: scale(1.14) translateY(-18px); box-shadow: 8px 12px 0px rgba(0,0,0,0.92); }
+      100% { transform: scale(1) translateY(0); box-shadow: 0 10px 20px rgba(0,0,0,0.4); }
+    }
+    .animate-card-score { animation: card-score 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+    @keyframes card-glow {
+      0% { box-shadow: 0 0 0 rgba(225,29,72,0); filter: brightness(1); }
+      45% { box-shadow: 0 0 22px rgba(225,29,72,0.85), 0 0 8px rgba(245,158,11,0.7); filter: brightness(1.06); }
+      100% { box-shadow: 0 0 0 rgba(225,29,72,0); filter: brightness(1); }
+    }
+    .animate-card-glow { animation: card-glow 280ms ease-out; }
+    @keyframes mod-float {
+      0% { opacity: 0; transform: translate(-50%, 6px) scale(0.7); }
+      25% { opacity: 1; transform: translate(-50%, -10px) scale(1.15); }
+      75% { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+    }
+    .animate-mod-float { animation: mod-float 750ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+    @keyframes enemy-shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-enemy-shake { animation: enemy-shake 260ms ease-out; }
+    button, [data-uid] { touch-action: manipulation; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-dark-background text-dark-on-surface font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+
+  <!-- 1. CAPTAIN SELECTION VIEW -->
+  <div id="captain-view" class="min-h-screen max-w-7xl mx-auto px-gutter-lg py-gutter-xl flex flex-col justify-center gap-gutter-lg">
+    <header class="text-center space-y-2">
+      <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40 font-label text-label-sm uppercase tracking-wider">8 Arcs · Clear Laugh Tale</span>
+      <h1 class="font-display text-display-lg text-gold tracking-tight">Grand Line Gamble</h1>
+      <p class="font-body text-body-md text-dark-on-surface-variant max-w-2xl mx-auto">
+        Split every hand between <strong class="text-dark-primary">attacking</strong> the enemy and <strong class="text-dark-secondary">guarding</strong> your ship. Crewmates grow by chasing Dreams.
+      </p>
+    </header>
+
+    <section class="space-y-2">
+      <div class="font-label text-label-sm uppercase tracking-wider text-gold">1. Choose Your Captain</div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md" id="captain-cards-grid"></div>
+    </section>
+
+    <section class="space-y-2">
+      <div class="font-label text-label-sm uppercase tracking-wider text-dark-secondary">2. Choose Your Starting Crewmate (Slot 1)</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-gutter-sm" id="starter-crew-grid"></div>
+    </section>
+
+    <div class="flex justify-center">
+      <button id="start-run-btn" type="button" class="inline-flex items-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-lg bg-dark-primary-container text-dark-on-primary-container font-headline text-headline-md shadow-2xl border border-dark-primary/50 hover:brightness-110 active:translate-y-0.5 transition-transform cursor-pointer">
+        <span class="material-symbols-outlined text-headline-md" aria-hidden="true">sailing</span>
+        <span id="start-run-label">Set Sail — Luffy &amp; Zoro</span>
+      </button>
+    </div>
+
+    <footer class="grid grid-cols-2 md:grid-cols-4 gap-gutter-md text-body-sm text-dark-on-surface-variant bg-dark-surface-container-low border border-dark-outline-variant rounded-lg p-gutter-md">
+      <div><strong class="text-gold block mb-gutter-xs">Attack or Guard</strong>Played cards attack; kept cards form your Guard against enemy Strikes.</div>
+      <div><strong class="text-dark-secondary block mb-gutter-xs">Crew Grows</strong>Complete Dreams on crewmates to Awaken them for the run.</div>
+      <div><strong class="text-dark-primary block mb-gutter-xs">Power Has a Price</strong>2nd Devil Fruit destroys the card; Fruits turn off in Storms &amp; Blackbeard.</div>
+      <div><strong class="text-dark-tertiary block mb-gutter-xs">Fame Brings Danger</strong>At 1,000+ Bounty, Elite Marines appear and Sanji &amp; Robin unlock.</div>
+    </footer>
+  </div>
+
+  <!-- 2. VOYAGE MAP VIEW -->
+  <div id="route-view" hidden class="min-h-screen max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded-lg bg-dark-surface-container-low border border-dark-outline-variant shadow-lg">
+      <div class="flex items-center gap-gutter-md">
+        <img id="route-cap-img" src="" alt="Captain" class="w-12 h-12 rounded-sm object-cover object-top border border-gold/50">
+        <div>
+          <div class="font-label text-label-sm text-gold uppercase tracking-wider" id="route-arc-label">Arc 1 / 8 · East Blue</div>
+          <div class="font-headline text-headline-md text-dark-on-surface" id="route-cap-name">Monkey D. Luffy</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-sm font-mono text-mono-sm">
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40">Hull: <strong id="route-hull">5</strong>/<strong id="route-max-hull">5</strong></span>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-on-gold-container">Bounty: <strong id="route-bounty">0</strong> B</span>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-gold">Coins: <strong id="route-coins">35</strong></span>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-secondary">Haki: <strong id="route-haki">3</strong>/3</span>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant">Poneglyphs: <strong id="route-poneglyphs">0</strong>/3</span>
+        <button id="route-restart-btn" type="button" class="px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high border border-dark-outline-variant hover:bg-dark-surface-bright font-label text-label-sm cursor-pointer">Restart</button>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+      <section class="lg:col-span-8 bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-lg space-y-4 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-headline-md text-dark-on-surface" id="route-step-title">Step 1 of 3 — Choose Next Space</h2>
+          <span class="font-body text-body-sm text-dark-on-surface-variant" id="route-map-status"></span>
+        </div>
+
+        <div id="route-choices" class="space-y-6"></div>
+        <div id="route-intel-box" class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md space-y-1 text-body-sm"></div>
+      </section>
+
+      <aside class="lg:col-span-4 bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-3 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h3 class="font-title text-title-md text-gold uppercase tracking-wider">Crew (<span id="route-crew-count">1</span>/5)</h3>
+          <span class="font-body text-body-sm text-dark-outline">Slot 1 → Slot 5</span>
+        </div>
+        <div id="route-crew-list" class="space-y-2"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- 3. BATTLE ARENA VIEW -->
+  <div id="combat-view" hidden class="min-h-screen flex flex-col max-w-7xl mx-auto px-2.5 sm:px-4 lg:px-gutter-lg py-2 sm:py-gutter-md gap-2 sm:gap-gutter-sm">
+
+    <!-- TOP HUD BAR -->
+    <header class="flex flex-wrap items-center justify-between gap-2 sm:gap-gutter-md px-2.5 sm:px-gutter-md py-2 sm:py-gutter-sm rounded-lg bg-dark-surface-container-low border border-dark-outline-variant shadow-lg">
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-gutter-sm">
+        <span role="status" class="inline-flex items-center gap-gutter-xs px-2.5 sm:px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40">
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">explore</span>
+          <span id="combat-stage-badge" class="font-label text-[11px] sm:text-label-sm">East Blue · Fight</span>
+        </span>
+
+        <span role="status" class="inline-flex items-center gap-gutter-xs px-2.5 sm:px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40">
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">directions_boat</span>
+          <span class="font-mono text-[11px] sm:text-mono-sm tabular-nums">Hull: <strong id="combat-hull">5</strong>/<strong id="combat-max-hull">5</strong></span>
+        </span>
+
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 sm:gap-gutter-md px-2.5 sm:px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
+          <span class="font-mono text-[11px] sm:text-mono-sm text-on-gold-container tabular-nums">Bounty: <strong id="combat-bounty">0</strong> B</span>
+          <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
+          <span class="font-mono text-[11px] sm:text-mono-sm text-gold tabular-nums">Coins: <strong id="combat-coins">35</strong></span>
+          <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
+          <span class="font-mono text-[11px] sm:text-mono-sm text-dark-on-surface-variant tabular-nums">Draw: <strong id="combat-deck-count">40</strong></span>
+          <span class="hidden sm:inline text-dark-outline-variant" aria-hidden="true">|</span>
+          <span class="font-mono text-[11px] sm:text-mono-sm text-dark-on-surface-variant tabular-nums">Disc: <strong id="combat-discard-count">0</strong></span>
+        </div>
+
+        <span id="combat-hazard-badge" hidden class="px-gutter-md py-gutter-xs rounded-full bg-dark-error-container text-dark-on-error-container border border-dark-error/40 font-label text-label-sm"></span>
+      </div>
+
+      <nav class="flex items-center gap-1.5 sm:gap-gutter-sm relative" aria-label="Game controls">
+        <button id="combos-help-btn" type="button" aria-label="Combo Reference" class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-dark-surface-container-high text-gold border border-dark-outline-variant hover:border-gold font-display font-extrabold text-title-md transition-colors duration-state-change ease-state-change cursor-pointer">?</button>
+        <div id="combos-popover" hidden class="fixed z-50 w-[min(24rem,calc(100vw-24px))] max-h-[75vh] overflow-y-auto rounded-md bg-dark-surface-container-lowest border-2 border-gold p-gutter-md shadow-2xl">
+          <div id="combos-popover-header" class="flex items-center justify-between mb-2 pb-1.5 border-b border-dark-outline-variant/60 cursor-move select-none">
+            <span class="font-label text-label-sm text-gold uppercase tracking-wider">Combos (Highest → Lowest)</span>
+            <button id="combos-popover-close" type="button" class="text-xs text-dark-outline hover:text-dark-on-surface cursor-pointer px-1">✕</button>
+          </div>
+          <div id="combos-popover-list" class="space-y-1.5 text-body-sm"></div>
+        </div>
+
+        <button id="combat-log-btn" type="button" data-tip-title="Voyage Log" data-tip="View recent combat actions, Dream progress, and damage events." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Log</button>
+        <button id="combat-restart-btn" type="button" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Restart</button>
+      </nav>
+    </header>
+
+    <!-- UPPER ARENA -->
+    <main class="flex-1 flex flex-col justify-between gap-2.5 sm:gap-gutter-md">
+
+      <!-- ENEMY BOSS STAGE -->
+      <section id="enemy-stage" aria-label="Enemy Boss" class="rounded-lg bg-dark-surface-container border border-dark-outline-variant px-3 sm:px-gutter-lg py-2.5 sm:py-gutter-md shadow-xl flex flex-col gap-2.5 sm:gap-gutter-md">
+        <!-- Centered Boss Health Bar -->
+        <div class="w-full max-w-2xl mx-auto flex flex-col gap-gutter-xs">
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span class="font-label text-label-sm sm:text-label-lg text-dark-on-surface-variant uppercase tracking-wider">Enemy Resolve</span>
+            <span class="font-mono text-mono-md sm:text-mono-lg text-dark-primary tabular-nums"><span id="enemy-resolve">300</span> / <span id="enemy-resolve-max">300</span></span>
+          </div>
+          <div class="w-full h-4 sm:h-5 rounded-full bg-dark-surface-dim border border-dark-outline-variant overflow-hidden p-gutter-xs">
+            <div id="enemy-resolve-bar" class="h-full w-full rounded-full bg-dark-primary-container transition-all duration-state-change ease-state-change"></div>
+          </div>
+        </div>
+
+        <!-- Boss Identity, Objective & Abilities, Incoming Strike -->
+        <div class="grid grid-cols-1 md:grid-cols-12 items-center gap-2.5 sm:gap-gutter-md pt-gutter-xs border-t border-dark-outline-variant/60">
+          <!-- Identity + Portrait -->
+          <div class="md:col-span-5 lg:col-span-4 flex items-center gap-2.5 sm:gap-gutter-md">
+            <img id="enemy-img" src="" alt="Enemy portrait" class="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-md object-cover object-top border-2 border-dark-primary-container shadow-lg shrink-0">
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <span id="enemy-title" class="font-label text-[11px] sm:text-label-sm px-2 sm:px-gutter-sm py-0.5 sm:py-gutter-xs rounded-full bg-dark-primary-container text-dark-on-primary-container">Marine Captain</span>
+              </div>
+              <h1 id="enemy-name" class="font-headline text-title-md sm:text-headline-md text-dark-on-surface truncate">Axe-Hand Morgan</h1>
+              <div id="enemy-rule-badge" class="inline-flex items-center gap-gutter-xs px-2 sm:px-gutter-sm py-0.5 sm:py-gutter-xs rounded bg-dark-error-container text-dark-on-error-container border border-dark-error/40 w-fit font-body text-[11px] sm:text-body-sm"></div>
+            </div>
+          </div>
+
+          <!-- Battle Goal & Suggested Combo (Dead Center) -->
+          <div class="md:col-span-4 flex flex-col items-center justify-center gap-gutter-xs text-center mx-auto">
+            <span id="combat-goal-threat" class="font-body text-body-sm sm:text-body-md text-on-gold-container">Deal 300 damage with 4 attacks. Next Strike: 16.</span>
+            <span id="combat-tutorial-hint" hidden class="font-label text-[11px] sm:text-label-sm px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-high text-dark-secondary border border-dark-secondary/30"></span>
+          </div>
+
+          <!-- Incoming Strike Intent -->
+          <div class="md:col-span-3 lg:col-span-4 flex md:justify-end">
+            <div class="w-full md:w-auto md:min-w-28 lg:min-w-36 flex md:flex-col items-center justify-between md:justify-center gap-gutter-xs px-3 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded-md bg-dark-surface-container-high border border-dark-primary/40">
+              <span class="font-label text-label-sm text-dark-primary uppercase">Next Strike</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-md sm:text-headline-md text-dark-primary" aria-hidden="true">bolt</span>
+                <span id="enemy-strike" class="font-headline text-headline-md sm:text-headline-lg text-dark-on-surface tabular-nums">16</span>
+              </div>
+              <span class="font-body text-[11px] sm:text-body-sm text-dark-on-surface-variant">Blocked by Guard</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CREW JOKER SHELF (Horizontal Swipe on Closed Fold, 5-Col Row on Open Fold & Desktop) -->
+      <section aria-label="Crew Slots" class="flex flex-col gap-1.5 sm:gap-gutter-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-gutter-sm">
+            <h2 class="font-title text-label-lg sm:text-title-md text-dark-on-surface uppercase tracking-wider">Crew Slots</h2>
+            <span class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high text-gold border border-gold/30 tabular-nums"><span id="combat-crew-count">1</span> / 5 Active</span>
+          </div>
+          <span class="hidden sm:inline font-body text-body-sm text-dark-on-surface-variant">Crew triggers score left to right during Attack &amp; Guard</span>
+        </div>
+
+        <div id="combat-crew-slots" class="flex overflow-x-auto no-scrollbar snap-x gap-2 pb-1 md:grid md:grid-cols-5 md:gap-2.5 lg:gap-gutter-md md:overflow-visible md:pb-0 items-stretch"></div>
+      </section>
+
+      <!-- LOWER PLAY AREA: SKILLS CONTAINER + COMBAT COMMAND DECK -->
+      <div class="flex flex-col gap-gutter-sm">
+        <!-- SKILLS CONTAINER (Sits on top of the Hand bar) -->
+        <section id="abilities-panel" aria-label="Skills Container" class="rounded-lg bg-dark-surface-container-low border border-dashed border-dark-outline-variant px-gutter-md py-gutter-sm min-h-12 flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <span class="font-label text-label-lg text-dark-on-surface uppercase tracking-wider">Skills</span>
+            <button id="captain-power-btn" type="button" class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container text-on-gold-container border border-gold/40 hover:brightness-110 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"></button>
+            <span class="font-mono text-mono-sm text-dark-secondary ml-1" data-tip-title="Haki Tokens" data-tip="You get 3 Haki tokens per arc. Unused tokens expire when the arc ends.">Haki <strong id="combat-haki">3</strong>:</span>
+            <button id="haki-obs-btn" type="button" aria-label="Observation Haki" data-tip-title="Observation Haki (1 Token)" data-tip="See the next 5 cards in the draw pile and reorder them." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
+            <button id="haki-arm-pwr-btn" type="button" aria-label="Armament Haki +50 Power" data-tip-title="Armament Haki: +50 Power (1 Token)" data-tip="Your cards ignore debuffs this turn and gain +50 Power." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-primary/40 text-dark-primary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span></button>
+            <button id="haki-arm-grd-btn" type="button" aria-label="Armament Haki Double Guard" data-tip-title="Armament Haki: Double Guard (1 Token)" data-tip="Your cards ignore debuffs this turn and your Guard is doubled." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-tertiary/40 text-dark-tertiary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span></button>
+            <button id="haki-conq-btn" type="button" aria-label="Conqueror's Haki" data-tip-title="Conqueror's Haki (3 Tokens)" data-tip="Cancels the boss rule for this turn." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container border border-gold/50 text-on-gold-container hover:brightness-110 cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">flare</span></button>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <div id="devil-fruit-bar" class="flex flex-wrap items-center gap-1.5"></div>
+            <div id="fruit-target-banner" hidden class="font-label text-label-sm text-dark-primary animate-pulse">Click a card in hand to feed Fruit (click Fruit again to cancel)</div>
+          </div>
+        </section>
+
+        <!-- Contextual Mode Banner (Law Room / Buggy Chop / Usopp Lie) -->
+        <div id="mode-helper-bar" hidden class="bg-dark-secondary-container/40 border border-dark-secondary/50 rounded-md px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-2 text-body-sm">
+          <span id="mode-helper-text" class="font-label text-label-sm text-dark-secondary"></span>
+          <div id="mode-helper-actions" class="flex items-center gap-1.5"></div>
+        </div>
+
+        <!-- LOWER COMMAND DECK: Responsive for Z Fold 7 Closed (<768px), Z Fold 7 Open (768-1023px), Desktop (1024px+) -->
+        <section aria-label="Combat Command Deck" class="grid grid-cols-1 md:grid-cols-12 gap-3 lg:gap-gutter-lg items-start">
+
+        <!-- LEFT: Balatro-Style Score, Guard & Resource Console -->
+        <aside class="order-1 md:order-2 md:col-span-8 lg:order-1 lg:col-span-3 rounded-lg bg-dark-surface-container border border-dark-outline-variant p-3 lg:p-gutter-md shadow-xl flex flex-col gap-2 sm:gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="preview-hand-name" class="font-label text-label-lg text-dark-on-surface">Select 1–5 Cards</span>
+              <span id="selected-count" class="font-mono text-mono-sm text-gold tabular-nums">0 / 5</span>
+            </div>
+
+            <!-- Power x Will = Damage -->
+            <div class="rounded-md bg-dark-surface-dim border border-dark-outline-variant px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Attack Output</span>
+                <span class="font-label text-label-sm text-gold">Power × Will</span>
+              </div>
+              <div class="grid grid-cols-11 items-center gap-1 text-center">
+                <div class="col-span-3 flex flex-col items-center">
+                  <span class="text-[10px] font-label uppercase text-dark-secondary mb-0.5">Power</span>
+                  <span id="preview-power" class="w-full font-mono text-mono-lg text-dark-secondary tabular-nums px-2 py-1 rounded bg-dark-secondary-container/40 border border-dark-secondary/30">0</span>
+                </div>
+                <span class="col-span-1 font-title text-title-md text-dark-outline pt-4">×</span>
+                <div class="relative col-span-3 flex flex-col items-center">
+                  <span class="text-[10px] font-label uppercase text-dark-primary mb-0.5">Will</span>
+                  <span id="preview-will" class="w-full font-mono text-mono-lg text-dark-primary tabular-nums px-2 py-1 rounded bg-dark-primary-container/30 border border-dark-primary/30">0</span>
+                </div>
+                <span class="col-span-1 font-title text-title-md text-dark-outline pt-4">=</span>
+                <div class="col-span-3 flex flex-col items-center">
+                  <span class="text-[10px] font-label uppercase text-gold mb-0.5">Damage</span>
+                  <span id="preview-damage" class="w-full font-headline text-headline-md text-gold tabular-nums px-2 py-1 rounded bg-gold-container/40 border border-gold/30">0</span>
+                </div>
+              </div>
+              <div id="preview-breakdown" class="text-[11px] text-dark-on-surface-variant leading-snug pt-1 border-t border-dark-outline-variant/50">Played cards attack · Kept cards guard</div>
+            </div>
+          </div>
+
+          <!-- Guard vs Strike Readout -->
+          <div id="preview-guard-box" class="rounded-md bg-dark-secondary-container/40 border border-dark-secondary/40 px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-md text-dark-secondary" aria-hidden="true">shield</span>
+                <span class="font-label text-label-lg text-dark-on-surface">Guard</span>
+              </div>
+              <span class="font-mono text-mono-md text-dark-secondary tabular-nums"><span id="preview-guard">0</span> / <span id="preview-strike-val">16</span> Strike</span>
+            </div>
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="preview-dream-hint" class="font-label text-label-sm text-dark-on-secondary-container truncate">Guard Blocks Strike</span>
+              <span class="font-body text-body-sm text-dark-on-surface-variant">Kept</span>
+            </div>
+          </div>
+
+          <!-- Attacks & Maneuvers Remaining -->
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-gutter-md py-gutter-xs flex flex-col items-center">
+              <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">Attacks</span>
+              <span class="font-mono text-mono-md text-dark-primary tabular-nums"><span id="attacks-left">4</span> / 4</span>
+            </div>
+            <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-gutter-md py-gutter-xs flex flex-col items-center">
+              <span class="font-label text-label-sm text-dark-on-surface-variant uppercase">Maneuvers</span>
+              <span class="font-mono text-mono-md text-dark-secondary tabular-nums"><span id="maneuvers-left">3</span> / 3</span>
+            </div>
+          </div>
+
+          <button id="usopp-lie-btn" type="button" hidden data-tip-title="Usopp's Lie" data-tip="Declare a new value (3–10) for 1 selected card before attacking. 25% chance it fails unless Awakened." class="w-full py-gutter-xs rounded bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary font-label text-label-sm hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40">Usopp: Lie Value</button>
+        </aside>
+
+        <!-- CENTER: Fanned Playing Card Hand (5:7 Aspect Ratio) -->
+        <div class="order-2 md:order-1 md:col-span-12 lg:order-2 lg:col-span-7 flex flex-col gap-2 sm:gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 sm:gap-gutter-sm px-2.5 sm:px-gutter-md py-2 sm:py-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant">
+            <div class="flex items-center gap-2 sm:gap-gutter-sm">
+              <span class="font-label text-label-sm sm:text-label-lg text-dark-on-surface">Hand (<span id="hand-count">8</span>)</span>
+              <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Left-click: Play · Right-click: Redraw</span>
+              <!-- Touch Tap Mode Toggle for Mobile / Z Fold 7 -->
+              <div class="inline-flex lg:hidden rounded bg-dark-surface-container border border-dark-outline-variant p-0.5 text-[11px] font-label" role="group" aria-label="Tap mode">
+                <button id="tap-mode-play-btn" type="button" class="px-2 py-0.5 rounded bg-gold text-on-gold cursor-pointer">Tap: Play</button>
+                <button id="tap-mode-redraw-btn" type="button" class="px-2 py-0.5 rounded text-dark-on-surface-variant cursor-pointer">Redraw</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button id="sort-rank-btn" type="button" data-tip-title="Sort by Value" data-tip="Sort your hand from highest value (10) to lowest (3)." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] sm:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Value</button>
+              <button id="sort-suit-btn" type="button" data-tip-title="Sort by Suit" data-tip="Group your hand by suit: Blades (♠), Fists (♣), Berries (♦), Hearts (♥)." class="inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-gutter-xs rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] sm:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Suit</button>
+            </div>
+          </div>
+
+          <div id="hand-cards" class="relative flex items-end justify-center pt-5 sm:pt-gutter-lg pb-2 sm:pb-gutter-sm px-1 sm:px-gutter-md min-h-36 sm:min-h-48 lg:min-h-52 overflow-visible"></div>
+
+          <div class="flex flex-wrap items-center justify-center gap-gutter-md text-body-sm">
+            <span class="font-body text-body-sm text-dark-on-surface-variant">♠ Blades</span>
+            <span class="text-dark-outline-variant" aria-hidden="true">·</span>
+            <span class="font-body text-body-sm text-dark-tertiary">♣ Fists</span>
+            <span class="text-dark-outline-variant" aria-hidden="true">·</span>
+            <span class="font-body text-body-sm text-gold">♦ Berries</span>
+            <span class="text-dark-outline-variant" aria-hidden="true">·</span>
+            <span class="font-body text-body-sm text-dark-primary">♥ Hearts</span>
+          </div>
+        </div>
+
+        <!-- RIGHT: Primary Combat Actions (2-Col Thumb Row on Closed Fold, Stacked on Open Fold & Desktop) -->
+        <div class="order-3 md:col-span-4 lg:col-span-2 grid grid-cols-2 md:flex md:flex-col gap-2 sm:gap-gutter-sm">
+          <button id="attack-btn" type="button" data-tip-title="Attack" data-tip="Play 1–5 selected cards to deal damage. Unselected cards stay in hand as Guard." class="w-full inline-flex flex-col items-center justify-center gap-gutter-xs px-gutter-md py-gutter-md rounded-lg bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg shadow-xl border border-dark-primary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">swords</span>
+              <span class="font-headline text-headline-md">Attack</span>
+            </div>
+            <span class="font-body text-body-sm text-dark-on-primary-container">Play selected</span>
+          </button>
+
+          <button id="maneuver-btn" type="button" data-tip-title="Maneuver" data-tip="Discard right-clicked cards and draw the same number. Your left-clicked Play cards stay selected!" class="w-full inline-flex flex-col items-center justify-center gap-gutter-xs px-gutter-md py-gutter-md rounded-lg bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-lg shadow-xl border border-dark-secondary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">swap_horiz</span>
+              <span class="font-title text-title-md">Maneuver</span>
+            </div>
+            <span class="font-body text-body-sm text-dark-on-secondary-container/90">Redraw (<span id="redraw-count">0</span>)</span>
+          </button>
+        </div>
+
+      </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 4. PORT SHOP VIEW -->
+  <div id="port-view" hidden class="min-h-screen max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md bg-dark-surface-container-low border border-dark-outline-variant rounded-lg px-gutter-lg py-gutter-md shadow-lg">
+      <div>
+        <span class="font-label text-label-sm uppercase tracking-wider text-dark-secondary">Port Harbor</span>
+        <h2 class="font-headline text-headline-md text-dark-on-surface" id="port-title">Port Shop</h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-gutter-sm font-mono text-mono-sm">
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40">Hull: <strong id="port-hull">5</strong>/<strong id="port-max-hull">5</strong></span>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-on-gold-container">Bounty: <strong id="port-bounty">0</strong> B</span>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-gold">Coins: <strong id="port-coins">35</strong></span>
+        <button id="port-next-btn" type="button" class="px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm hover:brightness-110 cursor-pointer">Next Boss →</button>
+        <button id="port-restart-btn" type="button" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Restart</button>
+      </div>
+    </header>
+
+    <div id="port-postfight-banner" hidden class="rounded-md bg-gold-container/50 border border-gold/50 px-gutter-md py-gutter-sm text-body-sm text-on-gold-container font-label"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
+      <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-3 shadow-xl">
+        <h3 class="font-title text-title-md text-gold uppercase">Tavern (15 Coins Each)</h3>
+        <div id="port-crew-stock" class="space-y-2.5"></div>
+        <div class="pt-2 border-t border-dark-outline-variant">
+          <div class="font-label text-label-sm text-dark-on-surface-variant mb-1.5">Current Crew (Dismiss loses Dream progress)</div>
+          <div id="port-current-crew" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-4 shadow-xl">
+        <div class="space-y-2">
+          <h3 class="font-title text-title-md text-dark-primary uppercase">Black Market (20 Coins)</h3>
+          <div id="port-fruit-stock"></div>
+        </div>
+        <div class="space-y-2 pt-2 border-t border-dark-outline-variant">
+          <h3 class="font-title text-title-md text-dark-secondary uppercase">Training (+15 PWR, +2 Will · 10 Coins)</h3>
+          <div id="port-training-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-3 shadow-xl">
+        <h3 class="font-title text-title-md text-dark-tertiary uppercase">Shipyard</h3>
+        <div id="port-shipyard" class="space-y-2.5"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MAKE A SCENE / LIE LOW MODAL -->
+  <div id="boss-prep-modal" hidden class="fixed inset-0 bg-dark-scrim/80 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-dark-surface-container border-2 border-gold rounded-lg p-gutter-lg space-y-4 shadow-2xl">
+      <div class="font-label text-label-sm uppercase tracking-wider text-dark-primary">Approaching Arc Boss</div>
+      <h3 class="font-headline text-headline-md text-dark-on-surface" id="prep-boss-name">Buggy the Clown</h3>
+      <p class="font-body text-body-md text-dark-on-surface-variant" id="prep-boss-desc"></p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <button id="prep-lie-low-btn" type="button" class="p-3.5 rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-secondary text-left cursor-pointer">
+          <div class="font-title text-title-md text-dark-secondary">Lie Low</div>
+          <div class="font-body text-body-sm text-dark-on-surface-variant mt-1">Fight the boss at normal Resolve, Strike, and rewards.</div>
+        </button>
+        <button id="prep-make-scene-btn" type="button" class="p-3.5 rounded-md bg-dark-error-container/40 border border-dark-primary/60 hover:border-gold text-left cursor-pointer">
+          <div class="font-title text-title-md text-gold">Make a Scene!</div>
+          <div class="font-body text-body-sm text-dark-on-surface-variant mt-1">Boss gets +25% Resolve &amp; +4 Strike. Bounty &amp; coin rewards DOUBLE!</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OBSERVATION HAKI MODAL -->
+  <div id="observation-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-xl bg-dark-surface-container border-2 border-dark-secondary rounded-lg p-gutter-lg space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-headline text-headline-md text-dark-secondary">Observation Haki — Next 5 Cards</h3>
+        <button id="obs-done-btn" type="button" class="px-4 py-1.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-sm cursor-pointer">Confirm Order</button>
+      </div>
+      <p class="font-body text-body-sm text-dark-on-surface-variant">Reorder the top 5 cards of your draw pile. Top card is drawn first.</p>
+      <div id="obs-cards-list" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- INFO MODAL -->
+  <div id="info-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-lg space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="info-modal-title" class="font-headline text-headline-md text-gold">Action Combos</h3>
+        <button id="info-modal-close" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high font-label text-label-sm cursor-pointer">Close</button>
+      </div>
+      <div id="info-modal-body" class="text-body-sm space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- END RUN MODAL -->
+  <div id="end-modal" hidden class="fixed inset-0 bg-dark-scrim/80 z-50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-dark-surface-container border-2 border-gold rounded-lg p-gutter-lg text-center space-y-4 shadow-2xl">
+      <h2 id="end-title" class="font-display text-display-lg-mobile text-gold">VICTORY!</h2>
+      <p id="end-desc" class="font-body text-body-md text-dark-on-surface-variant"></p>
+      <button id="end-restart-btn" type="button" class="px-6 py-2.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg uppercase tracking-wider hover:brightness-110 cursor-pointer">New Voyage</button>
+    </div>
+  </div>
+
+  <!-- FLOATING STYLED TOOLTIP -->
+  <div id="game-tooltip" hidden class="pointer-events-none fixed z-[100] max-w-xs rounded-md bg-dark-surface-container-lowest border-2 border-gold px-3.5 py-2.5 shadow-2xl">
+    <div id="game-tooltip-title" class="font-title text-label-sm text-gold mb-0.5"></div>
+    <div id="game-tooltip-body" class="font-body text-body-sm text-dark-on-surface leading-snug"></div>
+  </div>
+
+  <script type="module" src="src/main.js?v=18"></script>
+</body>
+</html>

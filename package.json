@@ -1,0 +1,10 @@
+{
+  "name": "grand-line-gambit",
+  "version": "1.0.0",
+  "description": "One Piece Crew Combo Chain browser roguelite card battler",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/pokerEngine.test.mjs"
+  }
+}
