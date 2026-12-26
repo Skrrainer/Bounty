@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeGuard, evaluatePokerHand, resolveAttack, createStandardDeck } from '../src/pokerEngine.js';
-import { ARCS, CREW_CATALOG, HAND_TYPES } from '../src/gameData.js';
+import { ARCS, CAPTAINS, CREW_CATALOG, DEVIL_FRUITS, HAND_TYPES } from '../src/gameData.js';
 
 function card(rank, suit = 'blades', extra = {}) {
   return {
@@ -243,12 +243,94 @@ test('New boss rules: Alvida, Don Krieg, Moria, Magellan, Katakuri, Awakened Luc
   assert.equal(sanjiBase.will, 6); // Monochrome base Will
   assert.equal(sanjiAwk.will, 12); // Doubled to 12 by Awakened Sanji
 
-  // Nami Greedy Scaling: +2c & +1 Will per 50 coins (+3c & +1 Will per 25 coins when Awakened)
+  // Nami Greedy Scaling: +2c & +1 Will per 50 coins (+3c & +1 Will per 25 coins when Awakened), capped at 250 coins
   const berryMatch = [card(8, 'berries'), card(8, 'hearts')];
   const namiBase = resolveAttack(berryMatch, { crew: [{ ...CREW_CATALOG.nami, awakened: false }], coins: 100 });
   const namiAwk = resolveAttack(berryMatch, { crew: [{ ...CREW_CATALOG.nami, awakened: true }], coins: 100 });
+  const namiBaseCap = resolveAttack(berryMatch, { crew: [{ ...CREW_CATALOG.nami, awakened: false }], coins: 500 });
+  const namiAwkCap = resolveAttack(berryMatch, { crew: [{ ...CREW_CATALOG.nami, awakened: true }], coins: 500 });
   assert.equal(namiBase.coinsEarned, 2);
   assert.equal(namiBase.will, 4); // 2 base + 2 (100 / 50)
   assert.equal(namiAwk.coinsEarned, 3);
   assert.equal(namiAwk.will, 6); // 2 base + 4 (100 / 25)
+  assert.equal(namiBaseCap.will, 7); // 2 base + 5 cap (250 / 50)
+  assert.equal(namiAwkCap.will, 12); // 2 base + 10 cap (250 / 25)
+});
+
+test('17 Devil Fruits: Clone, Tremor, Barrier, Gold, Ice, Press, Magnet, Horm, Mochi, Azure Dragon', () => {
+  assert.equal(Object.keys(DEVIL_FRUITS).length, 17);
+
+  // Clone-Clone copies chosenRank
+  const cloneRes = resolveAttack([card(4, 'blades', { devilFruit: 'clone_clone', chosenRank: 9 }), card(9, 'hearts')]);
+  assert.equal(cloneRes.handType.id, 'MATCH');
+  assert.equal(cloneRes.power, 28); // 10 + 9 + 9
+
+  // Tremor-Tremor triggers twice (stacks with Brook!)
+  const tremorRes = resolveAttack([card(8, 'blades', { devilFruit: 'tremor_tremor' }), card(8, 'hearts')], {
+    crew: [{ ...CREW_CATALOG.zoro, awakened: false }],
+  });
+  assert.equal(tremorRes.power, 34); // 10 + 8*2 + 8
+  assert.equal(tremorRes.will, 6);   // 2 + 2*2
+
+  // Barrier-Barrier doubles Guard
+  assert.equal(computeGuard([card(9, 'hearts', { devilFruit: 'barrier_barrier' })]).guard, 18);
+
+  // Gold (+5c), Ice (-5 Strike), Press (×1.35 Will when highest), Magnet (+4 PWR per kept same suit), Horm, Mochi, Azure Dragon
+  const multiRes = resolveAttack(
+    [
+      card(10, 'blades', { devilFruit: 'press_press' }),
+      card(10, 'hearts', { devilFruit: 'gold_gold' }),
+      card(5, 'blades', { devilFruit: 'ice_ice' }),
+      card(5, 'fists', { devilFruit: 'magnet_magnet' }),
+    ],
+    { keptCards: [card(7, 'fists'), card(4, 'fists')] }
+  );
+  assert.equal(multiRes.handType.id, 'DOUBLE_MATCH');
+  assert.equal(multiRes.coinsEarned, 5);
+  assert.equal(multiRes.strikeReduction, 5);
+  // Magnet on 5♣ with 2 kept ♣ -> +8 PWR; base 20 + 10 + 10 + 5 + (5+8) = 58
+  assert.equal(multiRes.power, 58);
+  // Base Will 3 * 1.35 = 4.05 -> 4.1
+  assert.equal(multiRes.will, 4.1);
+
+  const specialRes = resolveAttack([
+    card(9, 'blades', { devilFruit: 'horm_horm' }),
+    card(9, 'hearts', { devilFruit: 'mochi_mochi' }),
+    card(9, 'fists', { devilFruit: 'azure_dragon' }),
+  ]);
+  assert.equal(specialRes.hormGrowthUids.length, 1);
+  assert.equal(specialRes.mochiStickyUids.length, 1);
+  assert.equal(specialRes.azureDragonScored, true);
+});
+
+test('8 skill-only Captains: Whitebeard, Blackbeard, Kid, and Roger active skills', () => {
+  assert.equal(Object.keys(CAPTAINS).length, 8);
+
+  // Whitebeard Quake Punch: highest scoring card triggers twice
+  const wbRes = resolveAttack([card(9, 'blades'), card(9, 'hearts'), card(5, 'berries'), card(5, 'fists')], {
+    whitebeardQuake: true,
+  });
+  assert.equal(wbRes.power, 57); // 20 + 9*2 + 9 + 5 + 5
+
+  // Blackbeard Passive (Anomaly): 1 card holding 2 Devil Fruits triggers BOTH effects
+  const dualFruitCard = card(8, 'blades', { devilFruit: 'gold_gold', devilFruits: ['gold_gold', 'ice_ice'] });
+  const bbRes = resolveAttack([dualFruitCard, card(8, 'hearts')]);
+  assert.equal(bbRes.coinsEarned, 5);
+  assert.equal(bbRes.strikeReduction, 5);
+
+  // Eustass Kid Damned Punk: +6 Power per kept card in hand
+  const kidRes = resolveAttack([card(10, 'blades')], {
+    kidDamnedPunk: true,
+    keptCards: [card(3), card(4), card(5), card(6), card(7)],
+  });
+  assert.equal(kidRes.power, 45); // 5 + 10 + 30
+
+  // Gol D. Roger Divine Departure: ALL played cards score + +3 Will
+  const rogerRes = resolveAttack([card(10, 'blades'), card(7, 'hearts'), card(4, 'fists')], {
+    rogerDivine: true,
+  });
+  assert.equal(rogerRes.handType.id, 'SOLO');
+  assert.equal(rogerRes.scoringIndices.length, 3);
+  assert.equal(rogerRes.power, 26); // 5 + 10 + 7 + 4
+  assert.equal(rogerRes.will, 4);   // 1 + 3
 });

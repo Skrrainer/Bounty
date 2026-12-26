@@ -120,13 +120,20 @@ Next Boss (repeat until #27 Gunko is defeated → Pirate King!)
 
 ---
 
-## 6. Captains (3)
+## 6. Captains (8 — Skill-Only, Mission-Unlockable)
 
-| Captain | Active Skill (1/fight) | Passive / Notes |
+Every Captain has **1 signature Active Skill (1/fight)** and no passives. Unlockable Captains stay permanently unlocked in `localStorage` once their mission is completed.
+
+| Captain | Unlock Mission | Active Skill (1/fight) |
 |---|---|---|
-| **Monkey D. Luffy** | **Gear 2nd:** Double your Will (`×2`) on your next attack **for free**. | Immune to Enel's El Thor lightning. |
-| **Trafalgar Law** | **Room:** Pick 1 card in hand and swap it with **any card remaining in your Draw Pile** via a popup window. | Deck cards are shown sorted by suit & value (never revealing draw order). |
-| **Buggy the Clown** | **Chop:** Pick 1 card in hand to count as **TWO** cards of its value for combos (alone it makes a Match; 4+1 makes Five of a Kind). | Effect lasts until the end of the fight. |
+| **Monkey D. Luffy** | Starter (Unlocked) | **Gear 2nd:** Double your Will (`×2`) on your next attack. |
+| **Trafalgar Law** | Starter (Unlocked) | **Room:** Swap 1 card in hand with any card remaining in your Draw Pile (sorted, not draw order). |
+| **Buggy the Clown** | Starter (Unlocked) | **Chop:** Pick 1 card in hand to count as **TWO** cards of its number for combos this fight. |
+| **Shanks** *(Pure Haki)* | Spend **6 Haki Charges** in a single run | **Haki Mastery:** Gain **+1 Haki Charge** and **cancel the Boss Rule** this turn (Pure Haki — no Devil Fruit). |
+| **Edward Newgate** | Deal **3,000+ damage** in a single attack | **Quake Punch:** Your **highest scoring card** triggers **twice** on your next attack. |
+| **Marshall D. Teach** | Feed **3 Devil Fruits** in a single run | **Anomaly (Passive Only):** Cards can hold **2 Devil Fruits** at once without being destroyed (a 3rd destroys the card). |
+| **Eustass Kid** | Win **5 bosses** using **Make a Scene!** | **Damned Punk:** Gain **+6 Power** on your next attack for every card **kept in hand**. |
+| **Gol D. Roger** *(Pure Haki)* | Defeat **Boss #27 (Gunko)** | **Divine Departure:** **All played cards score** on your next attack (no Extra cards) and gain **+3 Will**. |
 
 ---
 
@@ -138,7 +145,7 @@ Players start with **1 Starter Crewmate** (Slot 1) and can recruit up to **5 tot
 | Crewmate | Role | Base Skill | Dream | Awakened Skill |
 |---|---|---|---|---|
 | **Roronoa Zoro** | Swordsman | Each scoring `♠` gives `+2 Will`. When blocking a Strike, each kept `♠` counters for `10%` of attack damage. | Beat **3 bosses** with a combo using `2+ ♠` | Each scoring `♠` counts its **Power twice** and gives **`+4 Will`**. |
-| **Nami** | Navigator | Each scoring `♦` gives **`+2 Coins`** and **`+1 Will` per `50 Coins`** held. | Earn **50 Coins** from `♦` Berries | Each scoring `♦` gives **`+3 Coins`** and **`+1 Will` per `25 Coins`** held. |
+| **Nami** | Navigator | Each scoring `♦` gives **`+2 Coins`** and **`+1 Will` per `50 Coins`** held (max `250 Coins` → `+5 Will`). | Earn **50 Coins** from `♦` Berries | Each scoring `♦` gives **`+3 Coins`** and **`+1 Will` per `25 Coins`** held (max `250 Coins` → `+10 Will`). |
 | **Usopp** | Sniper | Shift 1 card's number by `±1` to `±4` (within `3–10`). Hidden until played; fail chance scales by distance (`20% / 35% / 55% / 75%`). If caught, that card breaks & drops while remaining cards still score. | Win a fight on your **very last attack** | Much lower fail chance (**`0% / 10% / 20% / 30%`**). |
 | **Sanji** | Cook | After every win, 1 card from your winning attack permanently gains **`+5 Power`**. | **All-Blue:** Play an attack with 5 blue `♠` cards | **All-Blue attacks double Will (`×2`)**; after every win, 2 winning cards permanently gain **`+10 Power`**. |
 | **Tony Tony Chopper** | Doctor | Gives **`+6 Guard`** every turn. After a win, repairs `+1 Hull` if a Strike hit you. | Block **6** enemy Strikes | Gives **`+12 Guard`** every turn. Repairs `+1 Hull` after **EVERY** win. |
@@ -162,13 +169,26 @@ Players start with **1 Starter Crewmate** (Slot 1) and can recruit up to **5 tot
 2. **Observation Haki (`2 Charges`):** Inspect the next **5 cards** in your Draw Pile and **drag-and-drop** them horizontally to set their exact draw order.
 3. **Conqueror's Haki (`3 Charges`):** **Cancels the Boss Rule** for this turn.
 
-### Devil Fruits (`20c` at Black Market)
+### Devil Fruits (`20c` at Black Market — 2 random fruits offered per Port)
 Feed a Devil Fruit to any card in hand during combat for a **permanent** deck upgrade. **Warning:** Feeding a **2nd Devil Fruit** to a card permanently **destroys** it! All Devil Fruit effects turn OFF in Storms and against Saint Jaygarcia Saturn.
 
 - **Gum-Gum Fruit:** Lets a 5-card Escalation skip 1 missing number (e.g., `4-5-6-8-9`).
 - **Flame-Flame Fruit:** Destroys the card after it scores and permanently transfers its Power (`value + bonusPower`) to an adjacent card.
 - **Chop-Chop Fruit:** Splits a card (`6+`) into two permanent cards of `floor(value / 2)` of the same suit.
 - **Op-Op Fruit:** Wild suit — click the card's corner suit icon anytime to cycle its suit.
+- **Clone-Clone Fruit:** Wild number — click its number in hand to copy the number of another card in hand.
+- **Tremor-Tremor Fruit:** Triggers **twice** when it scores (adds Power & crew triggers a 2nd time; stacks with Brook).
+- **Rumble-Rumble Fruit:** Permanently gains **+3 Power** for the run whenever redrawn with a Maneuver.
+- **Barrier-Barrier Fruit:** **×2 Guard** when kept in hand, and immune to Enel & Wapol card destruction.
+- **Gold-Gold Fruit:** Grants **+5 Coins** every time this card scores.
+- **Glint-Glint Fruit:** Always starts in your **opening hand** on Turn 1, and grants **+1 Maneuver** the first time it scores each fight.
+- **Mochi-Mochi Fruit:** **Sticky** — returns to your hand after being played instead of going to Discard.
+- **Ice-Ice Fruit:** Freezes the boss when scored, reducing their **Strike by -5** this turn.
+- **Horm-Horm Fruit:** Permanently gains **+2 Power** for the run every time it scores.
+- **Press-Press Fruit:** Multiplies Will by **×1.35** when it scores as the highest number in your attack.
+- **Heal-Heal Fruit:** Once per fight when scored, repairs **+1 Ship Hull** (if damaged).
+- **Magnet-Magnet Fruit:** Gains **+4 Power** for every card of the same suit kept in your hand when scored.
+- **Fish-Fish Fruit: Azure Dragon:** Grants **+1 bonus Haki Charge** if it scores on your winning attack.
 
 ---
 
@@ -178,7 +198,7 @@ Visited after every boss victory (`26 Ports` total across a full run):
 - **Tavern (`15c`):** Offers 2 random unowned Crewmates whose `minBounty` you've unlocked. You may dismiss existing crew to free slots (loses Dream progress).
 - **Black Market (`20c`):** Offers 1 random Devil Fruit, plus an **Ancient Poneglyph (`20c`)** if **Robin** is in your crew and you have `< 3`.
 - **Training (`15c`, +`5c` per level on that combo):** Offers **3 random combos** per Port. Each upgrade permanently adds **`+5 Power` and `+1 Will`** to that combo.
-- **Shipyard:** Repair `+1 Hull` (`5c`) or Raise Max Hull to `6` + heal `+1` (`25c`, once per run).
+- **Shipyard:** Repair `+1 Hull` (`10c`) or Raise Max Hull to `6` + heal `+1` (`25c`, once per run).
 
 ---
 
@@ -198,21 +218,21 @@ Visited after every boss victory (`26 Ports` total across a full run):
 | 10 | **Bellamy** | Jaya | 5,300 | 21 | 18c | **Spring Hopper:** Gains `+3` Strike after every attack he survives. |
 | 11 | **Enel** | Skypiea | 6,500 | 22 | 19c | **El Thor:** Destroys 1 random kept card before each Strike (Luffy immune). |
 | 12 | **Foxy** | Long Ring Long Land | 8,000 | 22 | 19c | **Slow-Slow Beam:** Max 4 cards per attack (no 5-card combos). |
-| 13 | **Blueno** | Water 7 | 9,800 | 23 | 20c | **Iron Body:** Attacks under 50 Power deal 40% less damage. |
-| 14 | **Rob Lucci** | Enies Lobby | 12,000 | 24 | 20c | **Rokushiki Silence:** On Attack `N`, Slot `N` is silenced. |
-| 15 | **Gecko Moria** | Thriller Bark | 14,500 | 25 | 20c | **Shadow Cut:** `♠` Blades add 0 Guard when kept in hand. |
-| 16 | **Magellan** | Impel Down | 17,000 | 26 | 20c | **Venom Demon:** Lowers your Guard by `-4` every turn. |
-| 17 | **Akainu** | Marineford | 20,000 | 27 | 22c | **Magma Purge:** Maneuvered cards are permanently removed for the run (`6` Attacks). |
-| 18 | **Hody Jones** | Fish-Man Island | 25,000 | 27 | 22c | **Energy Steroid:** `+5` Strike on Attacks 3 & 4, takes `+15%` damage on Attack 4. |
-| 19 | **Caesar Clown** | Punk Hazard | 31,000 | 28 | 22c | **Gas-Gas Suffocation:** Hand size reduced to 7 cards instead of 8. |
-| 20 | **Donquixote Doflamingo** | Dressrosa | 38,000 | 29 | 22c | **Parasite Strings:** Marks 2 held cards (cannot redraw; must play both). |
-| 21 | **Charlotte Cracker** | Whole Cake Island | 46,000 | 29 | 23c | **Biscuit Soldiers:** Your 1st attack deals 50% less damage. |
-| 22 | **Charlotte Katakuri** | Whole Cake Island | 55,000 | 30 | 23c | **Future Sight:** Playing the same combo type twice in a row deals 50% less damage. |
-| 23 | **Kaido** | Wano | 70,000 | 31 | 24c | **Dragon Scales:** Regains 10% of max Resolve after every attack he survives. |
-| 24 | **Rob Lucci (Awakened)** | Egghead | 85,000 | 32 | 24c | **Awakened Leopard:** Silences BOTH Slot `N` and Slot `N+1` on Attack `N`. |
-| 25 | **Saint Jaygarcia Saturn** | Egghead | 105,000 | 33 | 25c | **Abyssal Gaze:** All Devil Fruits OFF + 1 card Bound at fight start. |
-| 26 | **Scopper Gaban** | Elbaf | 125,000 | 34 | 25c | **Mountain Eater:** Attacks using 1 or 2 cards deal 50% less damage. |
-| 27 | **Gunko** | Elbaf | 150,000 | 35 | 25c | **Arrow-Arrow Fate:** Marks 1 mandatory card AND reduces all Will by 25% (`×0.75`). |
+| 13 | **Blueno** | Water 7 | 9,200 | 24 | 20c | **Iron Body:** Attacks under 50 Power deal 40% less damage. |
+| 14 | **Rob Lucci** | Enies Lobby | 11,000 | 26 | 20c | **Rokushiki Silence:** On Attack `N`, Slot `N` is silenced. |
+| 15 | **Gecko Moria** | Thriller Bark | 13,000 | 28 | 20c | **Shadow Cut:** `♠` Blades add 0 Guard when kept in hand. |
+| 16 | **Magellan** | Impel Down | 15,000 | 30 | 20c | **Venom Demon:** Lowers your Guard by `-4` every turn. |
+| 17 | **Akainu** | Marineford | 18,000 | 31 | 22c | **Magma Purge:** Maneuvered cards are permanently removed for the run (`6` Attacks). |
+| 18 | **Hody Jones** | Fish-Man Island | 20,000 | 32 | 22c | **Energy Steroid:** `+5` Strike on Attacks 3 & 4, takes `+15%` damage on Attack 4. |
+| 19 | **Caesar Clown** | Punk Hazard | 21,000 | 33 | 22c | **Gas-Gas Suffocation:** Hand size reduced to 7 cards instead of 8. |
+| 20 | **Donquixote Doflamingo** | Dressrosa | 25,000 | 34 | 22c | **Parasite Strings:** Marks 2 held cards (cannot redraw; must play both). |
+| 21 | **Charlotte Cracker** | Whole Cake Island | 28,000 | 35 | 23c | **Biscuit Soldiers:** Your 1st attack deals 50% less damage. |
+| 22 | **Charlotte Katakuri** | Whole Cake Island | 31,000 | 36 | 23c | **Future Sight:** Playing the same combo type twice in a row deals 50% less damage. |
+| 23 | **Kaido** | Wano | 34,000 | 38 | 24c | **Dragon Scales:** Regains 10% of max Resolve after every attack he survives. |
+| 24 | **Rob Lucci (Awakened)** | Egghead | 38,000 | 39 | 24c | **Awakened Leopard:** Silences BOTH Slot `N` and Slot `N+1` on Attack `N`. |
+| 25 | **Saint Jaygarcia Saturn** | Egghead | 42,000 | 40 | 25c | **Abyssal Gaze:** All Devil Fruits OFF + 1 card Bound at fight start. |
+| 26 | **Scopper Gaban** | Elbaf | 48,000 | 42 | 25c | **Mountain Eater:** Attacks using 1 or 2 cards deal 50% less damage. |
+| 27 | **Gunko** | Elbaf | 55,000 | 44 | 25c | **Arrow-Arrow Fate:** Marks 1 mandatory card AND reduces all Will by 25% (`×0.75`). |
 
 ---
 

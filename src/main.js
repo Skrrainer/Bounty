@@ -11,17 +11,18 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=63';
+} from './gameData.js?v=70';
 import {
   computeGuard,
   createStandardDeck,
   evaluatePokerHand,
+  getCardFruits,
   getUsoppLieFailChance,
   isBossRuleActiveForAttack,
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=63';
+} from './pokerEngine.js?v=70';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -35,7 +36,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=63';
+} from './i18n.js?v=70';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -43,6 +44,44 @@ const ANIM_SPEED_KEY = 'grand_line_gamble_anim_speed';
 const BEST_BOUNTY_KEY = 'grand_line_gamble_best_bounty';
 const TUTORIAL_DONE_KEY = 'grand_line_gamble_tutorial_done';
 const PORT_TIP_DONE_KEY = 'grand_line_gamble_port_tip_done';
+const UNLOCKED_CAPTAINS_KEY = 'grand_line_gamble_unlocks_v1';
+
+function getUnlockedCaptains() {
+  const unlocked = new Set(
+    Object.values(CAPTAINS)
+      .filter((c) => c.unlockedByDefault)
+      .map((c) => c.id)
+  );
+  try {
+    const raw = localStorage.getItem(UNLOCKED_CAPTAINS_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) arr.forEach((id) => unlocked.add(id));
+    }
+  } catch {}
+  return unlocked;
+}
+
+function isCaptainUnlocked(capId) {
+  return getUnlockedCaptains().has(capId);
+}
+
+function unlockCaptain(capId) {
+  if (!CAPTAINS[capId]) return false;
+  const unlocked = getUnlockedCaptains();
+  if (unlocked.has(capId)) return false;
+  unlocked.add(capId);
+  try {
+    localStorage.setItem(UNLOCKED_CAPTAINS_KEY, JSON.stringify([...unlocked]));
+  } catch {}
+  const cap = CAPTAINS[capId];
+  const msg = t('unlockedToast', { name: cap.name });
+  addLog(msg);
+  state.postFightNotes = state.postFightNotes || [];
+  state.postFightNotes.push(msg);
+  audio.play('finisher_ready', 1.0, 0.45);
+  return true;
+}
 
 const ANIM_SPEED_STEPS = [0.5, 0.75, 1, 2, 3];
 let animSpeed = (() => {
@@ -81,6 +120,9 @@ const state = {
   arcMap: [], // array of 3 steps, each [spaceA, spaceB]
   portStock: null,
   postFightNotes: [],
+  hakiSpentInRun: 0,
+  fruitsFedInRun: 0,
+  makeSceneWinsInRun: 0,
   combat: null,
   log: [],
 };
@@ -195,33 +237,41 @@ let setupStarterCrewId = 'zoro';
 
 function renderCaptainSelection() {
   showView('captain');
+  const unlocked = getUnlockedCaptains();
   const capGrid = $('captain-cards-grid');
   capGrid.innerHTML = '';
 
   Object.values(CAPTAINS).forEach((rawCap) => {
     const cap = tCaptain(rawCap);
+    const isUnlocked = unlocked.has(cap.id);
     const selected = setupCaptainId === cap.id;
     const shortName = cap.name.split(' ').slice(-1)[0];
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = `text-left rounded-lg p-2 md:p-gutter-md flex flex-col justify-between gap-1.5 md:gap-3 transition-all cursor-pointer border-2 ${
+    card.className = `relative text-left rounded-lg p-1.5 md:p-2.5 flex flex-col justify-between gap-1 md:gap-2 transition-all cursor-pointer border-2 ${
       selected
-        ? 'bg-dark-surface-container-high border-gold ring-2 ring-gold/40 shadow-2xl'
-        : 'bg-dark-surface-container-low border-dark-outline-variant hover:border-dark-secondary'
+        ? isUnlocked
+          ? 'bg-dark-surface-container-high border-gold ring-2 ring-gold/40 shadow-2xl'
+          : 'bg-dark-surface-container-high border-dark-error/70 ring-2 ring-dark-error/30 shadow-xl'
+        : isUnlocked
+        ? 'bg-dark-surface-container-low border-dark-outline-variant hover:border-dark-secondary'
+        : 'bg-dark-surface-container-lowest border-dark-outline-variant/50 opacity-70 hover:opacity-95'
     }`;
     card.innerHTML = `
-      <div class="space-y-1.5 md:space-y-3">
-        <div class="flex flex-col md:flex-row items-center gap-1.5 md:gap-3 text-center md:text-left">
-          <img src="${cap.img}" alt="${cap.name}" class="w-14 h-16 md:w-16 md:h-20 rounded-md object-cover object-top border-2 ${selected ? 'border-gold' : 'border-dark-outline-variant'} shrink-0">
+      ${!isUnlocked ? '<span class="absolute top-1.5 right-1.5 z-10 inline-flex items-center justify-center w-5 h-5 rounded-full bg-dark-surface-container-lowest/90 border border-dark-outline-variant text-dark-error"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">lock</span></span>' : ''}
+      <div class="space-y-1 md:space-y-2">
+        <div class="flex flex-col md:flex-row items-center gap-1 md:gap-2.5 text-center md:text-left">
+          <img src="${cap.img}" alt="${cap.name}" class="w-12 h-14 md:w-12 md:h-14 rounded-md object-cover object-top border-2 ${!isUnlocked ? 'grayscale opacity-70 border-dark-outline-variant' : selected ? 'border-gold' : 'border-dark-outline-variant'} shrink-0">
           <div class="min-w-0">
-            <span class="hidden md:block font-label text-[11px] uppercase tracking-wider ${selected ? 'text-gold' : 'text-dark-secondary'}">${cap.title}</span>
-            <h2 class="font-headline text-label-lg md:text-headline-md text-dark-on-surface truncate"><span class="md:hidden">${shortName}</span><span class="hidden md:inline">${cap.name}</span></h2>
-            <span class="md:hidden font-label text-[10px] text-gold">${cap.activeName}</span>
+            <span class="hidden md:block font-label text-[10px] uppercase tracking-wider truncate ${!isUnlocked ? 'text-dark-error' : selected ? 'text-gold' : 'text-dark-secondary'}">${cap.title}</span>
+            <h2 class="font-headline text-[12px] md:text-title-md text-dark-on-surface truncate"><span class="md:hidden">${shortName}</span><span class="hidden md:inline">${cap.name}</span></h2>
+            <span class="md:hidden font-label text-[9px] ${isUnlocked ? 'text-gold' : 'text-dark-error'} truncate block">${isUnlocked ? cap.activeName : '🔒'}</span>
           </div>
         </div>
-        <div class="hidden md:block rounded-md bg-dark-surface-dim border border-dark-outline-variant p-2.5 space-y-1 text-body-sm">
-          <div><strong class="text-gold">${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>
-          <div class="text-dark-on-surface-variant"><strong>${t('passiveLabel')}</strong> ${cap.passiveDesc}</div>
+        <div class="hidden md:block rounded-md bg-dark-surface-dim border border-dark-outline-variant p-2 text-[11px] leading-snug">
+          ${isUnlocked
+            ? `<div><strong class="text-gold">${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>`
+            : `<div class="text-dark-error"><strong>${t('unlockMissionLabel')}</strong> ${cap.unlockText || ''}</div><div class="text-dark-on-surface-variant mt-0.5"><strong class="text-gold">${cap.activeName}:</strong> ${cap.activeDesc}</div>`}
         </div>
       </div>
     `;
@@ -236,10 +286,10 @@ function renderCaptainSelection() {
   const mobileCapDetail = $('mobile-captain-detail');
   if (mobileCapDetail) {
     const cap = tCaptain(CAPTAINS[setupCaptainId]);
-    mobileCapDetail.innerHTML = `
-      <div><strong class="text-gold">${cap.name} — ${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>
-      <div class="text-dark-on-surface-variant"><strong>${t('passiveLabel')}</strong> ${cap.passiveDesc}</div>
-    `;
+    const isUnlocked = unlocked.has(cap.id);
+    mobileCapDetail.innerHTML = isUnlocked
+      ? `<div><strong class="text-gold">${cap.name} — ${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>`
+      : `<div class="text-dark-error"><strong>🔒 ${t('unlockMissionLabel')}</strong> ${cap.unlockText || ''}</div><div><strong class="text-gold">${cap.name} — ${cap.activeName}:</strong> <span class="text-dark-on-surface-variant">${cap.activeDesc}</span></div>`;
   }
 
   const crewGrid = $('starter-crew-grid');
@@ -291,12 +341,23 @@ function renderCaptainSelection() {
     `;
   }
 
-  const capShort = CAPTAINS[setupCaptainId].name.split(' ').slice(-1)[0];
+  const selectedCap = tCaptain(CAPTAINS[setupCaptainId]);
+  const capUnlocked = unlocked.has(setupCaptainId);
+  const capShort = selectedCap.name.split(' ').slice(-1)[0];
   const crewShort = CREW_CATALOG[setupStarterCrewId].name.split(' ').slice(-1)[0];
   const label = $('start-run-label');
-  if (label) label.textContent = t('setSail', { cap: capShort, crew: crewShort });
+  if (label) {
+    label.textContent = capUnlocked
+      ? t('setSail', { cap: capShort, crew: crewShort })
+      : t('lockedCaptainBtn', { mission: selectedCap.unlockText || '' });
+  }
   const startBtn = $('start-run-btn');
-  if (startBtn) startBtn.onclick = () => startRun(setupCaptainId, setupStarterCrewId);
+  if (startBtn) {
+    startBtn.disabled = !capUnlocked;
+    startBtn.onclick = () => {
+      if (isCaptainUnlocked(setupCaptainId)) startRun(setupCaptainId, setupStarterCrewId);
+    };
+  }
 }
 
 function startRun(captainId, starterCrewId = 'zoro') {
@@ -317,6 +378,9 @@ function startRun(captainId, starterCrewId = 'zoro') {
   state.visitedSpaceTypes = new Set();
   state.handSortMode = 'rank';
   state.handLevels = {};
+  state.hakiSpentInRun = 0;
+  state.fruitsFedInRun = 0;
+  state.makeSceneWinsInRun = 0;
   state.deck = createStandardDeck();
   const starter = CREW_CATALOG[starterCrewId] || CREW_CATALOG.zoro;
   state.crew = [{ ...starter, progress: 0, awakened: false }];
@@ -779,9 +843,22 @@ function rollNextStrike(baseStrike) {
 function startCombat(encounter) {
   audio.play('card_slot');
   const isFirstFightTutorial = state.arcIndex === 0 && state.stepIndex === 0 && !encounter.isBoss;
-  const drawPile = shuffle(state.deck.map((c) => ({ ...c, debuff: null, chosenSuit: null })));
+  const drawPile = shuffle(state.deck.map((c) => ({ ...c, debuff: null, chosenSuit: null, chosenRank: null })));
   const initialHandSize = encounter.enemy.rule?.id === 'caesar_rule' ? 7 : 8;
-  const hand = drawPile.splice(0, initialHandSize);
+  const globalFruitsOffStart = Boolean(
+    encounter.isStormFight || encounter.enemy.rule?.id === 'saturn_rule' || encounter.enemy.rule?.id === 'blackbeard_rule'
+  );
+  const hand = [];
+  if (!globalFruitsOffStart) {
+    for (let i = drawPile.length - 1; i >= 0 && hand.length < initialHandSize; i--) {
+      if (getCardFruits(drawPile[i]).includes('glint_glint')) {
+        hand.push(drawPile.splice(i, 1)[0]);
+      }
+    }
+  }
+  while (hand.length < initialHandSize && drawPile.length > 0) {
+    hand.push(drawPile.shift());
+  }
 
   // Opening binds (Morgan, Saturn, or Marines)
   const openingBinds = (encounter.bindCount || 0) + (encounter.enemy.rule?.id === 'mr3_rule' ? 1 : 0);
@@ -811,7 +888,12 @@ function startCombat(encounter) {
     lastHandTypeId: null,
     wapolAte: false,
     bellamyBonusStrike: 0,
+    glintUsedUids: [],
+    healFruitUsedUids: [],
     luffyDoubleWill: false,
+    whitebeardQuake: false,
+    kidDamnedPunk: false,
+    rogerDivine: false,
     armamentActive: false,
     armamentMode: 'power',
     conquerorActive: false,
@@ -1018,10 +1100,11 @@ function renderCombat() {
     arlongRuleActive: bossRuleActive && c.enemy.rule?.id === 'arlong_rule',
     moriaRuleActive: bossRuleActive && c.enemy.rule?.id === 'moria_rule',
     magellanRuleActive: bossRuleActive && c.enemy.rule?.id === 'magellan_rule',
+    globalFruitsOff,
     chopperGuardBonus,
   });
-  const blocked = guardRes.guard >= effectiveStrike;
-  const preview =
+  let previewStrike = effectiveStrike;
+  const prePreview =
     selectedCards.length > 0
       ? resolveAttack(selectedCards, {
           crew: state.crew,
@@ -1031,15 +1114,47 @@ function renderCombat() {
           attackNumber: attackNum,
           lastHandTypeId: c.lastHandTypeId,
           luffyDoubleWill: c.luffyDoubleWill,
+          whitebeardQuake: c.whitebeardQuake,
+          kidDamnedPunk: c.kidDamnedPunk,
+          rogerDivine: c.rogerDivine,
+          armamentActive: c.armamentActive,
+          armamentMode: c.armamentMode,
+          conquerorActive: c.conquerorActive,
+          guardBlocked: guardRes.guard >= effectiveStrike,
+          coins: state.coins,
+          keptCards,
+          lieOverrides: hasActiveUsopp ? c.lieOverrides : {},
+          isPreview: true,
+        })
+      : null;
+  if (prePreview?.strikeReduction > 0) {
+    previewStrike = Math.max(1, effectiveStrike - prePreview.strikeReduction);
+  }
+  const blocked = guardRes.guard >= previewStrike;
+  const preview =
+    prePreview && blocked !== (guardRes.guard >= effectiveStrike)
+      ? resolveAttack(selectedCards, {
+          crew: state.crew,
+          handLevels: state.handLevels,
+          isStormFight: c.isStormFight,
+          bossRule: c.enemy.rule,
+          attackNumber: attackNum,
+          lastHandTypeId: c.lastHandTypeId,
+          luffyDoubleWill: c.luffyDoubleWill,
+          whitebeardQuake: c.whitebeardQuake,
+          kidDamnedPunk: c.kidDamnedPunk,
+          rogerDivine: c.rogerDivine,
           armamentActive: c.armamentActive,
           armamentMode: c.armamentMode,
           conquerorActive: c.conquerorActive,
           guardBlocked: blocked,
           coins: state.coins,
+          keptCards,
           lieOverrides: hasActiveUsopp ? c.lieOverrides : {},
           isPreview: true,
         })
-      : null;
+      : prePreview;
+  $('enemy-strike').textContent = previewStrike;
 
   const activeCrewBuffs = new Map();
   if (chopperGuardBonus > 0) {
@@ -1120,7 +1235,7 @@ function renderCombat() {
       slot.dataset.tipCrewId = m.id;
       slot.dataset.tipCrewProgress = String(m.progress || 0);
       slot.dataset.tipCrewAwakened = m.awakened ? '1' : '0';
-      const namiRate = m.id === 'nami' && !isSilenced ? Math.floor(Math.max(0, state.coins) / (m.awakened ? 25 : 50)) : 0;
+      const namiRate = m.id === 'nami' && !isSilenced ? Math.floor(Math.min(250, Math.max(0, state.coins)) / (m.awakened ? 25 : 50)) : 0;
       const slotPillsHtml = activeBuff
         ? `<div class="flex flex-wrap items-center gap-1">${(activeBuff.pills || [activeBuff.full])
             .map((p) => `<span class="px-2 py-0.5 rounded-full bg-gold text-on-gold font-mono text-[10px] font-bold leading-none">${p}</span>`)
@@ -1168,15 +1283,13 @@ function renderCombat() {
   const capBtn = $('captain-power-btn');
   const capInfo = tCaptain(CAPTAINS[state.captainId]);
   capBtn.dataset.tipTitle = `${capInfo.name} — ${capInfo.activeName}`;
-  capBtn.dataset.tip = `${capInfo.activeDesc} ${t('passiveLabel')} ${capInfo.passiveDesc}`;
-  if (state.captainId === 'luffy') {
-    capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">electric_bolt</span>`;
-    capBtn.disabled = c.captainUsed || c.luffyDoubleWill;
+  capBtn.dataset.tip = capInfo.activeDesc;
+  capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">${CAPTAINS[state.captainId]?.icon || 'electric_bolt'}</span>`;
+  if (CAPTAINS[state.captainId]?.isPassiveOnly) {
+    capBtn.disabled = true;
   } else if (state.captainId === 'law') {
-    capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>`;
     capBtn.disabled = c.captainUsed || c.drawPile.length === 0;
   } else {
-    capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_cut</span>`;
     capBtn.disabled = c.captainUsed;
   }
 
@@ -1191,6 +1304,19 @@ function renderCombat() {
     flame_flame: 'local_fire_department',
     chop_chop: 'content_cut',
     op_op: 'medical_services',
+    clone_clone: 'content_copy',
+    tremor_tremor: 'vibration',
+    rumble_rumble: 'bolt',
+    barrier_barrier: 'shield',
+    gold_gold: 'payments',
+    glint_glint: 'wb_sunny',
+    mochi_mochi: 'bubble_chart',
+    ice_ice: 'ac_unit',
+    horm_horm: 'science',
+    press_press: 'south',
+    heal_heal: 'healing',
+    magnet_magnet: 'attractions',
+    azure_dragon: 'cyclone',
   };
   const fruitBar = $('devil-fruit-bar');
   fruitBar.innerHTML = '';
@@ -1266,7 +1392,7 @@ function renderCombat() {
   // Live Preview Readout (using precomputed guardRes & preview)
   $('selected-count').textContent = `${selectedCards.length} / ${maxSelect}`;
   $('preview-guard').textContent = guardRes.guard;
-  $('preview-strike-val').textContent = effectiveStrike;
+  $('preview-strike-val').textContent = previewStrike;
   $('preview-guard-box').className = `rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs border ${
     blocked
       ? 'bg-dark-secondary-container/40 border-dark-secondary/40 text-dark-secondary'
@@ -1298,6 +1424,9 @@ function renderCombat() {
       parts.push(`<span class="text-gold font-mono">${shortName} ${buff.full}</span>`);
     }
     if (c.luffyDoubleWill) parts.push(`<span class="text-gold font-mono">${t('gear2Tag')}</span>`);
+    if (c.whitebeardQuake) parts.push(`<span class="text-gold font-mono">Quake Punch ↻ ×2</span>`);
+    if (c.kidDamnedPunk && keptCards.length > 0) parts.push(`<span class="text-gold font-mono">Damned Punk +${keptCards.length * 6} PWR</span>`);
+    if (c.rogerDivine) parts.push(`<span class="text-gold font-mono">Divine Departure (+3 Will)</span>`);
     if (extraCount > 0) parts.push(`<span class="text-dark-on-surface-variant">${t('extraCountTag', { n: extraCount })}</span>`);
     const boundBadge = preview.anyBoundInAttack
       ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container text-[10px] font-bold">${t('boundBadge')}</span>`
@@ -1308,7 +1437,14 @@ function renderCombat() {
     $('preview-power').textContent = '0';
     $('preview-will').textContent = '0';
     $('preview-damage').textContent = '0';
-    $('preview-breakdown').innerHTML = `<span class="text-[11px] text-dark-on-surface-variant">${t('playedAttackKeptGuard')}</span>`;
+    const armedTags = [];
+    if (c.luffyDoubleWill) armedTags.push(`<span class="text-gold font-mono">${t('gear2Tag')}</span>`);
+    if (c.whitebeardQuake) armedTags.push(`<span class="text-gold font-mono">Quake Punch ↻ ×2</span>`);
+    if (c.kidDamnedPunk) armedTags.push(`<span class="text-gold font-mono">Damned Punk (+6 PWR/kept)</span>`);
+    if (c.rogerDivine) armedTags.push(`<span class="text-gold font-mono">Divine Departure (All Score · +3 Will)</span>`);
+    $('preview-breakdown').innerHTML = armedTags.length > 0
+      ? `<span class="text-[11px] leading-snug">${armedTags.join(' <span class="text-dark-outline">·</span> ')}</span>`
+      : `<span class="text-[11px] text-dark-on-surface-variant">${t('playedAttackKeptGuard')}</span>`;
     $('preview-dream-hint').textContent = blocked ? t('guardBlocksStrike') : t('guardBelowStrike');
   }
 
@@ -1372,20 +1508,33 @@ function renderCombat() {
   }
 
   c.hand.forEach((card, idx) => {
-    const opOpActive = card.devilFruit === 'op_op' && !globalFruitsOff && (!card.debuff || c.armamentActive);
+    const cardFruits = getCardFruits(card);
+    const opOpActive = cardFruits.includes('op_op') && !globalFruitsOff && (!card.debuff || c.armamentActive);
+    const cloneActive = cardFruits.includes('clone_clone') && !globalFruitsOff && (!card.debuff || c.armamentActive);
     const suitKey = opOpActive && card.chosenSuit ? card.chosenSuit : card.suit;
     const suitInfo = SUITS[suitKey];
     const isSelected = c.selectedUids.includes(card.uid);
     const isRedraw = c.redrawUids.includes(card.uid);
     const isLawPick = c.mode === 'law_swap' && (c.lawSwapUids || []).includes(card.uid);
     const isMarked = c.markedUids.includes(card.uid);
+    const baseShownRank = cloneActive && card.chosenRank ? card.chosenRank : card.rank;
     const lieRank = hasActiveUsopp ? c.lieOverrides[card.uid] : null;
-    const displayRank = lieRank ? `${rankLabel(lieRank)}*` : rankLabel(card.rank);
+    const displayRank = lieRank ? `${rankLabel(lieRank)}*` : cloneActive && card.chosenRank ? `${rankLabel(card.chosenRank)}≈` : rankLabel(card.rank);
     const isScoring = preview && isSelected && preview.scoringSet.has(selectedCards.findIndex((sc) => sc.uid === card.uid));
-    const isBrookRetrigger = Boolean(
-      preview && isSelected && preview.cardSteps.some((st) => st.uid === card.uid && st.isRetrigger)
-    );
-    const totalPwr = rankPower(lieRank || card.rank) + (card.bonusPower || 0);
+    const cardTriggerCount =
+      preview && isSelected ? preview.cardSteps.filter((st) => st.uid === card.uid).length : 0;
+    const isRetriggered = cardTriggerCount >= 2;
+    const retriggerSources = [];
+    if (isRetriggered) {
+      if (preview.cardSteps.some((st) => st.uid === card.uid && st.brookSlotIdx >= 0)) retriggerSources.push('Brook');
+      if (cardFruits.includes('tremor_tremor') && !globalFruitsOff && (!card.debuff || c.armamentActive)) retriggerSources.push('Tremor-Tremor');
+      if (c.whitebeardQuake) retriggerSources.push('Whitebeard Quake Punch');
+    }
+    const retriggerTip = retriggerSources.length > 0
+      ? `Activates ${cardTriggerCount}× (${retriggerSources.join(' + ')})`
+      : t('tipBrookBody');
+    const isKidKeptBuff = Boolean(c.kidDamnedPunk && !isSelected);
+    const totalPwr = rankPower(lieRank || baseShownRank) + (card.bonusPower || 0);
 
     const offset = idx - mid;
     const angle = offset * angleStep;
@@ -1417,7 +1566,12 @@ function renderCombat() {
     ].join(' ');
 
     const suitLabel = tSuitName(suitKey);
-    const fruitObj = card.devilFruit ? tFruit(DEVIL_FRUITS[card.devilFruit]) : null;
+    const fruitObjs = cardFruits.map((fid) => DEVIL_FRUITS[fid] ? tFruit(DEVIL_FRUITS[fid]) : null).filter(Boolean);
+    const fruitObj = fruitObjs[0] || null;
+    const fruitBadgeHtml =
+      fruitObjs.length > 0
+        ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[44px] sm:max-w-[58px]" data-tip-title="${fruitObjs.map((f) => f.name).join(' + ')}" data-tip="${fruitObjs.map((f) => `${f.name}: ${f.cardEffect}`).join(' · ')}">${cardFruits.map((fid) => DEVIL_FRUITS[fid]?.short || fid).join('+')}</span>`
+        : '';
     const debuffObj = card.debuff ? tDebuff(DEBUFF_TYPES[card.debuff]) : null;
     const previewComboName = preview?.handType ? tHand(preview.handType).name : '';
 
@@ -1425,14 +1579,17 @@ function renderCombat() {
       <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-100 absolute -top-7 left-1/2 -translate-x-1/2 z-50 px-2 py-0.5 rounded-full bg-dark-surface-container-lowest border ${card.bonusPower > 0 ? 'border-gold text-gold' : 'border-dark-secondary/70 text-dark-secondary'} font-mono text-[11px] font-bold shadow-xl whitespace-nowrap">+${card.debuff && !c.armamentActive ? 0 : totalPwr}</span>
       <header class="relative z-10 flex items-start justify-between w-full">
         <div class="flex flex-col items-center gap-0.5 leading-none">
-          <span class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums">${displayRank}</span>
+          ${cloneActive
+            ? `<button data-rank-cycle="1" type="button" class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums px-0.5 rounded bg-gold/25 border border-gold cursor-pointer" data-tip-title="${fruitObj?.name || 'Clone-Clone'}" data-tip="${t('tipCloneRank')}">${displayRank}</button>`
+            : `<span class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums">${displayRank}</span>`}
           <button data-suit-cycle="1" type="button" class="inline-flex items-center justify-center ${opOpActive ? 'p-0.5 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitLabel}" data-tip="${opOpActive ? t('tipOpOpSuit') : t('suitSuffix', { name: suitLabel })}"><img src="${suitInfo.icon}" alt="${suitLabel}" class="${cornerIconCls} object-contain pointer-events-none select-none"></button>
         </div>
-        ${fruitObj ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[40px] sm:max-w-[54px]" data-tip-title="${fruitObj.name}" data-tip="${fruitObj.cardEffect}">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
+        ${fruitBadgeHtml}
       </header>
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
         <img src="${suitInfo.icon}" alt="${suitLabel}" class="${suitKey === 'hearts' ? heartCenterIconCls : centerIconCls} object-contain select-none">
-        ${isBrookRetrigger ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold-container text-gold border border-gold/50 font-bold" data-tip-title="${t('tipBrookTitle')}" data-tip="${t('tipBrookBody')}">↻ ×2</span>` : ''}
+        ${isRetriggered ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold-container text-gold border border-gold/50 font-bold" data-tip-title="↻ ×${cardTriggerCount}" data-tip="${retriggerTip}">↻ ×${cardTriggerCount}</span>` : ''}
+        ${isKidKeptBuff ? `<span class="pointer-events-auto font-mono text-[9px] px-1.5 py-0.5 rounded-full bg-gold-container text-on-gold-container border border-gold/50 font-bold" data-tip-title="Damned Punk" data-tip="Adds +6 Power to your next attack while kept in hand.">+6 PWR</span>` : ''}
         ${card.buggyDoubled ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold text-on-gold font-bold" data-tip-title="${t('tipBuggyTitle')}" data-tip="${t('tipBuggyBody')}">×2</span>` : ''}
         ${card.bonusPower > 0 ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold" data-tip-title="${t('tipBonusPwrTitle')}" data-tip="${t('tipBonusPwrBody', { n: card.bonusPower })}">+${card.bonusPower}</span>` : ''}
         ${debuffObj ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-primary-container text-dark-on-primary-container" data-tip-title="${debuffObj.name}" data-tip="${debuffObj.desc}">${t('boundBadge')}</span>` : ''}
@@ -1460,11 +1617,24 @@ function renderCombat() {
         renderCombat();
       });
     }
+    const rankBtn = el.querySelector('[data-rank-cycle]');
+    if (cloneActive && rankBtn) {
+      rankBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const handRanks = [...new Set(c.hand.map((x) => x.rank))].sort((a, b) => b - a);
+        const cur = card.chosenRank || card.rank;
+        const idxR = handRanks.indexOf(cur);
+        const nextRank = handRanks[(idxR + 1) % handRanks.length] || card.rank;
+        card.chosenRank = nextRank === card.rank ? null : nextRank;
+        audio.play('card_slot');
+        renderCombat();
+      });
+    }
 
     let gestureHandled = false;
     el.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (e.target.closest?.('[data-suit-cycle]')) return;
+      if (e.target.closest?.('[data-suit-cycle]') || e.target.closest?.('[data-rank-cycle]')) return;
       if (c.animating) return;
 
       gestureHandled = false;
@@ -1705,6 +1875,8 @@ function feedFruitToCard(card) {
     applyHandSort(c.hand);
     audio.play('guard_break');
     addLog(`Chop-Chop Fruit: Split ${rankLabel(card.rank)}${SUITS[card.suit].symbol} into two permanent ${rankLabel(half)}${SUITS[card.suit].symbol}s!`);
+    state.fruitsFedInRun = (state.fruitsFedInRun || 0) + 1;
+    if (state.fruitsFedInRun >= 3) unlockCaptain('blackbeard');
     renderCombat();
     return;
   }
@@ -1712,17 +1884,27 @@ function feedFruitToCard(card) {
   state.fruits.splice(c.activeFruitIdx, 1);
   c.mode = null;
   c.activeFruitIdx = null;
+  state.fruitsFedInRun = (state.fruitsFedInRun || 0) + 1;
+  if (state.fruitsFedInRun >= 3) unlockCaptain('blackbeard');
 
-  if (card.devilFruit) {
+  const existingFruits = getCardFruits(card);
+  const maxFruits = state.captainId === 'blackbeard' ? 2 : 1;
+
+  if (existingFruits.length >= maxFruits) {
     audio.play('defeat');
     c.hand = c.hand.filter((x) => x.uid !== card.uid);
     state.deck = state.deck.filter((x) => x.uid !== card.uid);
     c.selectedUids = c.selectedUids.filter((id) => id !== card.uid);
-    addLog(`Fed a 2nd Devil Fruit to ${rankLabel(card.rank)} — card was DESTROYED!`);
+    addLog(`Fed too many Devil Fruits (${existingFruits.length + 1}) to ${rankLabel(card.rank)} — card was DESTROYED!`);
   } else {
-    card.devilFruit = fruitId;
+    const updatedFruits = [...existingFruits, fruitId];
+    card.devilFruits = updatedFruits;
+    card.devilFruit = updatedFruits[0];
     const deckCard = state.deck.find((x) => x.uid === card.uid);
-    if (deckCard) deckCard.devilFruit = fruitId;
+    if (deckCard) {
+      deckCard.devilFruits = [...updatedFruits];
+      deckCard.devilFruit = updatedFruits[0];
+    }
     audio.play('relic_trigger');
     addLog(`Fed ${DEVIL_FRUITS[fruitId].name} to ${rankLabel(card.rank)}${SUITS[card.suit].symbol}!`);
   }
@@ -1997,14 +2179,28 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
       const slotEl = crewGrid?.children?.[ct.slotIdx];
       if (slotEl) pulseEl(slotEl);
       tickSound();
-      if (ct.willAdded > 0) {
+      if (ct.willAdded > 0 && ct.coinsAdded > 0) {
+        await Promise.all([
+          flyNumberTo(slotEl, willEl, ct.label, 'bg-gold text-on-gold', 95),
+          flyNumberTo(slotEl, coinsEl || willEl, ct.coinLabel || `+${ct.coinsAdded}c`, 'bg-gold-container text-on-gold-container border border-gold', 95),
+        ]);
+        const prevWill = runningWill;
+        runningWill += ct.willAdded;
+        runningCoins += ct.coinsAdded;
+        pulseEl(willEl);
+        if (coinsEl) {
+          coinsEl.textContent = runningCoins;
+          pulseEl(coinsEl);
+        }
+        await animateCount(willEl, prevWill, runningWill, 50);
+      } else if (ct.willAdded > 0) {
         await flyNumberTo(slotEl, willEl, ct.label, 'bg-gold text-on-gold', 135);
         const prevWill = runningWill;
         runningWill += ct.willAdded;
         pulseEl(willEl);
         await animateCount(willEl, prevWill, runningWill, 65);
       } else if (ct.coinsAdded > 0) {
-        await flyNumberTo(slotEl, coinsEl || willEl, ct.label, 'bg-gold text-on-gold', 125);
+        await flyNumberTo(slotEl, coinsEl || willEl, ct.label, 'bg-gold text-on-gold', 95);
         runningCoins += ct.coinsAdded;
         if (coinsEl) {
           coinsEl.textContent = runningCoins;
@@ -2125,6 +2321,9 @@ async function executeAttack() {
   const silencedNow = getSilencedSlots(bossRuleActiveNow, c.enemy.rule, attackNum);
   const chopperGuardNow = getChopperGuardBonus(silencedNow);
   const effectiveStrikeNow = getEffectiveStrike(c, bossRuleActiveNow, attackNum);
+  const globalFruitsOffNow = Boolean(
+    c.isStormFight || (bossRuleActiveNow && (c.enemy.rule?.id === 'blackbeard_rule' || c.enemy.rule?.id === 'saturn_rule'))
+  );
   const keptBeforeAttack = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
   const preGuardRes = computeGuard(keptBeforeAttack, {
     armamentActive: c.armamentActive,
@@ -2132,6 +2331,7 @@ async function executeAttack() {
     arlongRuleActive: bossRuleActiveNow && c.enemy.rule?.id === 'arlong_rule',
     moriaRuleActive: bossRuleActiveNow && c.enemy.rule?.id === 'moria_rule',
     magellanRuleActive: bossRuleActiveNow && c.enemy.rule?.id === 'magellan_rule',
+    globalFruitsOff: globalFruitsOffNow,
     chopperGuardBonus: chopperGuardNow,
   });
   const preGuardBlocked = preGuardRes.guard >= effectiveStrikeNow;
@@ -2144,14 +2344,22 @@ async function executeAttack() {
     attackNumber: attackNum,
     lastHandTypeId: c.lastHandTypeId,
     luffyDoubleWill: c.luffyDoubleWill,
+    whitebeardQuake: c.whitebeardQuake,
+    kidDamnedPunk: c.kidDamnedPunk,
+    rogerDivine: c.rogerDivine,
     armamentActive: c.armamentActive,
     armamentMode: c.armamentMode,
     conquerorActive: c.conquerorActive,
     guardBlocked: preGuardBlocked,
     coins: state.coins,
+    keptCards: keptBeforeAttack,
     lieOverrides: c.lieOverrides,
     isPreview: false,
   });
+  const finalStrikeNow = Math.max(1, effectiveStrikeNow - (res.strikeReduction || 0));
+  if (res.strikeReduction > 0) {
+    addLog(`Ice-Ice Fruit: Froze ${c.enemy.name}, lowering Strike by -${res.strikeReduction} (${finalStrikeNow})!`);
+  }
   c.lastHandTypeId = res.handType.id;
 
   // If Usopp's Lie was caught, play breaking sound and visually drop that card before scoring the rest
@@ -2188,6 +2396,7 @@ async function executeAttack() {
 
   c.attacksLeft -= 1;
   c.damageDealtInFight += res.damage;
+  if (res.damage >= 3000) unlockCaptain('whitebeard');
   state.coins = Math.max(0, state.coins + res.coinsEarned);
   c.resolve = Math.max(0, c.resolve - res.damage);
 
@@ -2220,25 +2429,53 @@ async function executeAttack() {
     advanceDream('hancock', 1, silencedArr);
   }
 
-  // Flame-Flame transfers & burns
+  // Flame-Flame transfers & burns, Horm-Horm growth, Glint-Glint maneuver, Heal-Heal repair
   for (const tr of res.flameTransfers) {
     const ht = c.hand.find((x) => x.uid === tr.targetUid);
     const dt = state.deck.find((x) => x.uid === tr.targetUid);
     if (ht) ht.bonusPower += tr.amount;
     if (dt) dt.bonusPower += tr.amount;
   }
+  for (const hUid of res.hormGrowthUids || []) {
+    const hc = c.hand.find((x) => x.uid === hUid);
+    const dc = state.deck.find((x) => x.uid === hUid);
+    if (hc) hc.bonusPower += 2;
+    if (dc) dc.bonusPower += 2;
+    if (hc) addLog(`Horm-Horm Fruit: ${rankLabel(hc.rank)}${SUITS[hc.suit].symbol} permanently gained +2 Power!`);
+  }
+  c.glintUsedUids = c.glintUsedUids || [];
+  let glintBonusManeuvers = 0;
+  for (const gUid of res.glintScoredUids || []) {
+    if (!c.glintUsedUids.includes(gUid)) {
+      c.glintUsedUids.push(gUid);
+      glintBonusManeuvers += 1;
+      addLog('Glint-Glint Fruit: +1 bonus Maneuver next round!');
+    }
+  }
+  c.healFruitUsedUids = c.healFruitUsedUids || [];
+  for (const hlUid of res.healScoredUids || []) {
+    if (!c.healFruitUsedUids.includes(hlUid)) {
+      c.healFruitUsedUids.push(hlUid);
+      if (state.hull < state.maxHull) {
+        state.hull = Math.min(state.maxHull, state.hull + 1);
+        addLog(`Heal-Heal Fruit: Repaired +1 Ship Hull (${state.hull}/${state.maxHull})!`);
+      }
+    }
+  }
   for (const burnUid of res.burnedCardUids) {
     state.deck = state.deck.filter((x) => x.uid !== burnUid);
   }
 
-  // Animate played cards sweeping out to the right
-  await animateCardsOut(selected.map((x) => x.uid));
+  // Animate non-sticky played cards sweeping out to the right
+  const stickySet = new Set(res.mochiStickyUids || []);
+  const outPlayed = selected.filter((x) => !stickySet.has(x.uid));
+  await animateCardsOut(outPlayed.map((x) => x.uid));
 
-  // Move non-burned played cards to discard
+  // Move non-burned, non-sticky played cards to discard (Mochi-Mochi sticks to hand!)
   const playedSet = new Set(selected.map((x) => x.uid));
   const burnedSet = new Set(res.burnedCardUids);
-  const keptCards = c.hand.filter((x) => !playedSet.has(x.uid));
-  c.discardPile.push(...c.hand.filter((x) => playedSet.has(x.uid) && !burnedSet.has(x.uid)));
+  const keptCards = c.hand.filter((x) => !playedSet.has(x.uid) || (stickySet.has(x.uid) && !burnedSet.has(x.uid)));
+  c.discardPile.push(...c.hand.filter((x) => playedSet.has(x.uid) && !burnedSet.has(x.uid) && !stickySet.has(x.uid)));
   c.hand = keptCards;
   c.selectedUids = [];
 
@@ -2255,22 +2492,30 @@ async function executeAttack() {
     addLog(`Kaido Dragon Scales: Regained ${heal} Resolve!`);
   }
 
-  // Wapol rule: eats highest-value kept card before his 2nd Strike (gone for this fight)
+  // Wapol rule: eats highest-value kept card before his 2nd Strike (Barrier-Barrier is immune!)
   if (res.bossRuleActive && c.enemy.rule?.id === 'wapol_rule' && attackNum === 2 && !c.wapolAte && c.hand.length > 0) {
     c.wapolAte = true;
-    let maxIdx = 0;
-    for (let i = 1; i < c.hand.length; i++) {
-      if (c.hand[i].rank > c.hand[maxIdx].rank) maxIdx = i;
+    const edible = c.hand.filter((x) => !(getCardFruits(x).includes('barrier_barrier') && !globalFruitsOffNow && (!x.debuff || c.armamentActive)));
+    if (edible.length > 0) {
+      let best = edible[0];
+      for (const card of edible) if (card.rank > best.rank) best = card;
+      c.hand = c.hand.filter((x) => x.uid !== best.uid);
+      addLog(`Wapol Munch-Munch: Ate your highest kept card (${rankLabel(best.rank)}${SUITS[best.suit].symbol}) for this fight!`);
+    } else {
+      addLog('Barrier-Barrier Fruit blocked Wapol from eating your card!');
     }
-    const eaten = c.hand.splice(maxIdx, 1)[0];
-    addLog(`Wapol Munch-Munch: Ate your highest kept card (${rankLabel(eaten.rank)}${SUITS[eaten.suit].symbol}) for this fight!`);
   }
 
-  // Enel rule: before each strike, a random kept card is destroyed for this fight (Luffy immune!)
-  if (res.bossRuleActive && c.enemy.rule?.id === 'enel_rule' && state.captainId !== 'luffy' && c.hand.length > 0) {
-    const rIdx = Math.floor(Math.random() * c.hand.length);
-    const lost = c.hand.splice(rIdx, 1)[0];
-    addLog(`Enel El Thor: Destroyed kept ${rankLabel(lost.rank)}${SUITS[lost.suit].symbol} for this fight!`);
+  // Enel rule: before each strike, a random kept card is destroyed for this fight (Barrier-Barrier immune!)
+  if (res.bossRuleActive && c.enemy.rule?.id === 'enel_rule' && c.hand.length > 0) {
+    const vulnerable = c.hand.filter((x) => !(getCardFruits(x).includes('barrier_barrier') && !globalFruitsOffNow && (!x.debuff || c.armamentActive)));
+    if (vulnerable.length > 0) {
+      const lost = vulnerable[Math.floor(Math.random() * vulnerable.length)];
+      c.hand = c.hand.filter((x) => x.uid !== lost.uid);
+      addLog(`Enel El Thor: Destroyed kept ${rankLabel(lost.rank)}${SUITS[lost.suit].symbol} for this fight!`);
+    } else {
+      addLog('Barrier-Barrier Fruit blocked Enel\'s El Thor!');
+    }
   }
 
   // Enemy Strike vs Guard
@@ -2280,11 +2525,12 @@ async function executeAttack() {
     arlongRuleActive: res.arlongRuleActive,
     moriaRuleActive: res.bossRuleActive && c.enemy.rule?.id === 'moria_rule',
     magellanRuleActive: res.bossRuleActive && c.enemy.rule?.id === 'magellan_rule',
+    globalFruitsOff: globalFruitsOffNow,
     chopperGuardBonus: getChopperGuardBonus(silencedArr),
   });
 
-  if (guardRes.guard >= effectiveStrikeNow) {
-    addLog(`Blocked Strike (${guardRes.guard} ≥ ${effectiveStrikeNow})!`);
+  if (guardRes.guard >= finalStrikeNow) {
+    addLog(`Blocked Strike (${guardRes.guard} ≥ ${finalStrikeNow})!`);
     advanceDream('jinbe', 1, silencedArr);
     advanceDream('chopper', 1, silencedArr);
     // Zoro counter: each kept ♠ counters for 10% of that attack's damage
@@ -2305,11 +2551,11 @@ async function executeAttack() {
     state.hull = Math.max(0, state.hull - 1);
     c.wasHitByStrike = true;
     audio.play('boss_counter');
-    addLog(`Strike Hit! Guard ${guardRes.guard} < ${effectiveStrikeNow} → Lost 1 Hull (${state.hull}/${state.maxHull}).`);
+    addLog(`Strike Hit! Guard ${guardRes.guard} < ${finalStrikeNow} → Lost 1 Hull (${state.hull}/${state.maxHull}).`);
     if (state.hull <= 0) {
       endRun(
         false,
-        t('lossShipSank', { enemy: c.enemy.name, strike: effectiveStrikeNow, guard: guardRes.guard })
+        t('lossShipSank', { enemy: c.enemy.name, strike: finalStrikeNow, guard: guardRes.guard })
       );
       return;
     }
@@ -2323,11 +2569,14 @@ async function executeAttack() {
 
   // Reset turn flags & refresh maneuvers every round
   c.luffyDoubleWill = false;
+  c.whitebeardQuake = false;
+  c.kidDamnedPunk = false;
+  c.rogerDivine = false;
   c.armamentActive = false;
   c.armamentMode = 'power';
   c.conquerorActive = false;
   c.lieOverrides = {};
-  c.maneuversLeft = crocodileDrained ? 1 : 2;
+  c.maneuversLeft = (crocodileDrained ? 1 : 2) + glintBonusManeuvers;
 
   if (c.attacksLeft <= 0) {
     onCombatLoss();
@@ -2378,9 +2627,21 @@ async function executeManeuver() {
   await animateCardsOut(discarded.map((x) => x.uid));
 
   const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
-  const akainuActive =
-    isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive) &&
-    c.enemy.rule?.id === 'akainu_rule';
+  const ruleActiveM = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
+  const akainuActive = ruleActiveM && c.enemy.rule?.id === 'akainu_rule';
+  const fruitsOffM = Boolean(c.isStormFight || (ruleActiveM && (c.enemy.rule?.id === 'saturn_rule' || c.enemy.rule?.id === 'blackbeard_rule')));
+
+  // Rumble-Rumble Fruit: gains +3 permanent Power whenever maneuvered away
+  if (!fruitsOffM) {
+    for (const d of discarded) {
+      if (getCardFruits(d).includes('rumble_rumble') && (!d.debuff || c.armamentActive)) {
+        d.bonusPower = (d.bonusPower || 0) + 3;
+        const deckCard = state.deck.find((x) => x.uid === d.uid);
+        if (deckCard) deckCard.bonusPower = (deckCard.bonusPower || 0) + 3;
+        addLog(`Rumble-Rumble Fruit: ${rankLabel(d.rank)}${SUITS[d.suit].symbol} permanently gained +3 Power!`);
+      }
+    }
+  }
 
   if (akainuActive) {
     const uids = new Set(discarded.map((d) => d.uid));
@@ -2422,6 +2683,21 @@ function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
   }
 
   state.postFightNotes = [];
+
+  if (c.bountyMult > 1) {
+    state.makeSceneWinsInRun = (state.makeSceneWinsInRun || 0) + 1;
+    if (state.makeSceneWinsInRun >= 5) unlockCaptain('kid');
+  }
+  if (state.arcIndex >= ARCS.length - 1) {
+    unlockCaptain('roger');
+  }
+
+  if (lastRes.azureDragonScored) {
+    state.hakiTokens += 1;
+    const note = 'Azure Dragon Fruit: +1 bonus Haki Charge!';
+    state.postFightNotes.push(note);
+    addLog(note);
+  }
 
   // Chopper post-win: repairs 1 hull if a strike hit you (or after EVERY win when Awakened)
   const chopper = state.crew.find((m) => m.id === 'chopper');
@@ -2527,7 +2803,7 @@ function enterPortPhase() {
 
   state.portStock = {
     tavern: shuffle(tavernCandidates).slice(0, 2),
-    fruit: fIds[Math.floor(Math.random() * fIds.length)],
+    fruits: shuffle(fIds).slice(0, 2),
     poneglyph: state.poneglyphs < 3,
     training: shuffle(Object.keys(HAND_TYPES)).slice(0, 3),
   };
@@ -2611,11 +2887,17 @@ function renderPortView() {
     curEl.appendChild(row);
   });
 
-  // Black Market (Devil Fruit + Poneglyph)
+  // Black Market (Devil Fruits + Poneglyph)
   const fruitEl = $('port-fruit-stock');
   fruitEl.innerHTML = '';
-  if (state.portStock.fruit) {
-    const f = tFruit(DEVIL_FRUITS[state.portStock.fruit]);
+  const stockFruits = Array.isArray(state.portStock.fruits)
+    ? state.portStock.fruits
+    : state.portStock.fruit
+    ? [state.portStock.fruit]
+    : [];
+  stockFruits.forEach((fId, idx) => {
+    if (!DEVIL_FRUITS[fId]) return;
+    const f = tFruit(DEVIL_FRUITS[fId]);
     const div = document.createElement('div');
     div.className = 'rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center justify-between gap-2 mb-2';
     div.innerHTML = `
@@ -2627,13 +2909,17 @@ function renderPortView() {
     `;
     div.querySelector('button').addEventListener('click', () => {
       state.coins -= PORT_PRICES.fruit;
-      state.fruits.push(state.portStock.fruit);
-      state.portStock.fruit = null;
+      state.fruits.push(fId);
+      if (Array.isArray(state.portStock.fruits)) {
+        state.portStock.fruits.splice(idx, 1);
+      } else {
+        state.portStock.fruit = null;
+      }
       audio.play('relic_trigger');
       renderPortView();
     });
     fruitEl.appendChild(div);
-  }
+  });
   const hasRobin = state.crew.some((m) => m.id === 'robin');
   const showPoneglyph = Boolean(state.portStock.poneglyph && hasRobin && state.poneglyphs < 3);
   if (showPoneglyph) {
@@ -2656,7 +2942,7 @@ function renderPortView() {
     });
     fruitEl.appendChild(pDiv);
   }
-  if (!state.portStock.fruit && !showPoneglyph) {
+  if (stockFruits.length === 0 && !showPoneglyph) {
     fruitEl.innerHTML = `<div class="text-xs text-dark-outline">${t('soldOut')}</div>`;
   }
 
@@ -2750,6 +3036,8 @@ function openObservationModal() {
   const c = state.combat;
   if (!c || state.hakiTokens < 2 || c.drawPile.length === 0) return;
   state.hakiTokens -= 2;
+  state.hakiSpentInRun = (state.hakiSpentInRun || 0) + 2;
+  if (state.hakiSpentInRun >= 6) unlockCaptain('shanks');
   audio.play('synergy_bond');
 
   const renderList = () => {
@@ -2996,19 +3284,45 @@ function wireEvents() {
 
   $('captain-power-btn').addEventListener('click', () => {
     const c = state.combat;
-    if (!c) return;
+    if (!c || c.captainUsed) return;
     $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
-    if (state.captainId === 'luffy' && !c.captainUsed && !c.luffyDoubleWill) {
+    if (state.captainId === 'luffy' && !c.luffyDoubleWill) {
       c.luffyDoubleWill = true;
       c.captainUsed = true;
       audio.play('finisher_ready');
-      addLog('Luffy Gear 2nd: 2× Will on your next attack (free)!');
+      addLog('Luffy Gear 2nd: 2× Will on your next attack!');
       renderCombat();
-    } else if (state.captainId === 'law' && !c.captainUsed && c.drawPile.length > 0) {
+    } else if (state.captainId === 'law' && c.drawPile.length > 0) {
       c.mode = c.mode === 'law_swap' ? null : 'law_swap';
       renderCombat();
-    } else if (state.captainId === 'buggy' && !c.captainUsed) {
+    } else if (state.captainId === 'buggy') {
       c.mode = c.mode === 'buggy_chop' ? null : 'buggy_chop';
+      renderCombat();
+    } else if (state.captainId === 'shanks') {
+      c.captainUsed = true;
+      c.conquerorActive = true;
+      state.hakiTokens += 1;
+      applyDoflamingoMarks();
+      audio.play('finisher_ready');
+      addLog('Shanks Haki Mastery: +1 Haki Charge & Boss Rule CANCELLED this turn!');
+      renderCombat();
+    } else if (state.captainId === 'whitebeard') {
+      c.captainUsed = true;
+      c.whitebeardQuake = true;
+      audio.play('finisher_ready');
+      addLog('Whitebeard Quake Punch: Highest scoring card triggers TWICE on your next attack!');
+      renderCombat();
+    } else if (state.captainId === 'kid') {
+      c.captainUsed = true;
+      c.kidDamnedPunk = true;
+      audio.play('finisher_ready');
+      addLog('Eustass Kid Damned Punk: +6 Power per kept card on your next attack!');
+      renderCombat();
+    } else if (state.captainId === 'roger') {
+      c.captainUsed = true;
+      c.rogerDivine = true;
+      audio.play('finisher_ready');
+      addLog('Gol D. Roger Divine Departure: ALL played cards score & +3 Will on your next attack!');
       renderCombat();
     }
   });
@@ -3069,6 +3383,8 @@ function wireEvents() {
     const c = state.combat;
     if (!c || state.hakiTokens < 1 || c.armamentActive) return;
     state.hakiTokens -= 1;
+    state.hakiSpentInRun = (state.hakiSpentInRun || 0) + 1;
+    if (state.hakiSpentInRun >= 6) unlockCaptain('shanks');
     c.armamentActive = true;
     c.armamentMode = 'guard';
     $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
@@ -3081,6 +3397,8 @@ function wireEvents() {
     const c = state.combat;
     if (!c || state.hakiTokens < 3 || c.conquerorActive || !c.enemy.rule) return;
     state.hakiTokens -= 3;
+    state.hakiSpentInRun = (state.hakiSpentInRun || 0) + 3;
+    if (state.hakiSpentInRun >= 6) unlockCaptain('shanks');
     c.conquerorActive = true;
     $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
     audio.play('boss_counter');

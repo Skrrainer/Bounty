@@ -27,6 +27,9 @@ export const UI_STRINGS = {
     step1Captain: '1. Choose Your Captain',
     step2Crew: '2. Choose Your Starting Crewmate (Slot 1)',
     setSail: 'Set Sail — {cap} & {crew}',
+    lockedCaptainBtn: 'Locked — {mission}',
+    unlockMissionLabel: 'Unlock Mission:',
+    unlockedToast: '★ New Captain Unlocked: {name}!',
     passiveLabel: 'Passive:',
     dreamLabel: 'Dream:',
     footer1Title: 'Attack or Guard',
@@ -148,6 +151,7 @@ export const UI_STRINGS = {
     tipBonusPwrTitle: 'Bonus Power',
     tipBonusPwrBody: 'This card permanently adds +{n} extra Power when scored and +{n} Guard when kept.',
     tipOpOpSuit: 'Op-Op Fruit: Click to choose suit.',
+    tipCloneRank: 'Clone-Clone Fruit: Click number to copy another card in hand.',
     suitSuffix: '{name} suit',
 
     // Mode Helper Bar
@@ -287,6 +291,9 @@ export const UI_STRINGS = {
     step1Captain: '1. Escolha seu Capitão',
     step2Crew: '2. Escolha seu Tripulante Inicial (Espaço 1)',
     setSail: 'Zarpar — {cap} & {crew}',
+    lockedCaptainBtn: 'Bloqueado — {mission}',
+    unlockMissionLabel: 'Missão para Desbloquear:',
+    unlockedToast: '★ Novo Capitão Desbloqueado: {name}!',
     passiveLabel: 'Passiva:',
     dreamLabel: 'Sonho:',
     footer1Title: 'Atacar ou Defender',
@@ -408,6 +415,7 @@ export const UI_STRINGS = {
     tipBonusPwrTitle: 'Poder Bônus',
     tipBonusPwrBody: 'Esta carta adiciona permanentemente +{n} de Poder ao pontuar e +{n} de Guarda ao ficar na mão.',
     tipOpOpSuit: 'Fruta Op-Op: Clique para escolher o naipe.',
+    tipCloneRank: 'Fruta Clone-Clone: Clique no número para copiar outra carta na mão.',
     suitSuffix: 'Naipe {name}',
 
     // Mode Helper Bar
@@ -565,18 +573,41 @@ const PT_HANDS = {
 const PT_CAPTAINS = {
   luffy: {
     title: 'Capitão dos Chapéus de Palha',
-    activeDesc: 'Uma vez por luta, dobre seu multiplicador de Vontade (×2) no próximo ataque de graça.',
-    passiveDesc: 'O raio de Enel não pode destruir suas cartas.',
+    activeDesc: 'Uma vez por luta, dobre seu multiplicador de Vontade (×2) no próximo ataque.',
   },
   law: {
     title: 'Cirurgião da Morte',
     activeDesc: 'Uma vez por luta, troque 1 carta da sua mão por qualquer carta ainda no seu Monte de Compra.',
-    passiveDesc: 'Escolha qualquer carta restante do baralho (mostradas ordenadas, não na ordem de compra).',
   },
   buggy: {
     title: 'Palhaço Gênio',
-    activeDesc: 'Uma vez por luta, escolha 1 carta na mão para contar como DUAS do mesmo número em combos (sozinha já faz um Par).',
-    passiveDesc: 'O efeito dura até o fim da luta.',
+    activeDesc: 'Uma vez por luta, escolha 1 carta na mão para contar como DUAS do mesmo número em combos nesta luta.',
+  },
+  shanks: {
+    title: 'Imperador Ruivo · Haki Puro',
+    unlockText: 'Gaste 6 Cargas de Haki em uma única partida',
+    activeDesc: 'Uma vez por luta, ganhe +1 Carga de Haki e cancele a Regra do Chefe neste turno (Haki Puro — sem Fruta).',
+  },
+  whitebeard: {
+    title: 'O Homem Mais Forte do Mundo',
+    unlockText: 'Cause 3.000+ de dano em um único ataque',
+    activeDesc: 'Uma vez por luta, sua maior carta que pontuar ativa DUAS VEZES no próximo ataque.',
+  },
+  blackbeard: {
+    title: 'Capitão dos Piratas Barba Negra',
+    unlockText: 'Dê 3 Akuma no Mi às cartas em uma única partida',
+    activeName: 'Anomalia (Passiva)',
+    activeDesc: 'Apenas passiva (sem habilidade ativa): Cartas podem ter 2 Akuma no Mi ao mesmo tempo sem serem destruídas (a 3ª destrói a carta).',
+  },
+  kid: {
+    title: 'Capitão Kid',
+    unlockText: 'Vença 5 chefes usando "Fazer Escândalo!"',
+    activeDesc: 'Uma vez por luta, ganhe +6 de Poder no próximo ataque para cada carta guardada na sua mão.',
+  },
+  roger: {
+    title: 'Rei dos Piratas · Haki Puro',
+    unlockText: 'Derrote o Chefe #27 (Gunko)',
+    activeDesc: 'Uma vez por luta, TODAS as cartas jogadas pontuam no próximo ataque (sem cartas Extras) e ganhe +3 de Vontade.',
   },
 };
 
@@ -589,9 +620,9 @@ const PT_CREW = {
   },
   nami: {
     role: 'Navegadora',
-    effectText: 'Cada ♦ Berry no combo dá +2 Moedas e +1 Vontade a cada 50 Moedas que você tiver.',
+    effectText: 'Cada ♦ Berry no combo dá +2 Moedas e +1 Vontade a cada 50 Moedas que você tiver (máx. 250 Moedas).',
     dreamText: 'Ganhe 50 Moedas com cartas ♦ Berries',
-    awakenedText: 'Cada ♦ Berry no combo dá +3 Moedas e +1 Vontade a cada 25 Moedas que você tiver.',
+    awakenedText: 'Cada ♦ Berry no combo dá +3 Moedas e +1 Vontade a cada 25 Moedas que você tiver (máx. 250 Moedas).',
   },
   usopp: {
     role: 'Atirador',
@@ -666,6 +697,58 @@ const PT_FRUITS = {
     name: 'Fruta Op-Op',
     cardEffect: 'Naipe curinga — você escolhe o naipe dela toda vez que jogar.',
   },
+  clone_clone: {
+    name: 'Fruta Clone-Clone',
+    cardEffect: 'Número curinga — clique no número dela na mão para copiar o número de outra carta na mão.',
+  },
+  tremor_tremor: {
+    name: 'Fruta Tremor-Tremor',
+    cardEffect: 'Quando esta carta pontua, ela ativa DUAS VEZES (Poder e tripulação contam de novo; acumula com Brook).',
+  },
+  rumble_rumble: {
+    name: 'Fruta Rumble-Rumble',
+    cardEffect: 'Sempre que você trocar esta carta com Manobra, ela ganha +3 de Poder permanentemente pela partida.',
+  },
+  barrier_barrier: {
+    name: 'Fruta Barrier-Barrier',
+    cardEffect: 'Conta como Guarda dobrada (×2) na mão e é imune à destruição de Enel e Wapol.',
+  },
+  gold_gold: {
+    name: 'Fruta Gold-Gold',
+    cardEffect: 'Dá +5 Moedas toda vez que esta carta pontua.',
+  },
+  glint_glint: {
+    name: 'Fruta Glint-Glint',
+    cardEffect: 'Sempre começa na sua mão inicial no Turno 1 e dá +1 Manobra na primeira vez que pontuar em cada luta.',
+  },
+  mochi_mochi: {
+    name: 'Fruta Mochi-Mochi',
+    cardEffect: 'Grudenta — após ser jogada em um ataque, volta para sua mão em vez do Monte de Descarte.',
+  },
+  ice_ice: {
+    name: 'Fruta Ice-Ice',
+    cardEffect: 'Quando esta carta pontua, congela o chefe e reduz o Golpe dele em -5 neste turno.',
+  },
+  horm_horm: {
+    name: 'Fruta Horm-Horm',
+    cardEffect: 'Toda vez que esta carta pontua, ela ganha +2 de Poder permanentemente pelo resto da partida.',
+  },
+  press_press: {
+    name: 'Fruta Press-Press',
+    cardEffect: 'Quando esta carta pontua como o maior número do ataque, multiplica sua Vontade por ×1.35.',
+  },
+  heal_heal: {
+    name: 'Fruta Heal-Heal',
+    cardEffect: 'Uma vez por luta, quando esta carta pontua, repara +1 de Casco do Navio (se danificado).',
+  },
+  magnet_magnet: {
+    name: 'Fruta Magnet-Magnet',
+    cardEffect: 'Quando esta carta pontua, ganha +4 de Poder para cada carta do mesmo naipe guardada na sua mão.',
+  },
+  azure_dragon: {
+    name: 'Fruta Fish-Fish: Azure Dragon',
+    cardEffect: 'Se esta carta pontuar no ataque vencedor, você ganha +1 Carga de Haki bônus.',
+  },
 };
 
 const PT_RULES = {
@@ -679,7 +762,7 @@ const PT_RULES = {
   wapol_rule: { name: 'Munch-Munch', desc: 'Come sua carta guardada de maior valor antes do 2º Golpe (some nesta luta).' },
   crocodile_rule: { name: 'Dreno do Deserto', desc: 'Atacar sem ♥ custa 1 Manobra na próxima rodada.' },
   bellamy_rule: { name: 'Spring Hopper', desc: 'Ganha +3 de Golpe após cada ataque que sobreviver.' },
-  enel_rule: { name: 'El Thor', desc: 'Antes de cada golpe, destrói 1 carta guardada aleatória nesta luta (Luffy é imune).' },
+  enel_rule: { name: 'El Thor', desc: 'Antes de cada golpe, destrói 1 carta guardada aleatória nesta luta.' },
   foxy_rule: { name: 'Raio Noro-Noro', desc: 'Máximo de 4 cartas por ataque (combos de 5 cartas não podem ser jogados).' },
   blueno_rule: { name: 'Tekkai', desc: 'Ataques com menos de 50 de Poder causam 40% menos dano.' },
   lucci_rule: { name: 'Silêncio Rokushiki', desc: 'No seu N-ésimo ataque, o tripulante no espaço N fica silenciado.' },
