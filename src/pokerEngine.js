@@ -395,6 +395,7 @@ export function resolveAttack(playedCards, context = {}) {
     armamentMode = 'power',
     conquerorActive = false,
     guardBlocked = false,
+    isFullHull = false,
     lastHandTypeId = null,
     coins = 0,
     keptCards = [],
@@ -465,6 +466,7 @@ export function resolveAttack(playedCards, context = {}) {
       azureDragonScored: false,
       isBladeAttack: false,
       scoringHeartCount: 0,
+      scoringRumbleCount: 0,
       retriggerCount: 0,
       scoredAllFourSuits: false,
       isAllBlue: false,
@@ -521,9 +523,11 @@ export function resolveAttack(playedCards, context = {}) {
   }
   let scoringBladeCount = 0;
   let scoringHeartCount = 0;
+  let scoringRumbleCount = 0;
   let retriggerCount = 0;
   let zoroWillAdded = 0;
   let aceWillAdded = 0;
+  let chopperWillAdded = 0;
   let namiCoinsAdded = 0;
   let namiWillAdded = 0;
   const crewSlotEffects = new Map();
@@ -596,9 +600,15 @@ export function resolveAttack(playedCards, context = {}) {
       pressWillMult = Math.round(pressWillMult * 1.35 * 100) / 100;
       breakdown.push(`Press-Press: ×1.35 Will`);
     }
+    const isDualFruitActive = !globalFruitsOff && (!card.debuff || armamentActive) && getCardFruits(card).length >= 2;
+    if (isDualFruitActive) {
+      will += 1;
+      breakdown.push(`Anomaly (2 Fruits): +15 PWR, +1 Will`);
+    }
 
     for (let proc = 0; proc < procs; proc++) {
       let baseCardPwr = rankPower(card.effectiveRank) + (card.bonusPower || 0);
+      if (isDualFruitActive && proc === 0) baseCardPwr += 15;
       if (hasFruit('magnet_magnet')) {
         const sameSuitKept = keptSuitCounts.get(card.effectiveSuit) || 0;
         if (sameSuitKept > 0) baseCardPwr += sameSuitKept * 4;
@@ -613,6 +623,8 @@ export function resolveAttack(playedCards, context = {}) {
         if (proc === 0) scoringBladeCount += 1;
       } else if (card.effectiveSuit === 'hearts') {
         if (proc === 0) scoringHeartCount += 1;
+      } else if (card.effectiveSuit === 'fists') {
+        if (proc === 0) scoringRumbleCount += 1;
       }
 
       if (!anyBoundInAttack) {
@@ -633,6 +645,15 @@ export function resolveAttack(playedCards, context = {}) {
             if (member.awakened) cardPwrAdditions = 2;
             will += addW;
             aceWillAdded += addW;
+            crewTriggers.push({ slotIdx: s, willAdded: addW, coinsAdded: 0, label: `+${addW} Will` });
+            const prev = crewSlotEffects.get(s) || { will: 0, coins: 0 };
+            prev.will += addW;
+            crewSlotEffects.set(s, prev);
+          } else if (member.id === 'chopper' && card.effectiveSuit === 'fists' && isFullHull) {
+            const addW = member.awakened ? 4 : 2;
+            if (member.awakened) cardPwrAdditions = 2;
+            will += addW;
+            chopperWillAdded += addW;
             crewTriggers.push({ slotIdx: s, willAdded: addW, coinsAdded: 0, label: `+${addW} Will` });
             const prev = crewSlotEffects.get(s) || { will: 0, coins: 0 };
             prev.will += addW;
@@ -681,6 +702,7 @@ export function resolveAttack(playedCards, context = {}) {
 
   if (zoroWillAdded > 0) breakdown.push(`Zoro: +${zoroWillAdded} Will`);
   if (aceWillAdded > 0) breakdown.push(`Ace: +${aceWillAdded} Will`);
+  if (chopperWillAdded > 0) breakdown.push(`Chopper Overheal: +${chopperWillAdded} Will`);
   if (namiWillAdded > 0) breakdown.push(`Nami: +${namiWillAdded} Will`);
   if (namiCoinsAdded > 0) breakdown.push(`Nami: +${namiCoinsAdded} Coin${namiCoinsAdded > 1 ? 's' : ''}`);
   if (retriggerCount > 0) breakdown.push(`Brook: ${retriggerCount}× Retrigger`);
@@ -746,8 +768,8 @@ export function resolveAttack(playedCards, context = {}) {
     will = Math.round(will * pressWillMult * 10) / 10;
   }
   if (luffyDoubleWill) {
-    will *= 2;
-    breakdown.push(`Gear 2nd: Will ×2`);
+    will = Math.round(will * 1.5 * 10) / 10;
+    breakdown.push(`Gear 2nd: Will ×1.5`);
   }
   if (bossRuleActive && bossRule?.id === 'gunko_rule') {
     will = Math.max(0.5, Math.round(will * 0.75 * 10) / 10);
@@ -821,6 +843,7 @@ export function resolveAttack(playedCards, context = {}) {
     azureDragonScored,
     isBladeAttack,
     scoringHeartCount,
+    scoringRumbleCount,
     retriggerCount,
     scoredAllFourSuits,
     isAllBlue,

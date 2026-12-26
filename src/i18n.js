@@ -50,7 +50,7 @@ export const UI_STRINGS = {
     tipStageTitle: 'Current Sea & Stage',
     tipStageBody: 'Your current boss in the 27-boss voyage from East Blue to Elbaf.',
     tipHullTitle: 'Ship Hull',
-    tipHullBody: "Your ship's health. If your kept Guard is lower than the enemy's Strike, you lose 1 Hull. At 0 Hull, the run ends.",
+    tipHullBody: "Your ship's health. If your kept Guard is lower than the enemy's Strike, you lose 1 Hull (2 Hull against Marineford & New World bosses #17–#27). At 0 Hull, the run ends.",
     tipBountyTitle: 'Bounty',
     tipBountyBody: 'Your total score from defeating bosses. Higher Bounty unlocks stronger crewmates in Port Taverns.',
     tipCoinsTitle: 'Coins',
@@ -110,7 +110,7 @@ export const UI_STRINGS = {
     guardLabel: 'Guard',
     keptLabel: 'Kept',
     guardBlocksStrike: 'Guard Blocks Strike',
-    guardBelowStrike: 'Guard < Strike (-1 Hull if survives)',
+    guardBelowStrike: 'Guard < Strike (-{n} Hull if survives)',
     atkShort: 'Atk',
     mnvShort: 'Mnv',
     usoppLieBtn: 'Usopp: Lie Value',
@@ -124,7 +124,7 @@ export const UI_STRINGS = {
     tipSortValueBody: 'Sort your hand from highest value (10) to lowest (3).',
     sortSuit: 'Sort Suit',
     tipSortSuitTitle: 'Sort by Suit',
-    tipSortSuitBody: 'Group your hand by suit: Blades (♠), Fists (♣), Berries (♦), Hearts (♥).',
+    tipSortSuitBody: 'Group your hand by suit: Blades (♠), Rumbles (♣), Berries (♦), Hearts (♥).',
     attackBtn: 'Attack',
     playSelected: 'Play selected',
     tipAttackTitle: 'Attack',
@@ -182,7 +182,7 @@ export const UI_STRINGS = {
     zoroDreamHintNormal: 'Blade Attack (Zoro Dream: Bosses only)',
     sanjiDreamHint: '★ All-Blue (Advances Sanji Dream!)',
     extraCountTag: '+{n} Extra',
-    gear2Tag: 'Gear 2nd ×2',
+    gear2Tag: 'Gear 2nd ×1.5',
 
     // Port Shop
     portHarbor: 'Port Harbor',
@@ -314,7 +314,7 @@ export const UI_STRINGS = {
     tipStageTitle: 'Mar e Fase Atual',
     tipStageBody: 'Seu chefe atual na jornada de 27 chefes de East Blue até Elbaf.',
     tipHullTitle: 'Casco do Navio',
-    tipHullBody: 'A vida do seu navio. Se sua Guarda for menor que o Golpe do inimigo, você perde 1 de Casco. Com 0, a partida acaba.',
+    tipHullBody: 'A vida do seu navio. Se sua Guarda for menor que o Golpe do inimigo, você perde 1 de Casco (2 de Casco contra chefes de Marineford e Novo Mundo #17–#27). Com 0, a partida acaba.',
     tipBountyTitle: 'Recompensa',
     tipBountyBody: 'Sua pontuação total ao derrotar chefes. Recompensas maiores desbloqueiam tripulantes mais fortes nos Portos.',
     tipCoinsTitle: 'Moedas',
@@ -374,7 +374,7 @@ export const UI_STRINGS = {
     guardLabel: 'Guarda',
     keptLabel: 'Na mão',
     guardBlocksStrike: 'Guarda Bloqueia o Golpe',
-    guardBelowStrike: 'Guarda < Golpe (-1 Casco se sobreviver)',
+    guardBelowStrike: 'Guarda < Golpe (-{n} Casco se sobreviver)',
     atkShort: 'Atq',
     mnvShort: 'Man',
     usoppLieBtn: 'Usopp: Mentir Valor',
@@ -388,7 +388,7 @@ export const UI_STRINGS = {
     tipSortValueBody: 'Organiza sua mão do maior número (10) ao menor (3).',
     sortSuit: 'Ordenar Naipe',
     tipSortSuitTitle: 'Ordenar por Naipe',
-    tipSortSuitBody: 'Agrupa sua mão por naipe: Lâminas (♠), Punhos (♣), Berries (♦), Corações (♥).',
+    tipSortSuitBody: 'Agrupa sua mão por naipe: Lâminas (♠), Rumbles (♣), Berries (♦), Corações (♥).',
     attackBtn: 'Atacar',
     playSelected: 'Jogar selecionadas',
     tipAttackTitle: 'Atacar',
@@ -446,7 +446,7 @@ export const UI_STRINGS = {
     zoroDreamHintNormal: 'Ataque de Lâminas (Sonho do Zoro: só Chefes)',
     sanjiDreamHint: '★ All-Blue (Avança Sonho do Sanji!)',
     extraCountTag: '+{n} Extra',
-    gear2Tag: 'Gear 2nd ×2',
+    gear2Tag: 'Gear 2nd ×1.5',
 
     // Port Shop
     portHarbor: 'Porto',
@@ -551,7 +551,7 @@ export const UI_STRINGS = {
 
 const PT_SUITS = {
   blades: 'Lâminas',
-  fists: 'Punhos',
+  fists: 'Rumbles',
   berries: 'Berries',
   hearts: 'Corações',
 };
@@ -573,7 +573,7 @@ const PT_HANDS = {
 const PT_CAPTAINS = {
   luffy: {
     title: 'Capitão dos Chapéus de Palha',
-    activeDesc: 'Uma vez por luta, dobre seu multiplicador de Vontade (×2) no próximo ataque.',
+    activeDesc: 'Uma vez por luta, multiplique sua Vontade por ×1.5 no próximo ataque.',
   },
   law: {
     title: 'Cirurgião da Morte',
@@ -597,7 +597,7 @@ const PT_CAPTAINS = {
     title: 'Capitão dos Piratas Barba Negra',
     unlockText: 'Dê 3 Akuma no Mi às cartas em uma única partida',
     activeName: 'Anomalia (Passiva)',
-    activeDesc: 'Apenas passiva (sem habilidade ativa): Cartas podem ter 2 Akuma no Mi ao mesmo tempo sem serem destruídas (a 3ª destrói a carta).',
+    activeDesc: 'Apenas passiva: Cartas podem ter 2 Akuma no Mi sem serem destruídas (a 3ª destrói), e cartas com 2 Frutas ganham +15 Poder e +1 Vontade ao pontuar.',
   },
   kid: {
     title: 'Capitão Kid',
@@ -638,9 +638,9 @@ const PT_CREW = {
   },
   chopper: {
     role: 'Médico',
-    effectText: 'Dá +6 de Guarda todo turno. Após vencer, repara +1 de Casco se um Golpe acertou você.',
-    dreamText: 'Bloqueie 6 Golpes inimigos',
-    awakenedText: 'Dá +12 de Guarda todo turno. Repara +1 de Casco após TODA vitória.',
+    effectText: 'Dá +6 de Guarda todo turno. A cada 3 ♣ Rumbles pontuando cura +1 de Casco; com Casco Cheio, cada ♣ Rumble vira +2 Vontade!',
+    dreamText: 'Use 12 ♣ Rumbles em combos',
+    awakenedText: 'Dá +12 de Guarda todo turno. A cada 2 ♣ Rumbles pontuando cura +1 de Casco; com Casco Cheio, cada ♣ Rumble vira +4 Vontade e 2× Poder!',
   },
   robin: {
     role: 'Arqueóloga',
@@ -801,6 +801,7 @@ export function t(key, vars = {}) {
 
 export function tSuitName(suitId) {
   if (currentLang === 'pt-BR' && PT_SUITS[suitId]) return PT_SUITS[suitId];
+  if (suitId === 'fists') return 'Rumbles';
   return suitId.charAt(0).toUpperCase() + suitId.slice(1);
 }
 

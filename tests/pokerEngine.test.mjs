@@ -53,8 +53,10 @@ test('All 11 combos evaluate in 3-10 hierarchy', () => {
   assert.equal(evaluatePokerHand([card(10, 'blades'), card(10, 'fists'), card(10, 'berries'), card(10, 'hearts')]).handType.id, 'CORE');
   assert.equal(evaluatePokerHand([card(6, 'blades'), card(7, 'blades'), card(8, 'blades'), card(9, 'blades'), card(10, 'blades')]).handType.id, 'OVERDRIVE');
   assert.equal(evaluatePokerHand([card(10, 'blades', { buggyDoubled: true }), card(10, 'fists'), card(10, 'berries'), card(10, 'hearts')]).handType.id, 'FIVE_OF_A_KIND');
-  assert.equal(HAND_TYPES.FIVE_OF_A_KIND.basePower, 90);
-  assert.equal(HAND_TYPES.FIVE_OF_A_KIND.baseWill, 9);
+  assert.equal(HAND_TYPES.FIVE_OF_A_KIND.basePower, 120);
+  assert.equal(HAND_TYPES.FIVE_OF_A_KIND.baseWill, 11);
+  assert.equal(HAND_TYPES.OVERDRIVE.basePower, 110);
+  assert.equal(HAND_TYPES.CORE.basePower, 75);
 });
 
 test('Gum-Gum skips one value in 5-card 3-10 Escalation (4-5-6-8-9)', () => {
@@ -312,11 +314,13 @@ test('8 skill-only Captains: Whitebeard, Blackbeard, Kid, and Roger active skill
   });
   assert.equal(wbRes.power, 57); // 20 + 9*2 + 9 + 5 + 5
 
-  // Blackbeard Passive (Anomaly): 1 card holding 2 Devil Fruits triggers BOTH effects
+  // Blackbeard Passive (Anomaly): 1 card holding 2 Devil Fruits triggers BOTH effects + +15 PWR & +1 Will
   const dualFruitCard = card(8, 'blades', { devilFruit: 'gold_gold', devilFruits: ['gold_gold', 'ice_ice'] });
   const bbRes = resolveAttack([dualFruitCard, card(8, 'hearts')]);
   assert.equal(bbRes.coinsEarned, 5);
   assert.equal(bbRes.strikeReduction, 5);
+  assert.equal(bbRes.power, 41); // 10 base + (8+15) + 8
+  assert.equal(bbRes.will, 3);   // 2 base + 1 Anomaly
 
   // Eustass Kid Damned Punk: +6 Power per kept card in hand
   const kidRes = resolveAttack([card(10, 'blades')], {
@@ -333,4 +337,15 @@ test('8 skill-only Captains: Whitebeard, Blackbeard, Kid, and Roger active skill
   assert.equal(rogerRes.scoringIndices.length, 3);
   assert.equal(rogerRes.power, 26); // 5 + 10 + 7 + 4
   assert.equal(rogerRes.will, 4);   // 1 + 3
+
+  // Chopper Overheal: at Full Hull, ♣ Rumbles give +2 Will (+4 Will & 2× Power Awakened); when damaged, 0 Overheal Will
+  const rumbleMatch = [card(9, 'fists'), card(9, 'blades')];
+  const chDmg = resolveAttack(rumbleMatch, { crew: [{ ...CREW_CATALOG.chopper, awakened: false }], isFullHull: false });
+  const chFull = resolveAttack(rumbleMatch, { crew: [{ ...CREW_CATALOG.chopper, awakened: false }], isFullHull: true });
+  const chAwk = resolveAttack(rumbleMatch, { crew: [{ ...CREW_CATALOG.chopper, awakened: true }], isFullHull: true });
+  assert.equal(chDmg.scoringRumbleCount, 1);
+  assert.equal(chDmg.will, 2);
+  assert.equal(chFull.will, 4); // 2 base + 2 Overheal
+  assert.equal(chAwk.will, 6);  // 2 base + 4 Overheal
+  assert.equal(chAwk.power, 37); // 10 base + 9*2 + 9
 });

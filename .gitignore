@@ -20,6 +20,9 @@ tests/comboResolver.test.mjs
 # Design documents
 *.pdf
 
+# Local balance simulation scripts
+scripts/
+
 # OS / Editor
 .DS_Store
 Thumbs.db

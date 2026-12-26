@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=70';
+} from './gameData.js?v=73';
 import {
   computeGuard,
   createStandardDeck,
@@ -22,7 +22,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=70';
+} from './pokerEngine.js?v=73';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -36,7 +36,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=70';
+} from './i18n.js?v=73';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -381,6 +381,7 @@ function startRun(captainId, starterCrewId = 'zoro') {
   state.hakiSpentInRun = 0;
   state.fruitsFedInRun = 0;
   state.makeSceneWinsInRun = 0;
+  state.chopperHealCharge = 0;
   state.deck = createStandardDeck();
   const starter = CREW_CATALOG[starterCrewId] || CREW_CATALOG.zoro;
   state.crew = [{ ...starter, progress: 0, awakened: false }];
@@ -1121,6 +1122,7 @@ function renderCombat() {
           armamentMode: c.armamentMode,
           conquerorActive: c.conquerorActive,
           guardBlocked: guardRes.guard >= effectiveStrike,
+          isFullHull: state.hull >= state.maxHull,
           coins: state.coins,
           keptCards,
           lieOverrides: hasActiveUsopp ? c.lieOverrides : {},
@@ -1148,13 +1150,15 @@ function renderCombat() {
           armamentMode: c.armamentMode,
           conquerorActive: c.conquerorActive,
           guardBlocked: blocked,
+          isFullHull: state.hull >= state.maxHull,
           coins: state.coins,
           keptCards,
           lieOverrides: hasActiveUsopp ? c.lieOverrides : {},
           isPreview: true,
         })
       : prePreview;
-  $('enemy-strike').textContent = previewStrike;
+  const hullDmg = c.enemy.hullDamage || 1;
+  $('enemy-strike').textContent = hullDmg > 1 ? `${previewStrike} (-${hullDmg} Hull)` : previewStrike;
 
   const activeCrewBuffs = new Map();
   if (chopperGuardBonus > 0) {
@@ -1167,7 +1171,8 @@ function renderCombat() {
       if (bIdx >= 0) activeCrewBuffs.set(bIdx, { full: `↻ ×${preview.retriggerCount}`, pills: [`↻ ×${preview.retriggerCount}`], short: '↻' });
     }
     for (const cc of preview.crewContributions || []) {
-      const pills = [];
+      const existing = activeCrewBuffs.get(cc.slotIdx);
+      const pills = existing?.pills ? [...existing.pills] : [];
       if (cc.will > 0) pills.push(`+${cc.will} ${t('willLabel')}`);
       if (cc.coins > 0) pills.push(`+${cc.coins}c`);
       const shortVal = cc.will > 0 ? `+${cc.will}W` : `+${cc.coins}c`;
@@ -1410,7 +1415,7 @@ function renderCombat() {
       dreamHints.push(c.isBoss ? t('zoroDreamHintBoss') : t('zoroDreamHintNormal'));
     }
     if (preview.isAllBlue) dreamHints.push(t('sanjiDreamHint'));
-    $('preview-dream-hint').textContent = dreamHints.join(' · ') || (blocked ? t('guardBlocksStrike') : t('guardBelowStrike'));
+    $('preview-dream-hint').textContent = dreamHints.join(' · ') || (blocked ? t('guardBlocksStrike') : t('guardBelowStrike', { n: hullDmg }));
 
     const lv = state.handLevels[preview.handType.id] || 0;
     const extraCount = selectedCards.length - preview.scoringIndices.length;
@@ -1445,7 +1450,7 @@ function renderCombat() {
     $('preview-breakdown').innerHTML = armedTags.length > 0
       ? `<span class="text-[11px] leading-snug">${armedTags.join(' <span class="text-dark-outline">·</span> ')}</span>`
       : `<span class="text-[11px] text-dark-on-surface-variant">${t('playedAttackKeptGuard')}</span>`;
-    $('preview-dream-hint').textContent = blocked ? t('guardBlocksStrike') : t('guardBelowStrike');
+    $('preview-dream-hint').textContent = blocked ? t('guardBlocksStrike') : t('guardBelowStrike', { n: hullDmg });
   }
 
   // Doflamingo / Gunko mark requirement check
@@ -2226,7 +2231,7 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
 
   if (hadGear2nd) {
     const prevWill = runningWill;
-    runningWill *= 2;
+    runningWill = Math.round(runningWill * 1.5 * 10) / 10;
     pulseEl(willEl);
     tickSound();
     await animateCount(willEl, prevWill, runningWill, 90);
@@ -2351,6 +2356,7 @@ async function executeAttack() {
     armamentMode: c.armamentMode,
     conquerorActive: c.conquerorActive,
     guardBlocked: preGuardBlocked,
+    isFullHull: state.hull >= state.maxHull,
     coins: state.coins,
     keptCards: keptBeforeAttack,
     lieOverrides: c.lieOverrides,
@@ -2425,6 +2431,20 @@ async function executeAttack() {
   if (selected.length === 5) advanceDream('franky', 1, silencedArr);
   if (res.retriggerCount > 0) advanceDream('brook', res.retriggerCount, silencedArr);
   if (res.scoringHeartCount > 0) advanceDream('ace', res.scoringHeartCount, silencedArr);
+  if (res.scoringRumbleCount > 0) {
+    advanceDream('chopper', res.scoringRumbleCount, silencedArr);
+    const chIdx = state.crew.findIndex((m) => m.id === 'chopper');
+    if (chIdx >= 0 && !isSlotSilenced(silencedArr, chIdx) && state.hull < state.maxHull) {
+      const ch = state.crew[chIdx];
+      const need = ch.awakened ? 2 : 3;
+      state.chopperHealCharge = (state.chopperHealCharge || 0) + res.scoringRumbleCount;
+      while (state.chopperHealCharge >= need && state.hull < state.maxHull) {
+        state.chopperHealCharge -= need;
+        state.hull = Math.min(state.maxHull, state.hull + 1);
+        addLog(`Chopper healed +1 Hull with ♣ Rumbles (${state.hull}/${state.maxHull})!`);
+      }
+    }
+  }
   if (['TRIAD', 'FULL_CREW', 'CORE', 'FIVE_OF_A_KIND'].includes(res.handType.id)) {
     advanceDream('hancock', 1, silencedArr);
   }
@@ -2532,7 +2552,6 @@ async function executeAttack() {
   if (guardRes.guard >= finalStrikeNow) {
     addLog(`Blocked Strike (${guardRes.guard} ≥ ${finalStrikeNow})!`);
     advanceDream('jinbe', 1, silencedArr);
-    advanceDream('chopper', 1, silencedArr);
     // Zoro counter: each kept ♠ counters for 10% of that attack's damage
     const zoroIdx = state.crew.findIndex((m) => m.id === 'zoro');
     if (zoroIdx >= 0 && !isSlotSilenced(silencedArr, zoroIdx) && guardRes.keptBlades > 0) {
@@ -2548,10 +2567,11 @@ async function executeAttack() {
       }
     }
   } else {
-    state.hull = Math.max(0, state.hull - 1);
+    const hullDmg = c.enemy.hullDamage || 1;
+    state.hull = Math.max(0, state.hull - hullDmg);
     c.wasHitByStrike = true;
     audio.play('boss_counter');
-    addLog(`Strike Hit! Guard ${guardRes.guard} < ${finalStrikeNow} → Lost 1 Hull (${state.hull}/${state.maxHull}).`);
+    addLog(`Strike Hit! Guard ${guardRes.guard} < ${finalStrikeNow} → Lost ${hullDmg} Hull (${state.hull}/${state.maxHull}).`);
     if (state.hull <= 0) {
       endRun(
         false,
@@ -2695,15 +2715,6 @@ function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
   if (lastRes.azureDragonScored) {
     state.hakiTokens += 1;
     const note = 'Azure Dragon Fruit: +1 bonus Haki Charge!';
-    state.postFightNotes.push(note);
-    addLog(note);
-  }
-
-  // Chopper post-win: repairs 1 hull if a strike hit you (or after EVERY win when Awakened)
-  const chopper = state.crew.find((m) => m.id === 'chopper');
-  if (chopper && (chopper.awakened || c.wasHitByStrike) && state.hull < state.maxHull) {
-    state.hull = Math.min(state.maxHull, state.hull + 1);
-    const note = 'Chopper repaired +1 Hull after the fight!';
     state.postFightNotes.push(note);
     addLog(note);
   }
@@ -3290,7 +3301,7 @@ function wireEvents() {
       c.luffyDoubleWill = true;
       c.captainUsed = true;
       audio.play('finisher_ready');
-      addLog('Luffy Gear 2nd: 2× Will on your next attack!');
+      addLog('Luffy Gear 2nd: ×1.5 Will on your next attack!');
       renderCombat();
     } else if (state.captainId === 'law' && c.drawPile.length > 0) {
       c.mode = c.mode === 'law_swap' ? null : 'law_swap';

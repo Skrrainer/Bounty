@@ -60,7 +60,7 @@ Next Boss (repeat until #27 Gunko is defeated → Pirate King!)
 | Suit | Symbol | Color | Cards | Key Synergies & Counters |
 |---|---|---|---|---|
 | **Blades** | `♠` | Blue (`#0284C7`) | 8 (`3–10`) | Zoro (`+2/+4 Will`, `2× Power`, `10%` counter); Sanji (All-Blue = 5 `♠`); Moria (`♠` gives 0 Guard) |
-| **Fists** | `♣` | Green (`#047857`) | 8 (`3–10`) | Neutral combat suit |
+| **Rumbles** | `♣` | Green (`#047857`) | 8 (`3–10`) | Chopper (every `3/2` scoring `♣` heals `+1 Hull`; at Full Hull Overheals into `+2/+4 Will` & `2× Power` Awk) |
 | **Berries** | `♦` | Gold (`#B45309`) | 8 (`3–10`) | Nami (`+2/+3c` & `+1 Will` per `50/25c`); Arlong (`♦` gives 0 Power & 0 Guard) |
 | **Hearts** | `♥` | Crimson (`#D91B45`) | 8 (`3–10`) | Ace (`+2/+4 Will`, `2× Power`); Crocodile (no `♥` played = `-1` Maneuver next round) |
 
@@ -92,7 +92,7 @@ Next Boss (repeat until #27 Gunko is defeated → Pirate King!)
 - Every unplayed card left in hand adds `value + bonusPower` to **Guard** (plus Chopper's `+6 / +12`, minus Magellan's `-4`, doubled by Armament Haki).
 - Each round, the boss rolls a Strike within `baseStrike ± 4` (modified by Bellamy's `+3` stacking or Hody's `+5` on Attacks 3–4).
 - If the boss is defeated on your attack, their Strike is **prevented**.
-- If the boss survives and `Guard ≥ Strike`, the Strike is **blocked** (triggering Jinbe, Chopper Dream, and Zoro's `10%` per kept `♠` counterattack). Otherwise, you lose **1 Hull**.
+- If the boss survives and `Guard ≥ Strike`, the Strike is **blocked** (triggering Jinbe, Chopper Dream, and Zoro's `10%` per kept `♠` counterattack). Otherwise, you lose **1 Hull** on Bosses `#1–#16`, or **2 Hull** on high-tier bosses `#17 Akainu → #27 Gunko`.
 
 ### Controls (Desktop & Mobile)
 - **Play Toggle:** Click / Tap or **Swipe ↑** on a card.
@@ -106,10 +106,10 @@ Next Boss (repeat until #27 Gunko is defeated → Pirate King!)
 
 | Rank | Combo | Requirement | Base Power | Base Will |
 |---|---|---|---|---|
-| 11 | **Five of a Kind** | 5 cards of the same value *(requires Buggy Chop or Chop-Chop Fruit)* | 90 | 9 |
-| 10 | **Overdrive** | 5 consecutive values of the same suit | 85 | 8 |
+| 11 | **Five of a Kind** | 5 cards of the same value *(requires Buggy Chop or Chop-Chop Fruit)* | 120 | 11 |
+| 10 | **Overdrive** | 5 consecutive values of the same suit | 110 | 10 |
 | 9 | **Monochrome** | 5 cards of the same suit | 65 | 6 |
-| 8 | **Core** | 4 cards of the same value | 60 | 6 |
+| 8 | **Core** | 4 cards of the same value | 75 | 7 |
 | 7 | **Full Crew** | Triad + Match (3 of one value + 2 of another) | 40 | 4 |
 | 6 | **Escalation** | 5 consecutive values | 30 | 4 |
 | 5 | **Triad** | 3 cards of the same value | 25 | 3 |
@@ -126,12 +126,12 @@ Every Captain has **1 signature Active Skill (1/fight)** and no passives. Unlock
 
 | Captain | Unlock Mission | Active Skill (1/fight) |
 |---|---|---|
-| **Monkey D. Luffy** | Starter (Unlocked) | **Gear 2nd:** Double your Will (`×2`) on your next attack. |
+| **Monkey D. Luffy** | Starter (Unlocked) | **Gear 2nd:** Multiply your Will by `×1.5` on your next attack. |
 | **Trafalgar Law** | Starter (Unlocked) | **Room:** Swap 1 card in hand with any card remaining in your Draw Pile (sorted, not draw order). |
 | **Buggy the Clown** | Starter (Unlocked) | **Chop:** Pick 1 card in hand to count as **TWO** cards of its number for combos this fight. |
 | **Shanks** *(Pure Haki)* | Spend **6 Haki Charges** in a single run | **Haki Mastery:** Gain **+1 Haki Charge** and **cancel the Boss Rule** this turn (Pure Haki — no Devil Fruit). |
 | **Edward Newgate** | Deal **3,000+ damage** in a single attack | **Quake Punch:** Your **highest scoring card** triggers **twice** on your next attack. |
-| **Marshall D. Teach** | Feed **3 Devil Fruits** in a single run | **Anomaly (Passive Only):** Cards can hold **2 Devil Fruits** at once without being destroyed (a 3rd destroys the card). |
+| **Marshall D. Teach** | Feed **3 Devil Fruits** in a single run | **Anomaly (Passive Only):** Cards can hold **2 Devil Fruits** at once without being destroyed (a 3rd destroys it), and any dual-fruit card gains **`+15 Power` & `+1 Will`** when it scores. |
 | **Eustass Kid** | Win **5 bosses** using **Make a Scene!** | **Damned Punk:** Gain **+6 Power** on your next attack for every card **kept in hand**. |
 | **Gol D. Roger** *(Pure Haki)* | Defeat **Boss #27 (Gunko)** | **Divine Departure:** **All played cards score** on your next attack (no Extra cards) and gain **+3 Will**. |
 
@@ -148,7 +148,7 @@ Players start with **1 Starter Crewmate** (Slot 1) and can recruit up to **5 tot
 | **Nami** | Navigator | Each scoring `♦` gives **`+2 Coins`** and **`+1 Will` per `50 Coins`** held (max `250 Coins` → `+5 Will`). | Earn **50 Coins** from `♦` Berries | Each scoring `♦` gives **`+3 Coins`** and **`+1 Will` per `25 Coins`** held (max `250 Coins` → `+10 Will`). |
 | **Usopp** | Sniper | Shift 1 card's number by `±1` to `±4` (within `3–10`). Hidden until played; fail chance scales by distance (`20% / 35% / 55% / 75%`). If caught, that card breaks & drops while remaining cards still score. | Win a fight on your **very last attack** | Much lower fail chance (**`0% / 10% / 20% / 30%`**). |
 | **Sanji** | Cook | After every win, 1 card from your winning attack permanently gains **`+5 Power`**. | **All-Blue:** Play an attack with 5 blue `♠` cards | **All-Blue attacks double Will (`×2`)**; after every win, 2 winning cards permanently gain **`+10 Power`**. |
-| **Tony Tony Chopper** | Doctor | Gives **`+6 Guard`** every turn. After a win, repairs `+1 Hull` if a Strike hit you. | Block **6** enemy Strikes | Gives **`+12 Guard`** every turn. Repairs `+1 Hull` after **EVERY** win. |
+| **Tony Tony Chopper** | Doctor | Gives **`+6 Guard`** every turn. Every **3 scoring `♣` Rumbles** heals `+1 Hull`; at **Full Hull**, each scoring `♣` Rumble **Overheals** into **`+2 Will`**. | Score **12** `♣` Rumbles | Gives **`+12 Guard`** every turn. Every **2 scoring `♣` Rumbles** heals `+1 Hull`; at **Full Hull**, each scoring `♣` Rumble **Overheals** into **`+4 Will` & `2× Power`**. |
 | **Nico Robin** | Archaeologist | Reveals upcoming Boss rules early. | Collect **3 Poneglyphs** (only appear in Port while Robin is in crew) | **Boss rules are turned OFF** on your **2nd and 4th attacks**. |
 
 ### Port Tavern Recruits (5 — Bounty-Gated)
@@ -224,7 +224,7 @@ Visited after every boss victory (`26 Ports` total across a full run):
 | 16 | **Magellan** | Impel Down | 15,000 | 30 | 20c | **Venom Demon:** Lowers your Guard by `-4` every turn. |
 | 17 | **Akainu** | Marineford | 18,000 | 31 | 22c | **Magma Purge:** Maneuvered cards are permanently removed for the run (`6` Attacks). |
 | 18 | **Hody Jones** | Fish-Man Island | 20,000 | 32 | 22c | **Energy Steroid:** `+5` Strike on Attacks 3 & 4, takes `+15%` damage on Attack 4. |
-| 19 | **Caesar Clown** | Punk Hazard | 21,000 | 33 | 22c | **Gas-Gas Suffocation:** Hand size reduced to 7 cards instead of 8. |
+| 19 | **Caesar Clown** | Punk Hazard | 18,500 | 33 | 22c | **Gas-Gas Suffocation:** Hand size reduced to 7 cards instead of 8. |
 | 20 | **Donquixote Doflamingo** | Dressrosa | 25,000 | 34 | 22c | **Parasite Strings:** Marks 2 held cards (cannot redraw; must play both). |
 | 21 | **Charlotte Cracker** | Whole Cake Island | 28,000 | 35 | 23c | **Biscuit Soldiers:** Your 1st attack deals 50% less damage. |
 | 22 | **Charlotte Katakuri** | Whole Cake Island | 31,000 | 36 | 23c | **Future Sight:** Playing the same combo type twice in a row deals 50% less damage. |

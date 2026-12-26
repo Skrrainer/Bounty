@@ -1,6 +1,6 @@
 export const SUITS = {
   blades: { id: 'blades', name: 'Blades', symbol: '♠', icon: 'assets/cards/Blades.png', color: 'text-suit-blades', pill: 'bg-suit-blades/15 border-suit-blades/40 text-suit-blades' },
-  fists: { id: 'fists', name: 'Fists', symbol: '♣', icon: 'assets/cards/Fists.png', color: 'text-suit-fists', pill: 'bg-suit-fists/15 border-suit-fists/40 text-suit-fists' },
+  fists: { id: 'fists', name: 'Rumbles', symbol: '♣', icon: 'assets/cards/Rumbles.png', color: 'text-suit-fists', pill: 'bg-suit-fists/15 border-suit-fists/40 text-suit-fists' },
   berries: { id: 'berries', name: 'Berries', symbol: '♦', icon: 'assets/cards/Berries.png', color: 'text-suit-berries', pill: 'bg-suit-berries/15 border-suit-berries/40 text-suit-berries' },
   hearts: { id: 'hearts', name: 'Hearts', symbol: '♥', icon: 'assets/cards/hearts.png', color: 'text-suit-hearts', pill: 'bg-suit-hearts/15 border-suit-hearts/40 text-suit-hearts' },
 };
@@ -19,10 +19,10 @@ export const ACTION_TIERS = [
 ];
 
 export const HAND_TYPES = {
-  FIVE_OF_A_KIND: { id: 'FIVE_OF_A_KIND', name: 'Five of a Kind', basePower: 90, baseWill: 9, rankOrder: 11, desc: '5 cards of the same value', exampleCards: [{ r: 10, s: 'blades' }, { r: 10, s: 'fists' }, { r: 10, s: 'berries' }, { r: 10, s: 'hearts' }, { r: 10, s: 'blades' }] },
-  OVERDRIVE: { id: 'OVERDRIVE', name: 'Overdrive', basePower: 85, baseWill: 8, rankOrder: 10, desc: '5 consecutive cards of the same suit', exampleCards: [{ r: 6, s: 'blades' }, { r: 7, s: 'blades' }, { r: 8, s: 'blades' }, { r: 9, s: 'blades' }, { r: 10, s: 'blades' }] },
+  FIVE_OF_A_KIND: { id: 'FIVE_OF_A_KIND', name: 'Five of a Kind', basePower: 120, baseWill: 11, rankOrder: 11, desc: '5 cards of the same value', exampleCards: [{ r: 10, s: 'blades' }, { r: 10, s: 'fists' }, { r: 10, s: 'berries' }, { r: 10, s: 'hearts' }, { r: 10, s: 'blades' }] },
+  OVERDRIVE: { id: 'OVERDRIVE', name: 'Overdrive', basePower: 110, baseWill: 10, rankOrder: 10, desc: '5 consecutive cards of the same suit', exampleCards: [{ r: 6, s: 'blades' }, { r: 7, s: 'blades' }, { r: 8, s: 'blades' }, { r: 9, s: 'blades' }, { r: 10, s: 'blades' }] },
   MONOCHROME: { id: 'MONOCHROME', name: 'Monochrome', basePower: 65, baseWill: 6, rankOrder: 9, desc: '5 cards of the same suit', exampleCards: [{ r: 3, s: 'blades' }, { r: 4, s: 'blades' }, { r: 6, s: 'blades' }, { r: 8, s: 'blades' }, { r: 10, s: 'blades' }] },
-  CORE: { id: 'CORE', name: 'Core', basePower: 60, baseWill: 6, rankOrder: 8, desc: '4 cards of the same value', exampleCards: [{ r: 10, s: 'blades' }, { r: 10, s: 'fists' }, { r: 10, s: 'berries' }, { r: 10, s: 'hearts' }] },
+  CORE: { id: 'CORE', name: 'Core', basePower: 75, baseWill: 7, rankOrder: 8, desc: '4 cards of the same value', exampleCards: [{ r: 10, s: 'blades' }, { r: 10, s: 'fists' }, { r: 10, s: 'berries' }, { r: 10, s: 'hearts' }] },
   FULL_CREW: { id: 'FULL_CREW', name: 'Full Crew', basePower: 40, baseWill: 4, rankOrder: 7, desc: 'Triad + Match (3 of one value + 2 of another)', exampleCards: [{ r: 8, s: 'blades' }, { r: 8, s: 'fists' }, { r: 8, s: 'hearts' }, { r: 5, s: 'berries' }, { r: 5, s: 'blades' }] },
   ESCALATION: { id: 'ESCALATION', name: 'Escalation', basePower: 30, baseWill: 4, rankOrder: 6, desc: '5 consecutive values', exampleCards: [{ r: 4, s: 'blades' }, { r: 5, s: 'hearts' }, { r: 6, s: 'fists' }, { r: 7, s: 'berries' }, { r: 8, s: 'blades' }] },
   TRIAD: { id: 'TRIAD', name: 'Triad', basePower: 25, baseWill: 3, rankOrder: 5, desc: '3 cards of the same value', exampleCards: [{ r: 7, s: 'blades' }, { r: 7, s: 'fists' }, { r: 7, s: 'hearts' }] },
@@ -41,7 +41,7 @@ export const CAPTAINS = {
     icon: 'electric_bolt',
     unlockedByDefault: true,
     activeName: 'Gear 2nd',
-    activeDesc: 'Once per fight, double your Will multiplier (×2) on your next attack.',
+    activeDesc: 'Once per fight, multiply your Will by ×1.5 on your next attack.',
   },
   law: {
     id: 'law',
@@ -95,7 +95,7 @@ export const CAPTAINS = {
     isPassiveOnly: true,
     unlockText: 'Feed 3 Devil Fruits to cards in a single run',
     activeName: 'Anomaly (Passive)',
-    activeDesc: 'Passive only (no active skill): Cards can hold 2 Devil Fruits at once without being destroyed (a 3rd destroys the card).',
+    activeDesc: 'Passive only: Cards can hold 2 Devil Fruits at once without being destroyed (a 3rd destroys it), and any dual-fruit card gains +15 Power & +1 Will when it scores.',
   },
   kid: {
     id: 'kid',
@@ -167,8 +167,8 @@ export const CREW_CATALOG = {
     role: 'Cook',
     img: 'assets/cards/26.png',
     cost: 15,
-    minBounty: 0,
-    starter: true,
+    minBounty: 1500,
+    starter: false,
     effectText: 'After every win, 1 card from your winning attack permanently gains +5 Power.',
     dreamText: 'All-Blue: Play an attack with 5 ♠ Blue (Blade) cards',
     dreamTarget: 1,
@@ -182,10 +182,10 @@ export const CREW_CATALOG = {
     cost: 15,
     minBounty: 0,
     starter: true,
-    effectText: 'Gives +6 Guard every turn. After a win, repairs +1 Hull if a Strike hit you.',
-    dreamText: 'Block 6 enemy Strikes',
-    dreamTarget: 6,
-    awakenedText: 'Gives +12 Guard every turn. Repairs +1 Hull after EVERY win.',
+    effectText: 'Gives +6 Guard every turn. Every 3 scoring ♣ Rumbles heals +1 Hull; at Full Hull, each scoring ♣ Rumble Overheals into +2 Will!',
+    dreamText: 'Score 12 ♣ Rumbles in combos',
+    dreamTarget: 12,
+    awakenedText: 'Gives +12 Guard every turn. Every 2 scoring ♣ Rumbles heals +1 Hull; at Full Hull, each scoring ♣ Rumble Overheals into +4 Will & 2× Power!',
   },
   robin: {
     id: 'robin',
@@ -749,6 +749,7 @@ export const ARCS = [
       img: 'assets/cards/9.png',
       resolve: 18000,
       strike: 31,
+      hullDamage: 2,
       attacks: 6,
       rewardCoins: 22,
       rule: {
@@ -768,6 +769,7 @@ export const ARCS = [
       img: 'assets/enemies/hody.png',
       resolve: 20000,
       strike: 32,
+      hullDamage: 2,
       rewardCoins: 22,
       rule: {
         id: 'hody_rule',
@@ -784,8 +786,9 @@ export const ARCS = [
       name: 'Caesar Clown',
       title: 'Master of Gas',
       img: 'assets/enemies/caesar.png',
-      resolve: 21000,
+      resolve: 18500,
       strike: 33,
+      hullDamage: 2,
       rewardCoins: 22,
       rule: {
         id: 'caesar_rule',
@@ -804,6 +807,7 @@ export const ARCS = [
       img: 'assets/cards/23.png',
       resolve: 25000,
       strike: 34,
+      hullDamage: 2,
       rewardCoins: 22,
       rule: {
         id: 'doflamingo_rule',
@@ -822,6 +826,7 @@ export const ARCS = [
       img: 'assets/enemies/cracker.png',
       resolve: 28000,
       strike: 35,
+      hullDamage: 2,
       rewardCoins: 23,
       rule: {
         id: 'cracker_rule',
@@ -840,6 +845,7 @@ export const ARCS = [
       img: 'assets/cards/24.png',
       resolve: 31000,
       strike: 36,
+      hullDamage: 2,
       rewardCoins: 23,
       rule: {
         id: 'katakuri_rule',
@@ -858,6 +864,7 @@ export const ARCS = [
       img: 'assets/enemies/kaido.png',
       resolve: 34000,
       strike: 38,
+      hullDamage: 2,
       rewardCoins: 24,
       rule: {
         id: 'kaido_rule',
@@ -876,6 +883,7 @@ export const ARCS = [
       img: 'assets/enemies/lucci_awakened.png',
       resolve: 38000,
       strike: 39,
+      hullDamage: 2,
       rewardCoins: 24,
       rule: {
         id: 'lucci_awk_rule',
@@ -894,6 +902,7 @@ export const ARCS = [
       img: 'assets/enemies/saturn.png',
       resolve: 42000,
       strike: 40,
+      hullDamage: 2,
       rewardCoins: 25,
       bindCount: 1,
       rule: {
@@ -913,6 +922,7 @@ export const ARCS = [
       img: 'assets/cards/22.png',
       resolve: 48000,
       strike: 42,
+      hullDamage: 2,
       rewardCoins: 25,
       rule: {
         id: 'gaban_rule',
@@ -932,6 +942,7 @@ export const ARCS = [
       fallbackImg: 'assets/enemies/saturn.png',
       resolve: 55000,
       strike: 44,
+      hullDamage: 2,
       rewardCoins: 25,
       rule: {
         id: 'gunko_rule',
