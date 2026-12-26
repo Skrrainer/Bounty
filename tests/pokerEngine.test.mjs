@@ -143,3 +143,20 @@ test('Multiplicative Will crewmates: Franky (5-card), Jinbe (Guard blocks), Hanc
   });
   assert.equal(hancockAwk.will, 6.8);
 });
+
+test('Chopper adds +6/+12 Guard; Rob Lucci silencing Usopp cancels Usopp Lie', () => {
+  assert.equal(computeGuard([card(5)], { chopperGuardBonus: 6 }).guard, 11);
+  assert.equal(computeGuard([card(5)], { chopperGuardBonus: 12, armamentActive: true, armamentMode: 'guard' }).guard, 34);
+
+  const c1 = card(5, 'blades');
+  const c2 = card(7, 'hearts');
+  // Usopp in slot 0 silenced by Lucci on attack 1 -> Lie override must be ignored
+  const silencedRes = resolveAttack([c1, c2], {
+    crew: [{ ...CREW_CATALOG.usopp, awakened: true }],
+    bossRule: { id: 'lucci_rule', name: 'Rokushiki Silence' },
+    attackNumber: 1,
+    lieOverrides: { [c1.uid]: 7 },
+    isPreview: true,
+  });
+  assert.equal(silencedRes.handType.id, 'SOLO');
+});

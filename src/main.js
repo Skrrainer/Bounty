@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=52';
+} from './gameData.js?v=54';
 import {
   computeGuard,
   createStandardDeck,
@@ -20,7 +20,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=52';
+} from './pokerEngine.js?v=54';
 import { audio } from './audioManager.js?v=19';
 import {
   applyStaticTranslations,
@@ -34,7 +34,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=51';
+} from './i18n.js?v=54';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -805,28 +805,14 @@ function applyDoflamingoMarks() {
   c.markedUids = picks.map((p) => p.uid);
 }
 
+function getChopperGuardBonus(silencedSlotIdx = -1) {
+  const idx = state.crew.findIndex((m) => m.id === 'chopper');
+  if (idx < 0 || idx === silencedSlotIdx) return 0;
+  return state.crew[idx].awakened ? 12 : 6;
+}
+
 function runChopperAutoCure() {
-  const c = state.combat;
-  const chopperIdx = state.crew.findIndex((m) => m.id === 'chopper');
-  if (!c || chopperIdx < 0) return;
-  const chopper = state.crew[chopperIdx];
-  const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
-  const ruleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
-  if (ruleActive && c.enemy.rule?.id === 'lucci_rule' && chopperIdx === attackNum - 1) return;
-
-  const debuffed = c.hand.filter((card) => card.debuff);
-  if (debuffed.length === 0) return;
-
-  if (chopper.awakened) {
-    debuffed.forEach((card) => { card.debuff = null; });
-    advanceDream('chopper', debuffed.length);
-    addLog(`Chopper (Awakened) cured all ${debuffed.length} debuffs!`);
-  } else if (c.chopperCuresUsed < 1) {
-    debuffed[0].debuff = null;
-    c.chopperCuresUsed += 1;
-    advanceDream('chopper', 1);
-    addLog(`Chopper cured 1 Seastone Bind!`);
-  }
+  // Chopper now grants passive Guard (+6 / +12) and heals Hull on win
 }
 
 function advanceDream(crewId, amount = 1, silencedSlotIdx = -1) {
@@ -958,14 +944,21 @@ function renderCombat() {
   }
 
   // Compute live preview BEFORE rendering Crew Slots so active crew buffs light up directly on their slots
-  const selectedCards = c.selectedUids
-    .map((uid) => c.hand.find((card) => card.uid === uid))
-    .filter(Boolean);
+  const silencedSlotIdx = bossRuleActive && c.enemy.rule?.id === 'lucci_rule' ? attackNum - 1 : -1;
+  const hasActiveUsopp = state.crew.some((m, idx) => m.id === 'usopp' && idx !== silencedSlotIdx);
+  if (!hasActiveUsopp && c.lieOverrides && Object.keys(c.lieOverrides).length > 0) {
+    c.lieOverrides = {};
+  }
+  const chopperGuardBonus = getChopperGuardBonus(silencedSlotIdx);
+
+  // Use visual hand order (left-to-right) so Brook always triggers on leftmost / rightmost card in hand
+  const selectedCards = c.hand.filter((card) => c.selectedUids.includes(card.uid));
   const keptCards = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
   const guardRes = computeGuard(keptCards, {
     armamentActive: c.armamentActive,
     armamentMode: c.armamentMode,
     arlongRuleActive: bossRuleActive && c.enemy.rule?.id === 'arlong_rule',
+    chopperGuardBonus,
   });
   const blocked = guardRes.guard >= c.currentStrike;
   const preview =
@@ -981,12 +974,16 @@ function renderCombat() {
           armamentMode: c.armamentMode,
           conquerorActive: c.conquerorActive,
           guardBlocked: blocked,
-          lieOverrides: c.lieOverrides,
+          lieOverrides: hasActiveUsopp ? c.lieOverrides : {},
           isPreview: true,
         })
       : null;
 
   const activeCrewBuffs = new Map();
+  if (chopperGuardBonus > 0) {
+    const chIdx = state.crew.findIndex((m) => m.id === 'chopper');
+    if (chIdx >= 0) activeCrewBuffs.set(chIdx, { full: `+${chopperGuardBonus} ${t('guardLabel')}`, short: `+${chopperGuardBonus}🛡` });
+  }
   if (preview) {
     if (preview.retriggerCount > 0) {
       const bIdx = state.crew.findIndex((m) => m.id === 'brook');
@@ -1003,7 +1000,6 @@ function renderCombat() {
 
   // Crew Slots (1..5) + Mobile Inline Avatar Strip
   $('combat-crew-count').textContent = state.crew.length;
-  const silencedSlotIdx = bossRuleActive && c.enemy.rule?.id === 'lucci_rule' ? attackNum - 1 : -1;
   const crewGrid = $('combat-crew-slots');
   const mobileAvatars = $('mobile-crew-avatars');
   crewGrid.innerHTML = '';
@@ -1321,13 +1317,14 @@ function renderCombat() {
   }
 
   c.hand.forEach((card, idx) => {
-    const suitKey = card.devilFruit === 'op_op' && card.chosenSuit ? card.chosenSuit : card.suit;
+    const opOpActive = card.devilFruit === 'op_op' && !globalFruitsOff && (!card.debuff || c.armamentActive);
+    const suitKey = opOpActive && card.chosenSuit ? card.chosenSuit : card.suit;
     const suitInfo = SUITS[suitKey];
     const isSelected = c.selectedUids.includes(card.uid);
     const isRedraw = c.redrawUids.includes(card.uid);
     const isLawPick = c.mode === 'law_swap' && (c.lawSwapUids || []).includes(card.uid);
     const isMarked = c.markedUids.includes(card.uid);
-    const lieRank = c.lieOverrides[card.uid];
+    const lieRank = hasActiveUsopp ? c.lieOverrides[card.uid] : null;
     const displayRank = lieRank ? `${rankLabel(lieRank)}*` : rankLabel(card.rank);
     const isScoring = preview && isSelected && preview.scoringSet.has(selectedCards.findIndex((sc) => sc.uid === card.uid));
     const isBrookRetrigger = Boolean(
@@ -1374,7 +1371,7 @@ function renderCombat() {
       <header class="relative z-10 flex items-start justify-between w-full">
         <div class="flex flex-col items-center gap-0.5 leading-none">
           <span class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums">${displayRank}</span>
-          <button data-suit-cycle="1" type="button" class="inline-flex items-center justify-center ${card.devilFruit === 'op_op' ? 'p-0.5 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitLabel}" data-tip="${card.devilFruit === 'op_op' ? t('tipOpOpSuit') : t('suitSuffix', { name: suitLabel })}"><img src="${suitInfo.icon}" alt="${suitLabel}" class="${cornerIconCls} object-contain pointer-events-none select-none"></button>
+          <button data-suit-cycle="1" type="button" class="inline-flex items-center justify-center ${opOpActive ? 'p-0.5 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitLabel}" data-tip="${opOpActive ? t('tipOpOpSuit') : t('suitSuffix', { name: suitLabel })}"><img src="${suitInfo.icon}" alt="${suitLabel}" class="${cornerIconCls} object-contain pointer-events-none select-none"></button>
         </div>
         ${fruitObj ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[40px] sm:max-w-[54px]" data-tip-title="${fruitObj.name}" data-tip="${fruitObj.cardEffect}">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
       </header>
@@ -1399,7 +1396,7 @@ function renderCombat() {
     `;
 
     const suitBtn = el.querySelector('[data-suit-cycle]');
-    if (card.devilFruit === 'op_op') {
+    if (opOpActive) {
       suitBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const cur = card.chosenSuit || card.suit;
@@ -1409,22 +1406,134 @@ function renderCombat() {
       });
     }
 
-    let swipeHandled = false;
+    let gestureHandled = false;
     el.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
-      swipeHandled = false;
+      if (e.target.closest?.('[data-suit-cycle]')) return;
+      if (c.animating) return;
+
+      gestureHandled = false;
       const startX = e.clientX;
       const startY = e.clientY;
       const pid = e.pointerId;
+      const fromIdx = idx;
+
+      let dragMode = false;
+      let ghost = null;
+      let hoverIdx = fromIdx;
+      let offsetX = 0;
+      let offsetY = 0;
+      let slotEls = [];
+
+      const clearShakes = () => {
+        slotEls.forEach((item) => {
+          item.cardEl.classList.remove('animate-obs-shake', 'border-gold', 'ring-2', 'ring-gold/60');
+        });
+      };
+
+      const startDrag = (curX, curY) => {
+        if (dragMode) return;
+        dragMode = true;
+        gestureHandled = true;
+        const rect = el.getBoundingClientRect();
+        offsetX = curX - rect.left;
+        offsetY = curY - rect.top;
+
+        slotEls = [...handEl.children].map((w, j) => ({
+          idx: j,
+          wrapper: w,
+          cardEl: w.querySelector('[data-uid]'),
+        })).filter((x) => x.cardEl);
+
+        ghost = el.cloneNode(true);
+        ghost.className = `fixed z-[120] pointer-events-none ${cardWidthCls} aspect-[5/7] rounded-md bg-card-face text-card-ink border-2 border-gold ring-2 ring-gold shadow-2xl flex flex-col justify-between select-none`;
+        ghost.style.width = `${rect.width}px`;
+        ghost.style.height = `${rect.height}px`;
+        ghost.style.left = `${rect.left}px`;
+        ghost.style.top = `${rect.top}px`;
+        ghost.style.transform = 'scale(1.1) rotate(-3deg)';
+        document.body.appendChild(ghost);
+
+        el.classList.add('opacity-30', 'border-dashed');
+        audio.play('card_slot');
+      };
+
+      const holdTimer = setTimeout(() => {
+        startDrag(startX, startY);
+      }, 220);
+
+      const onMove = (ev) => {
+        if (ev.pointerId !== pid) return;
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+
+        if (!dragMode) {
+          // Vertical swipe cancels hold-to-drag so Swipe ↑/↓ still feels instant
+          if (Math.abs(dy) >= 18 && Math.abs(dy) > Math.abs(dx)) {
+            clearTimeout(holdTimer);
+            return;
+          }
+          // Horizontal drag immediately starts reordering
+          if (Math.abs(dx) >= 18 && Math.abs(dx) > Math.abs(dy)) {
+            clearTimeout(holdTimer);
+            startDrag(ev.clientX, ev.clientY);
+          } else {
+            return;
+          }
+        }
+
+        ghost.style.left = `${ev.clientX - offsetX}px`;
+        ghost.style.top = `${ev.clientY - offsetY}px`;
+
+        let found = fromIdx;
+        let bestDist = Infinity;
+        for (const item of slotEls) {
+          const r = item.wrapper.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const dist = Math.abs(ev.clientX - cx);
+          if (dist < bestDist) {
+            bestDist = dist;
+            found = item.idx;
+          }
+        }
+
+        if (found !== hoverIdx) {
+          clearShakes();
+          hoverIdx = found;
+          if (hoverIdx !== fromIdx && slotEls[hoverIdx]) {
+            slotEls[hoverIdx].cardEl.classList.add('animate-obs-shake', 'border-gold', 'ring-2', 'ring-gold/60');
+            audio.play('card_hover', 1.0, 0.35);
+          }
+        }
+      };
+
+      const cleanup = () => {
+        clearTimeout(holdTimer);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        if (ghost) ghost.remove();
+        clearShakes();
+        el.classList.remove('opacity-30', 'border-dashed');
+      };
 
       const onUp = (ev) => {
         if (ev.pointerId !== pid) return;
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onCancel);
+        cleanup();
+        if (dragMode) {
+          if (hoverIdx !== fromIdx) {
+            const [moved] = c.hand.splice(fromIdx, 1);
+            c.hand.splice(hoverIdx, 0, moved);
+            state.handSortMode = 'none'; // Turn off Sort filter once player manually repositions
+            audio.play('card_slot');
+            renderCombat();
+          }
+          return;
+        }
         const dx = ev.clientX - startX;
         const dy = ev.clientY - startY;
         if (Math.abs(dy) >= 22 && Math.abs(dy) > Math.abs(dx)) {
-          swipeHandled = true;
+          gestureHandled = true;
           if (dy > 0) {
             onCardRightClick(card); // Drag/Swipe DOWN -> toggle Redraw
           } else {
@@ -1432,18 +1541,20 @@ function renderCombat() {
           }
         }
       };
+
       const onCancel = (ev) => {
         if (ev.pointerId !== pid) return;
-        window.removeEventListener('pointerup', onUp);
-        window.removeEventListener('pointercancel', onCancel);
+        cleanup();
       };
+
+      window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
       window.addEventListener('pointercancel', onCancel);
     });
 
     el.addEventListener('click', () => {
-      if (swipeHandled) {
-        swipeHandled = false;
+      if (gestureHandled) {
+        gestureHandled = false;
         return;
       }
       onCardClick(card);
@@ -1903,9 +2014,7 @@ async function animateCardsIn(uids) {
 async function executeAttack() {
   const c = state.combat;
   if (!c || c.animating) return;
-  const selected = c.selectedUids
-    .map((uid) => c.hand.find((card) => card.uid === uid))
-    .filter(Boolean);
+  const selected = c.hand.filter((card) => c.selectedUids.includes(card.uid));
   if (!selected.length || c.attacksLeft <= 0) return;
 
   c.animating = true;
@@ -1916,11 +2025,14 @@ async function executeAttack() {
   const hadArmamentPwr = c.armamentActive && c.armamentMode === 'power';
   const hadGear2nd = c.luffyDoubleWill;
   const bossRuleActiveNow = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
+  const silencedNow = bossRuleActiveNow && c.enemy.rule?.id === 'lucci_rule' ? attackNum - 1 : -1;
+  const chopperGuardNow = getChopperGuardBonus(silencedNow);
   const keptBeforeAttack = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
   const preGuardRes = computeGuard(keptBeforeAttack, {
     armamentActive: c.armamentActive,
     armamentMode: c.armamentMode,
     arlongRuleActive: bossRuleActiveNow && c.enemy.rule?.id === 'arlong_rule',
+    chopperGuardBonus: chopperGuardNow,
   });
   const preGuardBlocked = preGuardRes.guard >= c.currentStrike;
 
@@ -2031,11 +2143,13 @@ async function executeAttack() {
     armamentActive: c.armamentActive,
     armamentMode: c.armamentMode,
     arlongRuleActive: res.arlongRuleActive,
+    chopperGuardBonus: getChopperGuardBonus(res.silencedSlotIdx),
   });
 
   if (guardRes.guard >= c.currentStrike) {
     addLog(`Blocked Strike (${guardRes.guard} ≥ ${c.currentStrike})!`);
     advanceDream('jinbe', 1, res.silencedSlotIdx);
+    advanceDream('chopper', 1, res.silencedSlotIdx);
     // Zoro counter: each kept ♠ counters for 10% of that attack's damage
     const zoroIdx = state.crew.findIndex((m) => m.id === 'zoro');
     if (zoroIdx >= 0 && zoroIdx !== res.silencedSlotIdx && guardRes.keptBlades > 0) {
@@ -2150,9 +2264,9 @@ function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
 
   state.postFightNotes = [];
 
-  // Chopper post-win: repairs 1 hull if a strike hit you in that fight
+  // Chopper post-win: repairs 1 hull if a strike hit you (or after EVERY win when Awakened)
   const chopper = state.crew.find((m) => m.id === 'chopper');
-  if (chopper && c.wasHitByStrike && state.hull < state.maxHull) {
+  if (chopper && (chopper.awakened || c.wasHitByStrike) && state.hull < state.maxHull) {
     state.hull = Math.min(state.maxHull, state.hull + 1);
     const note = 'Chopper repaired +1 Hull after the fight!';
     state.postFightNotes.push(note);

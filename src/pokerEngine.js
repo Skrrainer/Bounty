@@ -306,9 +306,10 @@ export function computeGuard(keptCards, options = {}) {
     armamentActive = false,
     armamentMode = null,
     arlongRuleActive = false,
+    chopperGuardBonus = 0,
   } = options;
 
-  let guard = 0;
+  let guard = chopperGuardBonus || 0;
   let keptBlades = 0;
 
   for (const card of keptCards) {
@@ -360,7 +361,7 @@ export function resolveAttack(playedCards, context = {}) {
 
   const usoppIdx = crew.findIndex((c) => c.id === 'usopp');
   const usopp = usoppIdx >= 0 && usoppIdx !== silencedSlotIdx ? crew[usoppIdx] : null;
-  let actualLieOverrides = { ...lieOverrides };
+  let actualLieOverrides = usopp ? { ...lieOverrides } : {};
   let lieFailed = false;
   if (!isPreview && Object.keys(actualLieOverrides).length > 0) {
     if (!usopp?.awakened && rng() < 0.25) {

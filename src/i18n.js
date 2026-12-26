@@ -601,9 +601,9 @@ const PT_CREW = {
   },
   chopper: {
     role: 'Médico',
-    effectText: 'Remove automaticamente 1 Prisão por luta. Se perdeu Casco, cura +1 de Casco ao vencer.',
-    dreamText: 'Remova 10 Prisões',
-    awakenedText: 'Remove automaticamente TODAS as Prisões em toda luta.',
+    effectText: 'Dá +6 de Guarda todo turno. Após vencer, repara +1 de Casco se um Golpe acertou você.',
+    dreamText: 'Bloqueie 6 Golpes inimigos',
+    awakenedText: 'Dá +12 de Guarda todo turno. Repara +1 de Casco após TODA vitória.',
   },
   robin: {
     role: 'Arqueóloga',
@@ -619,9 +619,9 @@ const PT_CREW = {
   },
   brook: {
     role: 'Músico',
-    effectText: 'A PRIMEIRA carta do combo que você selecionar ativa duas vezes (Poder e bônus de tripulação contam 2×).',
+    effectText: 'Sua carta mais à esquerda no combo ativa duas vezes (arraste cartas na mão para reordenar).',
     dreamText: 'Ative 10 acertos extras de cartas',
-    awakenedText: 'Tanto a PRIMEIRA quanto a ÚLTIMA carta do combo selecionadas ativam duas vezes.',
+    awakenedText: 'Tanto a carta mais à esquerda quanto a mais à direita no combo ativam duas vezes.',
   },
   jinbe: {
     role: 'Timoneiro',
