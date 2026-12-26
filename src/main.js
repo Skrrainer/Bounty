@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=62';
+} from './gameData.js?v=63';
 import {
   computeGuard,
   createStandardDeck,
@@ -21,7 +21,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=62';
+} from './pokerEngine.js?v=63';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -35,7 +35,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=62';
+} from './i18n.js?v=63';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -1044,19 +1044,22 @@ function renderCombat() {
   const activeCrewBuffs = new Map();
   if (chopperGuardBonus > 0) {
     const chIdx = state.crew.findIndex((m) => m.id === 'chopper');
-    if (chIdx >= 0) activeCrewBuffs.set(chIdx, { full: `+${chopperGuardBonus} ${t('guardLabel')}`, short: `+${chopperGuardBonus}🛡` });
+    if (chIdx >= 0) activeCrewBuffs.set(chIdx, { full: `+${chopperGuardBonus} ${t('guardLabel')}`, pills: [`+${chopperGuardBonus} ${t('guardLabel')}`], short: `+${chopperGuardBonus}🛡` });
   }
   if (preview) {
     if (preview.retriggerCount > 0) {
       const bIdx = state.crew.findIndex((m) => m.id === 'brook');
-      if (bIdx >= 0) activeCrewBuffs.set(bIdx, { full: `↻ ×${preview.retriggerCount}`, short: '↻' });
+      if (bIdx >= 0) activeCrewBuffs.set(bIdx, { full: `↻ ×${preview.retriggerCount}`, pills: [`↻ ×${preview.retriggerCount}`], short: '↻' });
     }
     for (const cc of preview.crewContributions || []) {
-      const shortVal = cc.will > 0 ? `+${cc.will}` : `+${cc.coins}c`;
-      activeCrewBuffs.set(cc.slotIdx, { full: cc.label, short: shortVal });
+      const pills = [];
+      if (cc.will > 0) pills.push(`+${cc.will} ${t('willLabel')}`);
+      if (cc.coins > 0) pills.push(`+${cc.coins}c`);
+      const shortVal = cc.will > 0 ? `+${cc.will}W` : `+${cc.coins}c`;
+      activeCrewBuffs.set(cc.slotIdx, { full: pills.join(' · ') || cc.label, pills, short: shortVal });
     }
     for (const cm of preview.crewMultipliers || []) {
-      activeCrewBuffs.set(cm.slotIdx, { full: cm.label, short: `×${cm.mult}` });
+      activeCrewBuffs.set(cm.slotIdx, { full: cm.label, pills: [cm.label], short: `×${cm.mult}` });
     }
   }
 
@@ -1117,6 +1120,14 @@ function renderCombat() {
       slot.dataset.tipCrewId = m.id;
       slot.dataset.tipCrewProgress = String(m.progress || 0);
       slot.dataset.tipCrewAwakened = m.awakened ? '1' : '0';
+      const namiRate = m.id === 'nami' && !isSilenced ? Math.floor(Math.max(0, state.coins) / (m.awakened ? 25 : 50)) : 0;
+      const slotPillsHtml = activeBuff
+        ? `<div class="flex flex-wrap items-center gap-1">${(activeBuff.pills || [activeBuff.full])
+            .map((p) => `<span class="px-2 py-0.5 rounded-full bg-gold text-on-gold font-mono text-[10px] font-bold leading-none">${p}</span>`)
+            .join('')}</div>`
+        : namiRate > 0
+        ? `<span class="px-2 py-0.5 rounded-full bg-dark-surface-container text-gold border border-gold/40 font-mono text-[10px] font-bold leading-none">+${namiRate} ${t('willLabel')}/♦</span>`
+        : '<span></span>';
       slot.innerHTML = `
         <header class="flex items-center gap-2 lg:gap-gutter-sm">
           <img src="${m.img}" alt="${m.name}" class="w-9 h-9 lg:w-11 lg:h-11 rounded-sm object-cover object-top border ${activeBuff ? 'border-gold' : 'border-dark-secondary/60'} shrink-0">
@@ -1132,7 +1143,7 @@ function renderCombat() {
           ${isSilenced ? t('silencedLucci') : m.awakened ? lm.awakenedText : lm.effectText}
         </p>
         <div class="flex items-center justify-between gap-1 pt-0.5">
-          ${activeBuff ? `<span class="px-2 py-0.5 rounded-full bg-gold text-on-gold font-mono text-[10px] font-bold leading-none">${activeBuff.full}</span>` : '<span></span>'}
+          ${slotPillsHtml}
           <div class="flex gap-1">
             ${i > 0 ? `<button data-move="-1" type="button" class="px-1.5 py-0.5 rounded bg-dark-surface-container text-[10px] text-dark-on-surface-variant hover:text-gold cursor-pointer">◀</button>` : ''}
             ${i < state.crew.length - 1 ? `<button data-move="1" type="button" class="px-1.5 py-0.5 rounded bg-dark-surface-container text-[10px] text-dark-on-surface-variant hover:text-gold cursor-pointer">▶</button>` : ''}

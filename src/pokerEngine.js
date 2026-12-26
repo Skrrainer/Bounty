@@ -473,6 +473,7 @@ export function resolveAttack(playedCards, context = {}) {
   let zoroWillAdded = 0;
   let aceWillAdded = 0;
   let namiCoinsAdded = 0;
+  let namiWillAdded = 0;
   const crewSlotEffects = new Map();
   const cardSteps = [];
   const crewMultipliers = [];
@@ -544,14 +545,15 @@ export function resolveAttack(playedCards, context = {}) {
             const addW = Math.floor(Math.max(0, coins) / coinStep);
             coinsEarned += addCoins;
             namiCoinsAdded += addCoins;
-            crewTriggers.push({ slotIdx: s, willAdded: 0, coinsAdded: addCoins, label: `+${addCoins}c` });
             const prev = crewSlotEffects.get(s) || { will: 0, coins: 0 };
             prev.coins += addCoins;
             if (addW > 0) {
               will += addW;
+              namiWillAdded += addW;
               prev.will += addW;
               crewTriggers.push({ slotIdx: s, willAdded: addW, coinsAdded: 0, label: `+${addW} Will` });
             }
+            crewTriggers.push({ slotIdx: s, willAdded: 0, coinsAdded: addCoins, label: `+${addCoins}c` });
             crewSlotEffects.set(s, prev);
           }
         }
@@ -576,6 +578,7 @@ export function resolveAttack(playedCards, context = {}) {
 
   if (zoroWillAdded > 0) breakdown.push(`Zoro: +${zoroWillAdded} Will`);
   if (aceWillAdded > 0) breakdown.push(`Ace: +${aceWillAdded} Will`);
+  if (namiWillAdded > 0) breakdown.push(`Nami: +${namiWillAdded} Will`);
   if (namiCoinsAdded > 0) breakdown.push(`Nami: +${namiCoinsAdded} Coin${namiCoinsAdded > 1 ? 's' : ''}`);
   if (retriggerCount > 0) breakdown.push(`Brook: ${retriggerCount}× Retrigger`);
 
