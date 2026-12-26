@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=33';
+} from './gameData.js?v=47';
 import {
   computeGuard,
   createStandardDeck,
@@ -20,7 +20,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=33';
+} from './pokerEngine.js?v=47';
 import { audio } from './audioManager.js?v=19';
 
 const $ = (id) => document.getElementById(id);
@@ -134,6 +134,7 @@ function restartRun() {
   if ($('end-modal')) $('end-modal').hidden = true;
   if ($('boss-prep-modal')) $('boss-prep-modal').hidden = true;
   if ($('observation-modal')) $('observation-modal').hidden = true;
+  if ($('usopp-lie-modal')) $('usopp-lie-modal').hidden = true;
   if ($('settings-modal')) $('settings-modal').hidden = true;
   if ($('info-modal')) $('info-modal').hidden = true;
   $('crew-drawer-shell')?.removeAttribute('data-mobile-open');
@@ -920,6 +921,50 @@ function renderCombat() {
     ruleBadge.textContent = `Marine: Binds ${c.bindCount} opening card${c.bindCount > 1 ? 's' : ''}`;
   }
 
+  // Compute live preview BEFORE rendering Crew Slots so active crew buffs light up directly on their slots
+  const selectedCards = c.selectedUids
+    .map((uid) => c.hand.find((card) => card.uid === uid))
+    .filter(Boolean);
+  const keptCards = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
+  const guardRes = computeGuard(keptCards, {
+    armamentActive: c.armamentActive,
+    armamentMode: c.armamentMode,
+    arlongRuleActive: bossRuleActive && c.enemy.rule?.id === 'arlong_rule',
+  });
+  const blocked = guardRes.guard >= c.currentStrike;
+  const preview =
+    selectedCards.length > 0
+      ? resolveAttack(selectedCards, {
+          crew: state.crew,
+          handLevels: state.handLevels,
+          isStormFight: c.isStormFight,
+          bossRule: c.enemy.rule,
+          attackNumber: attackNum,
+          luffyDoubleWill: c.luffyDoubleWill,
+          armamentActive: c.armamentActive,
+          armamentMode: c.armamentMode,
+          conquerorActive: c.conquerorActive,
+          guardBlocked: blocked,
+          lieOverrides: c.lieOverrides,
+          isPreview: true,
+        })
+      : null;
+
+  const activeCrewBuffs = new Map();
+  if (preview) {
+    if (preview.retriggerCount > 0) {
+      const bIdx = state.crew.findIndex((m) => m.id === 'brook');
+      if (bIdx >= 0) activeCrewBuffs.set(bIdx, { full: `↻ ×${preview.retriggerCount}`, short: '↻' });
+    }
+    for (const cc of preview.crewContributions || []) {
+      const shortVal = cc.will > 0 ? `+${cc.will}` : `+${cc.coins}c`;
+      activeCrewBuffs.set(cc.slotIdx, { full: cc.label, short: shortVal });
+    }
+    for (const cm of preview.crewMultipliers || []) {
+      activeCrewBuffs.set(cm.slotIdx, { full: cm.label, short: `×${cm.mult}` });
+    }
+  }
+
   // Crew Slots (1..5) + Mobile Inline Avatar Strip
   $('combat-crew-count').textContent = state.crew.length;
   const silencedSlotIdx = bossRuleActive && c.enemy.rule?.id === 'lucci_rule' ? attackNum - 1 : -1;
@@ -929,14 +974,29 @@ function renderCombat() {
   if (mobileAvatars) mobileAvatars.innerHTML = '';
   for (let i = 0; i < 5; i++) {
     const m = state.crew[i];
+    const activeBuff = activeCrewBuffs.get(i);
     if (mobileAvatars) {
       const av = document.createElement('button');
       av.type = 'button';
       av.className = m
-        ? `relative w-9 h-9 rounded-md overflow-hidden border-2 ${m.awakened ? 'border-gold ring-1 ring-gold/60' : i === silencedSlotIdx ? 'border-dark-error opacity-50' : 'border-dark-secondary/60'} shrink-0 cursor-pointer`
+        ? `relative w-9 h-9 rounded-md overflow-hidden border-2 transition-all ${
+            activeBuff
+              ? 'border-gold ring-2 ring-gold/70 scale-105'
+              : m.awakened
+              ? 'border-gold/70'
+              : i === silencedSlotIdx
+              ? 'border-dark-error opacity-50'
+              : 'border-dark-outline-variant'
+          } shrink-0 cursor-pointer`
         : 'w-9 h-9 rounded-md border border-dashed border-dark-outline-variant bg-dark-surface-container flex items-center justify-center text-dark-outline shrink-0 cursor-pointer';
       av.innerHTML = m
-        ? `<img src="${m.img}" alt="${m.name}" class="w-full h-full object-cover object-top">${m.awakened ? '<span class="absolute bottom-0 right-0 px-0.5 bg-gold text-on-gold text-[8px] font-bold leading-none">★</span>' : ''}`
+        ? `<img src="${m.img}" alt="${m.name}" class="w-full h-full object-cover object-top">${
+            activeBuff
+              ? `<span class="absolute inset-x-0 bottom-0 bg-gold text-on-gold font-mono text-[9px] font-bold leading-tight text-center">${activeBuff.short}</span>`
+              : m.awakened
+              ? '<span class="absolute bottom-0 right-0 px-0.5 bg-gold text-on-gold text-[8px] font-bold leading-none">★</span>'
+              : ''
+          }`
         : '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">person_add</span>';
       av.addEventListener('click', () => {
         $('crew-drawer-shell')?.setAttribute('data-mobile-open', 'true');
@@ -952,13 +1012,19 @@ function renderCombat() {
       `;
     } else {
       const isSilenced = i === silencedSlotIdx;
-      slot.className = `relative h-full rounded-md bg-dark-surface-container-high border ${isSilenced ? 'border-dark-error opacity-60' : 'border-dark-secondary/50'} p-2.5 lg:p-gutter-md shadow-xl flex flex-col justify-between gap-gutter-xs`;
+      slot.className = `relative h-full rounded-md bg-dark-surface-container-high border transition-all ${
+        isSilenced
+          ? 'border-dark-error opacity-60'
+          : activeBuff
+          ? 'border-gold ring-1 ring-gold/60 shadow-2xl'
+          : 'border-dark-outline-variant/80 shadow-xl'
+      } p-2.5 lg:p-gutter-md flex flex-col justify-between gap-gutter-xs`;
       slot.dataset.tipCrewId = m.id;
       slot.dataset.tipCrewProgress = String(m.progress || 0);
       slot.dataset.tipCrewAwakened = m.awakened ? '1' : '0';
       slot.innerHTML = `
         <header class="flex items-center gap-2 lg:gap-gutter-sm">
-          <img src="${m.img}" alt="${m.name}" class="w-9 h-9 lg:w-11 lg:h-11 rounded-sm object-cover object-top border border-dark-secondary/60 shrink-0">
+          <img src="${m.img}" alt="${m.name}" class="w-9 h-9 lg:w-11 lg:h-11 rounded-sm object-cover object-top border ${activeBuff ? 'border-gold' : 'border-dark-secondary/60'} shrink-0">
           <div class="flex flex-col min-w-0 flex-1">
             <div class="flex items-center justify-between gap-gutter-xs">
               <h3 class="font-title text-label-lg lg:text-title-md text-dark-on-surface truncate">${m.name.split(' ').slice(-1)[0]}</h3>
@@ -970,9 +1036,12 @@ function renderCombat() {
         <p class="font-body text-[11px] lg:text-body-sm text-dark-on-surface text-pretty leading-snug">
           ${isSilenced ? 'SILENCED (Lucci)' : m.awakened ? m.awakenedText : m.effectText}
         </p>
-        <div class="flex justify-end gap-1">
-          ${i > 0 ? `<button data-move="-1" type="button" class="px-1.5 py-0.5 rounded bg-dark-surface-container text-[10px] text-dark-on-surface-variant hover:text-gold cursor-pointer">◀</button>` : ''}
-          ${i < state.crew.length - 1 ? `<button data-move="1" type="button" class="px-1.5 py-0.5 rounded bg-dark-surface-container text-[10px] text-dark-on-surface-variant hover:text-gold cursor-pointer">▶</button>` : ''}
+        <div class="flex items-center justify-between gap-1 pt-0.5">
+          ${activeBuff ? `<span class="px-2 py-0.5 rounded-full bg-gold text-on-gold font-mono text-[10px] font-bold leading-none">${activeBuff.full}</span>` : '<span></span>'}
+          <div class="flex gap-1">
+            ${i > 0 ? `<button data-move="-1" type="button" class="px-1.5 py-0.5 rounded bg-dark-surface-container text-[10px] text-dark-on-surface-variant hover:text-gold cursor-pointer">◀</button>` : ''}
+            ${i < state.crew.length - 1 ? `<button data-move="1" type="button" class="px-1.5 py-0.5 rounded bg-dark-surface-container text-[10px] text-dark-on-surface-variant hover:text-gold cursor-pointer">▶</button>` : ''}
+          </div>
         </div>
       `;
       slot.querySelectorAll('button[data-move]').forEach((btn) => {
@@ -1038,10 +1107,10 @@ function renderCombat() {
     fruitBar.appendChild(btn);
   });
 
-  // Usopp Lie
+  // Usopp Lie (always clickable even when cards are already selected)
   const hasUsopp = state.crew.some((m, idx) => m.id === 'usopp' && idx !== silencedSlotIdx);
   $('usopp-lie-btn').hidden = !hasUsopp || c.isFirstFightTutorial;
-  $('usopp-lie-btn').disabled = c.selectedUids.length !== 1;
+  $('usopp-lie-btn').disabled = Boolean(c.animating);
 
   // Helper Bar
   const helperBar = $('mode-helper-bar');
@@ -1090,65 +1159,39 @@ function renderCombat() {
     cancel.textContent = 'Cancel';
     cancel.onclick = () => { c.mode = null; renderCombat(); };
     helperActions.append(splitBtn, cancel);
-  } else if (c.mode === 'usopp_lie') {
+  } else if (c.mode === 'usopp_pick_card') {
     helperBar.hidden = false;
     const usopp = state.crew.find((m) => m.id === 'usopp');
-    helperText.textContent = `Usopp Lie (${usopp?.awakened ? 'Awakened: Never fails' : '25% fail'}):`;
-    for (const r of [3, 4, 5, 6, 7, 8, 9, 10]) {
-      const rb = document.createElement('button');
-      rb.type = 'button';
-      rb.className = 'px-2.5 py-0.5 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-secondary-container hover:text-dark-on-secondary-container font-mono font-bold cursor-pointer';
-      rb.textContent = rankLabel(r);
-      rb.onclick = () => { c.lieOverrides = { [c.selectedUids[0]]: r }; c.mode = null; renderCombat(); };
-      helperActions.appendChild(rb);
+    helperText.textContent = `Usopp Lie (${usopp?.awakened ? 'Awakened: Never fails' : '25% fail'}): Click any card in hand to fake its number.`;
+    if (Object.keys(c.lieOverrides || {}).length > 0) {
+      const clr = document.createElement('button');
+      clr.type = 'button';
+      clr.className = 'px-2.5 py-1 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm cursor-pointer';
+      clr.textContent = 'Clear Lie';
+      clr.onclick = () => { c.lieOverrides = {}; c.mode = null; renderCombat(); };
+      helperActions.appendChild(clr);
     }
-    const clr = document.createElement('button');
-    clr.type = 'button';
-    clr.className = 'px-2.5 py-0.5 rounded bg-dark-error-container text-dark-on-error-container cursor-pointer';
-    clr.textContent = 'Clear';
-    clr.onclick = () => { c.lieOverrides = {}; c.mode = null; renderCombat(); };
-    helperActions.appendChild(clr);
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'px-2.5 py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant cursor-pointer';
+    cancel.textContent = 'Cancel';
+    cancel.onclick = () => { c.mode = null; renderCombat(); };
+    helperActions.appendChild(cancel);
   } else {
     helperBar.hidden = true;
   }
 
-  // Live Preview (Damage + Guard vs Strike + Dream Progress) — preserve click/selection order for Brook
-  const selectedCards = c.selectedUids
-    .map((uid) => c.hand.find((card) => card.uid === uid))
-    .filter(Boolean);
-  const keptCards = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
-  const guardRes = computeGuard(keptCards, {
-    armamentActive: c.armamentActive,
-    armamentMode: c.armamentMode,
-    arlongRuleActive: bossRuleActive && c.enemy.rule?.id === 'arlong_rule',
-  });
-
+  // Live Preview Readout (using precomputed guardRes & preview)
   $('selected-count').textContent = `${selectedCards.length} / 5`;
   $('preview-guard').textContent = guardRes.guard;
   $('preview-strike-val').textContent = c.currentStrike;
-  const blocked = guardRes.guard >= c.currentStrike;
   $('preview-guard-box').className = `rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs border ${
     blocked
       ? 'bg-dark-secondary-container/40 border-dark-secondary/40 text-dark-secondary'
       : 'bg-dark-error-container/50 border-dark-error text-dark-error'
   }`;
 
-  let preview = null;
-  if (selectedCards.length > 0) {
-    preview = resolveAttack(selectedCards, {
-      crew: state.crew,
-      handLevels: state.handLevels,
-      isStormFight: c.isStormFight,
-      bossRule: c.enemy.rule,
-      attackNumber: attackNum,
-      luffyDoubleWill: c.luffyDoubleWill,
-      armamentActive: c.armamentActive,
-      armamentMode: c.armamentMode,
-      conquerorActive: c.conquerorActive,
-      guardBlocked: blocked,
-      lieOverrides: c.lieOverrides,
-      isPreview: true,
-    });
+  if (preview) {
     $('preview-hand-name').textContent = `${preview.handType.name} (${selectedCards.length}/5)`;
     $('preview-power').textContent = preview.power;
     $('preview-will').textContent = preview.will;
@@ -1160,21 +1203,29 @@ function renderCombat() {
     if (preview.isAllBlue) dreamHints.push('★ All-Blue (Advances Sanji Dream!)');
     $('preview-dream-hint').textContent = dreamHints.join(' · ') || (blocked ? 'Guard Blocks Strike' : 'Guard < Strike (-1 Hull if survives)');
 
+    const lv = state.handLevels[preview.handType.id] || 0;
     const extraCount = selectedCards.length - preview.scoringIndices.length;
-    const parts = [preview.breakdown.join(' · ')];
-    if (extraCount > 0) {
-      parts.push(`${extraCount} extra card${extraCount > 1 ? 's' : ''} not in ${preview.handType.name}`);
+    const parts = [
+      `<span class="text-dark-on-surface font-semibold">${preview.handType.name}${lv > 0 ? ` Lv.${lv + 1}` : ''}</span> <span class="text-dark-on-surface-variant font-mono">(${preview.baseComboPower}×${preview.baseComboWill})</span>`,
+    ];
+    for (const [slotIdx, buff] of activeCrewBuffs.entries()) {
+      const m = state.crew[slotIdx];
+      if (!m) continue;
+      const shortName = m.name.split(' ').slice(-1)[0];
+      parts.push(`<span class="text-gold font-mono">${shortName} ${buff.full}</span>`);
     }
-    const boundPill = preview.anyBoundInAttack
-      ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container text-[10px] font-bold ml-1">Bound</span>`
+    if (c.luffyDoubleWill) parts.push('<span class="text-gold font-mono">Gear 2nd ×2</span>');
+    if (extraCount > 0) parts.push(`<span class="text-dark-on-surface-variant">+${extraCount} Extra</span>`);
+    const boundBadge = preview.anyBoundInAttack
+      ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container text-[10px] font-bold">Bound</span>`
       : '';
-    $('preview-breakdown').innerHTML = `${parts.join(' · ')}${boundPill}`;
+    $('preview-breakdown').innerHTML = `<span class="text-[11px] leading-snug">${parts.join(' <span class="text-dark-outline">·</span> ')}</span>${boundBadge}`;
   } else {
     $('preview-hand-name').textContent = 'Select 1–5 Cards';
     $('preview-power').textContent = '0';
     $('preview-will').textContent = '0';
     $('preview-damage').textContent = '0';
-    $('preview-breakdown').textContent = 'Played cards attack · Kept cards guard';
+    $('preview-breakdown').innerHTML = '<span class="text-[11px] text-dark-on-surface-variant">Played cards attack · Kept cards guard</span>';
     $('preview-dream-hint').textContent = blocked ? 'Guard Blocks Strike' : 'Guard < Strike (-1 Hull if survives)';
   }
 
@@ -1257,7 +1308,7 @@ function renderCombat() {
     const liftY = isSelected ? arcY - (isClosedMobile ? 16 : 22) : isRedraw ? arcY - 10 : arcY;
 
     const wrapper = document.createElement('div');
-    wrapper.className = 'transition-transform duration-card-hover ease-card-hover';
+    wrapper.className = 'group relative transition-transform duration-card-hover ease-card-hover hover:!z-50';
     wrapper.style.marginLeft = idx === 0 ? '0px' : `${overlapPx}px`;
     wrapper.style.zIndex = isSelected ? String(30 + idx) : isRedraw ? String(20 + idx) : String(10 + idx);
     wrapper.style.transform = `rotate(${angle.toFixed(1)}deg) translateY(${liftY.toFixed(1)}px)`;
@@ -1279,6 +1330,7 @@ function renderCombat() {
     ].join(' ');
 
     el.innerHTML = `
+      <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-100 absolute -top-7 left-1/2 -translate-x-1/2 z-50 px-2 py-0.5 rounded-full bg-dark-surface-container-lowest border ${card.bonusPower > 0 ? 'border-gold text-gold' : 'border-dark-secondary/70 text-dark-secondary'} font-mono text-[11px] font-bold shadow-xl whitespace-nowrap">+${card.debuff && !c.armamentActive ? 0 : totalPwr}</span>
       <header class="relative z-10 flex items-start justify-between w-full">
         <div class="flex flex-col items-center gap-0.5 leading-none">
           <span class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums">${displayRank}</span>
@@ -1318,27 +1370,35 @@ function renderCombat() {
     }
 
     let swipeHandled = false;
-    let touchStartX = 0;
-    let touchStartY = 0;
-    el.addEventListener('touchstart', (e) => {
-      if (e.touches.length !== 1) return;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       swipeHandled = false;
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
-    }, { passive: true });
-    el.addEventListener('touchend', (e) => {
-      if (e.changedTouches.length !== 1) return;
-      const dx = e.changedTouches[0].clientX - touchStartX;
-      const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dy) >= 22 && Math.abs(dy) > Math.abs(dx)) {
-        swipeHandled = true;
-        e.preventDefault();
-        if (dy > 0) {
-          onCardRightClick(card); // Swipe DOWN -> toggle Redraw
-        } else {
-          onCardClick(card); // Swipe UP -> toggle Play
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const pid = e.pointerId;
+
+      const onUp = (ev) => {
+        if (ev.pointerId !== pid) return;
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (Math.abs(dy) >= 22 && Math.abs(dy) > Math.abs(dx)) {
+          swipeHandled = true;
+          if (dy > 0) {
+            onCardRightClick(card); // Drag/Swipe DOWN -> toggle Redraw
+          } else {
+            onCardClick(card); // Drag/Swipe UP -> toggle Play
+          }
         }
-      }
+      };
+      const onCancel = (ev) => {
+        if (ev.pointerId !== pid) return;
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+      };
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onCancel);
     });
 
     el.addEventListener('click', () => {
@@ -1364,6 +1424,10 @@ function onCardClick(card) {
   if (!c) return;
   if (c.mode === 'feed_fruit') {
     feedFruitToCard(card);
+    return;
+  }
+  if (c.mode === 'usopp_pick_card') {
+    openUsoppLieModal(card);
     return;
   }
   c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
@@ -1721,6 +1785,68 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
   await sleep(140);
 }
 
+async function animateCardsOut(uids) {
+  const handEl = $('hand-cards');
+  const outWrappers = uids
+    .map((uid) => handEl?.querySelector(`[data-uid="${uid}"]`)?.parentElement)
+    .filter(Boolean);
+  if (outWrappers.length === 0) return;
+
+  const popMs = scaledMs(95);
+  const outMs = scaledMs(190);
+  const staggerMs = scaledMs(30);
+
+  outWrappers.forEach((w) => {
+    w.style.transition = `transform ${popMs}ms ease-out`;
+    w.style.zIndex = '60';
+    w.style.transform = `${w.style.transform} translateY(-24px) scale(1.06)`;
+  });
+  await new Promise((r) => setTimeout(r, popMs));
+
+  audio.play('discard_redraw');
+  outWrappers.forEach((w, idx) => {
+    setTimeout(() => {
+      w.style.transition = `transform ${outMs}ms cubic-bezier(0.4, 0, 1, 1), opacity ${outMs}ms ease-in`;
+      w.style.transform = 'translateX(280px) translateY(-20px) rotate(18deg) scale(0.84)';
+      w.style.opacity = '0';
+    }, idx * staggerMs);
+  });
+  await new Promise((r) => setTimeout(r, outMs + outWrappers.length * staggerMs));
+}
+
+async function animateCardsIn(uids) {
+  const handEl = $('hand-cards');
+  const inWrappers = uids
+    .map((uid) => handEl?.querySelector(`[data-uid="${uid}"]`)?.parentElement)
+    .filter(Boolean);
+  if (inWrappers.length === 0) return;
+
+  const inMs = scaledMs(220);
+  const staggerMs = scaledMs(45);
+  const finalTransforms = inWrappers.map((w) => w.style.transform);
+
+  inWrappers.forEach((w) => {
+    w.style.transition = 'none';
+    w.style.opacity = '0';
+    w.style.transform = 'translateX(-180px) translateY(-34px) rotate(-14deg) scale(0.84)';
+  });
+  void handEl?.offsetWidth;
+
+  inWrappers.forEach((w, idx) => {
+    setTimeout(() => {
+      w.style.transition = `transform ${inMs}ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity ${Math.max(40, Math.round(inMs * 0.7))}ms ease-out`;
+      w.style.opacity = '1';
+      w.style.transform = finalTransforms[idx];
+      audio.play('card_slot', 0.95 + idx * 0.06, 0.35);
+    }, idx * staggerMs);
+  });
+
+  await new Promise((r) => setTimeout(r, inMs + inWrappers.length * staggerMs));
+  inWrappers.forEach((w) => {
+    w.style.transition = '';
+  });
+}
+
 async function executeAttack() {
   const c = state.combat;
   if (!c || c.animating) return;
@@ -1816,6 +1942,9 @@ async function executeAttack() {
     state.deck = state.deck.filter((x) => x.uid !== burnUid);
   }
 
+  // Animate played cards sweeping out to the right
+  await animateCardsOut(selected.map((x) => x.uid));
+
   // Move non-burned played cards to discard
   const playedSet = new Set(selected.map((x) => x.uid));
   const burnedSet = new Set(res.burnedCardUids);
@@ -1895,11 +2024,15 @@ async function executeAttack() {
     return;
   }
 
-  c.animating = false;
   c.currentStrike = rollNextStrike(c.enemy.baseStrike);
+  const keptBeforeDraw = new Set(c.hand.map((x) => x.uid));
   drawUpToEight();
+  const newlyDrawnUids = c.hand.filter((x) => !keptBeforeDraw.has(x.uid)).map((x) => x.uid);
   runChopperAutoCure();
   applyDoflamingoMarks();
+  renderCombat();
+  await animateCardsIn(newlyDrawnUids);
+  c.animating = false;
   renderCombat();
 }
 
@@ -1915,37 +2048,9 @@ async function executeManeuver() {
 
   const redrawSet = new Set(validRedraws);
   const discarded = c.hand.filter((x) => redrawSet.has(x.uid));
-  const handEl = $('hand-cards');
 
   // Stage 1: Pop up discarded cards, then flow them off to the right
-  const outWrappers = discarded
-    .map((card) => handEl?.querySelector(`[data-uid="${card.uid}"]`)?.parentElement)
-    .filter(Boolean);
-
-  if (outWrappers.length > 0) {
-    const popMs = scaledMs(95);
-    const outMs = scaledMs(190);
-    const staggerMs = scaledMs(30);
-
-    outWrappers.forEach((w) => {
-      w.style.transition = `transform ${popMs}ms ease-out`;
-      w.style.zIndex = '60';
-      w.style.transform = `${w.style.transform} translateY(-24px) scale(1.06)`;
-    });
-    await new Promise((r) => setTimeout(r, popMs));
-
-    audio.play('discard_redraw');
-    outWrappers.forEach((w, idx) => {
-      setTimeout(() => {
-        w.style.transition = `transform ${outMs}ms cubic-bezier(0.4, 0, 1, 1), opacity ${outMs}ms ease-in`;
-        w.style.transform = 'translateX(280px) translateY(-20px) rotate(18deg) scale(0.84)';
-        w.style.opacity = '0';
-      }, idx * staggerMs);
-    });
-    await new Promise((r) => setTimeout(r, outMs + outWrappers.length * staggerMs));
-  } else {
-    audio.play('discard_redraw');
-  }
+  await animateCardsOut(discarded.map((x) => x.uid));
 
   const attackNum = 5 - c.attacksLeft;
   const akainuActive =
@@ -1969,37 +2074,7 @@ async function executeManeuver() {
 
   // Stage 2: Render sorted hand, then animate newly drawn cards flying into their sorted spots
   renderCombat();
-
-  const inWrappers = newUids
-    .map((uid) => handEl?.querySelector(`[data-uid="${uid}"]`)?.parentElement)
-    .filter(Boolean);
-
-  if (inWrappers.length > 0) {
-    const inMs = scaledMs(220);
-    const staggerMs = scaledMs(45);
-    const finalTransforms = inWrappers.map((w) => w.style.transform);
-
-    inWrappers.forEach((w) => {
-      w.style.transition = 'none';
-      w.style.opacity = '0';
-      w.style.transform = 'translateX(-180px) translateY(-34px) rotate(-14deg) scale(0.84)';
-    });
-    void handEl?.offsetWidth;
-
-    inWrappers.forEach((w, idx) => {
-      setTimeout(() => {
-        w.style.transition = `transform ${inMs}ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity ${Math.max(40, Math.round(inMs * 0.7))}ms ease-out`;
-        w.style.opacity = '1';
-        w.style.transform = finalTransforms[idx];
-        audio.play('card_slot', 0.95 + idx * 0.06, 0.35);
-      }, idx * staggerMs);
-    });
-
-    await new Promise((r) => setTimeout(r, inMs + inWrappers.length * staggerMs));
-    inWrappers.forEach((w) => {
-      w.style.transition = '';
-    });
-  }
+  await animateCardsIn(newUids);
 
   c.animating = false;
   renderCombat();
@@ -2252,11 +2327,24 @@ function renderPortView() {
     .forEach((h) => {
       const lv = state.handLevels[h.id] || 0;
       const cost = PORT_PRICES.training + lv * (PORT_PRICES.trainingStep || 5);
+      const miniCards = (h.exampleCards || [])
+        .map((mc) => {
+          const sInfo = SUITS[mc.s];
+          return `
+            <div class="w-6 aspect-[5/7] rounded-[3px] bg-card-face text-card-ink border border-dark-outline-variant shadow flex flex-col items-center justify-between py-0.5 px-0.5 leading-none select-none shrink-0">
+              <span class="font-headline text-[9px] font-extrabold ${sInfo.color} self-start">${mc.r}</span>
+              <img src="${sInfo.icon}" alt="${sInfo.name}" class="w-3 h-3 object-contain pointer-events-none select-none">
+            </div>`;
+        })
+        .join('');
       const row = document.createElement('div');
-      row.className = 'flex items-center justify-between bg-dark-surface-container-low border border-dark-outline-variant/60 rounded px-2.5 py-1.5 text-xs';
+      row.className = 'flex items-center justify-between gap-2 bg-dark-surface-container-low border border-dark-outline-variant/60 rounded px-2.5 py-2 text-xs';
       row.innerHTML = `
-        <span class="text-dark-on-surface"><strong>${h.name}</strong> Lv.${lv + 1} (${h.basePower + lv * 5}×${h.baseWill + lv * 1})</span>
-        <button type="button" ${state.coins >= cost ? '' : 'disabled'} class="px-2.5 py-0.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-[11px] cursor-pointer disabled:opacity-40">${cost}c</button>
+        <div class="min-w-0 space-y-1">
+          <div class="text-dark-on-surface"><strong>${h.name}</strong> <span class="text-dark-secondary">Lv.${lv + 1}</span> <span class="font-mono text-gold">(${h.basePower + lv * 5}×${h.baseWill + lv * 1})</span></div>
+          <div class="flex items-center gap-1">${miniCards}</div>
+        </div>
+        <button type="button" ${state.coins >= cost ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-[11px] shrink-0 cursor-pointer disabled:opacity-40">${cost}c</button>
       `;
       row.querySelector('button').addEventListener('click', () => {
         state.coins -= cost;
@@ -2455,6 +2543,65 @@ function openObservationModal() {
   renderCombat();
 }
 
+function openUsoppLieModal(targetCard) {
+  const c = state.combat;
+  if (!c || !targetCard) return;
+  const modal = $('usopp-lie-modal');
+  const grid = $('usopp-lie-cards');
+  const sub = $('usopp-lie-subtitle');
+  if (!modal || !grid) return;
+
+  const usopp = state.crew.find((m) => m.id === 'usopp');
+  const suitKey = targetCard.devilFruit === 'op_op' && targetCard.chosenSuit ? targetCard.chosenSuit : targetCard.suit;
+  const s = SUITS[suitKey];
+  const currentLie = c.lieOverrides?.[targetCard.uid];
+
+  const minRank = Math.max(3, targetCard.rank - 2);
+  const maxRank = Math.min(10, targetCard.rank + 2);
+
+  if (sub) {
+    sub.textContent = `Shift ${rankLabel(targetCard.rank)} of ${s.name} by up to ±2 (${minRank}–${maxRank} · ${usopp?.awakened ? 'Awakened: Never fails' : '25% chance it fails'}).`;
+  }
+
+  grid.innerHTML = '';
+  for (let r = minRank; r <= maxRank; r++) {
+    const isCurrent = currentLie === r || (!currentLie && targetCard.rank === r);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `relative w-16 sm:w-[70px] aspect-[5/7] rounded-md bg-card-face text-card-ink p-1.5 shadow-xl flex flex-col justify-between text-left transition-transform hover:-translate-y-1.5 cursor-pointer border-2 ${
+      isCurrent ? 'border-gold ring-2 ring-gold' : 'border-dark-outline-variant hover:border-dark-secondary'
+    }`;
+    btn.innerHTML = `
+      <header class="relative z-10 flex items-start justify-between w-full">
+        <div class="flex flex-col items-center gap-0.5 leading-none">
+          <span class="font-headline text-title-md leading-none ${s.color} tabular-nums">${rankLabel(r)}</span>
+          <img src="${s.icon}" alt="${s.name}" class="w-3 h-3 object-contain pointer-events-none select-none">
+        </div>
+      </header>
+      <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <img src="${s.icon}" alt="${s.name}" class="${suitKey === 'hearts' ? 'w-8 h-8' : 'w-7 h-7'} object-contain select-none">
+      </div>
+      <footer class="relative z-10 flex items-center justify-end w-full">
+        <img src="${s.icon}" alt="${s.name}" class="w-3 h-3 object-contain pointer-events-none select-none">
+      </footer>
+    `;
+    btn.addEventListener('click', () => {
+      if (r === targetCard.rank) {
+        delete c.lieOverrides[targetCard.uid];
+      } else {
+        c.lieOverrides = { [targetCard.uid]: r };
+      }
+      c.mode = null;
+      modal.hidden = true;
+      audio.play('card_slot');
+      renderCombat();
+    });
+    grid.appendChild(btn);
+  }
+
+  modal.hidden = false;
+}
+
 function wireEvents() {
   $('route-restart-btn').addEventListener('click', restartRun);
   $('combat-restart-btn').addEventListener('click', restartRun);
@@ -2513,9 +2660,32 @@ function wireEvents() {
 
   $('usopp-lie-btn').addEventListener('click', () => {
     const c = state.combat;
-    if (!c || c.selectedUids.length !== 1) return;
-    c.mode = 'usopp_lie';
+    if (!c || c.animating) return;
+    c.mode = c.mode === 'usopp_pick_card' ? null : 'usopp_pick_card';
     renderCombat();
+  });
+
+  $('usopp-lie-clear-btn')?.addEventListener('click', () => {
+    const c = state.combat;
+    if (c) {
+      c.lieOverrides = {};
+      c.mode = null;
+    }
+    $('usopp-lie-modal').hidden = true;
+    renderCombat();
+  });
+  $('usopp-lie-cancel-btn')?.addEventListener('click', () => {
+    const c = state.combat;
+    if (c) c.mode = null;
+    $('usopp-lie-modal').hidden = true;
+    renderCombat();
+  });
+  $('usopp-lie-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('usopp-lie-modal')) {
+      if (state.combat) state.combat.mode = null;
+      $('usopp-lie-modal').hidden = true;
+      renderCombat();
+    }
   });
 
   $('haki-obs-btn').addEventListener('click', () => {

@@ -444,7 +444,7 @@ globalThis.tailwind.config = {
                   <span id="preview-damage" class="w-full font-headline text-title-md lg:text-headline-md text-gold tabular-nums px-1.5 lg:px-2 py-0.5 lg:py-1 rounded bg-gold-container/40 border border-gold/30">0</span>
                 </div>
               </div>
-              <div id="preview-breakdown" class="hidden lg:block text-[11px] text-dark-on-surface-variant leading-snug pt-1 border-t border-dark-outline-variant/50">Played cards attack · Kept cards guard</div>
+              <div id="preview-breakdown" class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-dark-outline-variant/50">Played cards attack · Kept cards guard</div>
             </div>
           </div>
 
@@ -478,7 +478,7 @@ globalThis.tailwind.config = {
             </div>
           </div>
 
-          <button id="usopp-lie-btn" type="button" hidden data-tip-title="Usopp's Lie" data-tip="Declare a new value (3–10) for 1 selected card before attacking. 25% chance it fails unless Awakened." class="w-full py-1 rounded bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary font-label text-label-sm hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40">Usopp: Lie Value</button>
+          <button id="usopp-lie-btn" type="button" hidden data-tip-title="Usopp's Lie" data-tip="Change 1 card's number by up to ±2 (within 3–10) before attacking. 25% chance it fails unless Awakened." class="w-full py-1 rounded bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary font-label text-label-sm hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40">Usopp: Lie Value</button>
         </aside>
 
         <!-- CENTER: Fanned Playing Card Hand (5:7 Aspect Ratio) -->
@@ -486,7 +486,7 @@ globalThis.tailwind.config = {
           <div class="flex items-center justify-between gap-1.5 px-2 lg:px-gutter-md py-1.5 lg:py-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant">
             <div class="flex items-center gap-1.5 lg:gap-gutter-sm">
               <span class="hidden sm:inline font-label text-label-sm lg:text-label-lg text-dark-on-surface">Hand (<span id="hand-count">8</span>)</span>
-              <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Left-click: Play · Right-click: Redraw</span>
+              <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Click / Drag ↑: Play · Right-click / Drag ↓: Redraw</span>
               <span class="lg:hidden font-body text-[11px] text-dark-on-surface-variant">Tap: Play · Swipe ↓: Redraw</span>
             </div>
             <div class="flex items-center gap-1 lg:gap-gutter-xs">
@@ -610,6 +610,23 @@ globalThis.tailwind.config = {
     </div>
   </div>
 
+  <!-- USOPP LIE CARD PICKER MODAL -->
+  <div id="usopp-lie-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl bg-dark-surface-container border-2 border-gold rounded-lg p-4 sm:p-gutter-lg space-y-3 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="font-headline text-title-md sm:text-headline-md text-gold">Usopp's Lie — Pick Fake Card</h3>
+          <p id="usopp-lie-subtitle" class="font-body text-body-sm text-dark-on-surface-variant">Choose what number this card will pretend to be.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="usopp-lie-clear-btn" type="button" class="px-3 py-1 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm border border-dark-error/40 cursor-pointer">Clear Lie</button>
+          <button id="usopp-lie-cancel-btn" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Cancel</button>
+        </div>
+      </div>
+      <div id="usopp-lie-cards" class="flex flex-wrap items-center justify-center gap-2.5 py-2"></div>
+    </div>
+  </div>
+
   <!-- INFO MODAL -->
   <div id="info-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-4">
     <div class="w-full max-w-lg bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-lg space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl">
@@ -693,6 +710,6 @@ globalThis.tailwind.config = {
     <div id="game-tooltip-crew" hidden class="space-y-2"></div>
   </div>
 
-  <script type="module" src="src/main.js?v=38"></script>
+  <script type="module" src="src/main.js?v=47"></script>
 </body>
 </html>

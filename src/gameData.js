@@ -97,7 +97,7 @@ export const CREW_CATALOG = {
     cost: 15,
     minBounty: 0,
     starter: true,
-    effectText: "Change 1 selected card's number to anything (3–10) before attacking. 25% chance it fails.",
+    effectText: "Change 1 card's number by up to ±2 (within 3–10) before attacking. 25% chance it fails.",
     dreamText: 'Win a fight on your very last attack',
     dreamTarget: 1,
     awakenedText: 'Your fake number never fails.',
