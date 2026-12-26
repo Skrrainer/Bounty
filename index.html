@@ -198,7 +198,7 @@ globalThis.tailwind.config = {
   <!-- 1. CAPTAIN SELECTION VIEW -->
   <div id="captain-view" class="min-h-[100dvh] max-w-7xl mx-auto px-3 md:px-gutter-lg py-3 md:py-gutter-xl flex flex-col justify-between md:justify-center gap-2.5 md:gap-gutter-lg">
     <header class="text-center space-y-1 md:space-y-2">
-      <span data-i18n="heroBadge" class="hidden md:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40 font-label text-label-sm uppercase tracking-wider">8 Arcs · Clear Laugh Tale</span>
+      <span data-i18n="heroBadge" class="hidden md:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40 font-label text-label-sm uppercase tracking-wider">27 Bosses · East Blue → Elbaf</span>
       <h1 class="font-display text-headline-lg md:text-display-lg text-gold tracking-tight">Grand Line Gamble</h1>
       <p data-i18n-html="heroSubtitle" class="hidden md:block font-body text-body-md text-dark-on-surface-variant max-w-2xl mx-auto">
         Split every hand between <strong class="text-dark-primary">attacking</strong> the enemy and <strong class="text-dark-secondary">guarding</strong> your ship. Crewmates grow by chasing Dreams.
@@ -305,7 +305,7 @@ globalThis.tailwind.config = {
 
       <nav class="flex items-center gap-1 sm:gap-gutter-sm relative shrink-0" aria-label="Game controls">
         <button id="combos-help-btn" type="button" aria-label="Combo Reference" class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-dark-surface-container-high text-gold border border-dark-outline-variant hover:border-gold font-display font-extrabold text-body-md sm:text-title-md transition-colors duration-state-change ease-state-change cursor-pointer">?</button>
-        <div id="combos-popover" hidden class="fixed z-50 w-[min(24rem,calc(100vw-24px))] max-h-[75vh] overflow-y-auto rounded-md bg-dark-surface-container-lowest border-2 border-gold p-gutter-md shadow-2xl">
+        <div id="combos-popover" hidden class="fixed z-50 w-[min(22rem,calc(100vw-16px))] max-w-[calc(100vw-16px)] max-h-[min(75dvh,calc(100dvh-72px))] overflow-y-auto overflow-x-hidden rounded-md bg-dark-surface-container-lowest border-2 border-gold p-3 sm:p-gutter-md shadow-2xl">
           <div id="combos-popover-header" class="flex items-center justify-between mb-2 pb-1.5 border-b border-dark-outline-variant/60 cursor-move select-none">
             <span data-i18n="combosHeader" class="font-label text-label-sm text-gold uppercase tracking-wider">Combos (Highest → Lowest)</span>
             <button id="combos-popover-close" type="button" class="text-xs text-dark-outline hover:text-dark-on-surface cursor-pointer px-1">✕</button>
@@ -631,6 +631,20 @@ globalThis.tailwind.config = {
     </div>
   </div>
 
+  <!-- LAW ROOM DECK SWAP MODAL -->
+  <div id="law-deck-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-3xl max-h-[85dvh] flex flex-col bg-dark-surface-container border-2 border-dark-secondary rounded-lg p-4 sm:p-gutter-lg gap-3 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 data-i18n="lawModalTitle" class="font-headline text-title-md sm:text-headline-md text-dark-secondary">Law's Room — Swap With Deck</h3>
+          <p id="law-deck-subtitle" class="font-body text-body-sm text-dark-on-surface-variant">Pick any card remaining in your deck to swap into your hand (sorted by suit &amp; value, not draw order).</p>
+        </div>
+        <button id="law-deck-cancel-btn" type="button" data-i18n="cancelBtn" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Cancel</button>
+      </div>
+      <div id="law-deck-cards" class="flex flex-wrap items-center justify-center gap-2 py-2 overflow-y-auto"></div>
+    </div>
+  </div>
+
   <!-- INFO MODAL -->
   <div id="info-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-4">
     <div class="w-full max-w-lg bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-lg space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl">
@@ -719,7 +733,7 @@ globalThis.tailwind.config = {
   <!-- INTERACTIVE SPOTLIGHT TUTORIAL -->
   <div id="tutorial-overlay" hidden class="fixed inset-0 z-[88]">
     <div id="tutorial-spotlight" class="pointer-events-none fixed z-[90] rounded-lg border-2 border-gold transition-all duration-200" style="box-shadow: 0 0 0 9999px rgba(5, 8, 16, 0.74);"></div>
-    <div id="tutorial-card" class="fixed z-[95] w-[min(23rem,calc(100vw-24px))] rounded-lg bg-dark-surface-container border-2 border-gold p-4 shadow-2xl space-y-3">
+    <div id="tutorial-card" class="fixed z-[95] w-[min(21rem,calc(100vw-16px))] max-w-[calc(100vw-16px)] max-h-[80dvh] overflow-y-auto rounded-lg bg-dark-surface-container border-2 border-gold p-3.5 sm:p-4 shadow-2xl space-y-2.5 sm:space-y-3">
       <div class="flex items-center justify-between gap-2">
         <span id="tutorial-step-badge" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-gold-container text-on-gold-container border border-gold/40">Step 1 / 7</span>
         <button id="tutorial-skip-btn" type="button" data-i18n="tutSkip" class="font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface cursor-pointer">Skip Tutorial</button>
@@ -742,6 +756,6 @@ globalThis.tailwind.config = {
     <div id="game-tooltip-crew" hidden class="space-y-2"></div>
   </div>
 
-  <script type="module" src="src/main.js?v=54"></script>
+  <script type="module" src="src/main.js?v=61"></script>
 </body>
 </html>

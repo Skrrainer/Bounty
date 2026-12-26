@@ -306,6 +306,8 @@ export function computeGuard(keptCards, options = {}) {
     armamentActive = false,
     armamentMode = null,
     arlongRuleActive = false,
+    moriaRuleActive = false,
+    magellanRuleActive = false,
     chopperGuardBonus = 0,
   } = options;
 
@@ -316,9 +318,14 @@ export function computeGuard(keptCards, options = {}) {
     const isBound = card.debuff === 'seastone_bind' && !armamentActive;
     if (isBound) continue;
     if (arlongRuleActive && card.suit === 'berries') continue;
+    if (moriaRuleActive && card.suit === 'blades') continue;
 
     guard += cardGuard(card.rank) + (card.bonusPower || 0);
     if (card.suit === 'blades') keptBlades += 1;
+  }
+
+  if (magellanRuleActive) {
+    guard = Math.max(0, guard - 4);
   }
 
   if (armamentActive && armamentMode === 'guard') {
@@ -337,6 +344,21 @@ export function isBossRuleActiveForAttack(bossRule, attackNumber, crew = [], con
   return true;
 }
 
+export function getUsoppLieFailChance(trueRank, fakeRank, awakened = false) {
+  const diff = Math.abs(Number(fakeRank) - Number(trueRank));
+  if (diff <= 0) return 0;
+  if (awakened) {
+    if (diff === 1) return 0;
+    if (diff === 2) return 0.1;
+    if (diff === 3) return 0.2;
+    return 0.3;
+  }
+  if (diff === 1) return 0.2;
+  if (diff === 2) return 0.35;
+  if (diff === 3) return 0.55;
+  return 0.75;
+}
+
 export function resolveAttack(playedCards, context = {}) {
   const {
     crew = [],
@@ -349,28 +371,83 @@ export function resolveAttack(playedCards, context = {}) {
     armamentMode = 'power',
     conquerorActive = false,
     guardBlocked = false,
+    lastHandTypeId = null,
     lieOverrides = {},
     isPreview = false,
     rng = Math.random,
   } = context;
 
   const bossRuleActive = isBossRuleActiveForAttack(bossRule, attackNumber, crew, conquerorActive);
-  const globalFruitsOff = Boolean(isStormFight || (bossRuleActive && bossRule?.id === 'blackbeard_rule'));
+  const globalFruitsOff = Boolean(
+    isStormFight || (bossRuleActive && (bossRule?.id === 'blackbeard_rule' || bossRule?.id === 'saturn_rule'))
+  );
   const arlongRuleActive = Boolean(bossRuleActive && bossRule?.id === 'arlong_rule');
-  const silencedSlotIdx = bossRuleActive && bossRule?.id === 'lucci_rule' ? attackNumber - 1 : -1;
+  const moriaRuleActive = Boolean(bossRuleActive && bossRule?.id === 'moria_rule');
+  const magellanRuleActive = Boolean(bossRuleActive && bossRule?.id === 'magellan_rule');
+  const silencedSlots = new Set();
+  if (bossRuleActive && bossRule?.id === 'lucci_rule') {
+    silencedSlots.add(attackNumber - 1);
+  } else if (bossRuleActive && bossRule?.id === 'lucci_awk_rule') {
+    silencedSlots.add(attackNumber - 1);
+    silencedSlots.add(attackNumber);
+  }
+  const silencedSlotIdx = silencedSlots.size > 0 ? Math.min(...silencedSlots) : -1;
 
   const usoppIdx = crew.findIndex((c) => c.id === 'usopp');
-  const usopp = usoppIdx >= 0 && usoppIdx !== silencedSlotIdx ? crew[usoppIdx] : null;
+  const usopp = usoppIdx >= 0 && !silencedSlots.has(usoppIdx) ? crew[usoppIdx] : null;
   let actualLieOverrides = usopp ? { ...lieOverrides } : {};
   let lieFailed = false;
-  if (!isPreview && Object.keys(actualLieOverrides).length > 0) {
-    if (!usopp?.awakened && rng() < 0.25) {
-      actualLieOverrides = {};
-      lieFailed = true;
+  let droppedLieUid = null;
+  let activePlayedCards = playedCards;
+
+  if (!isPreview && usopp && Object.keys(actualLieOverrides).length > 0) {
+    const liedCard = playedCards.find((c) => actualLieOverrides[c.uid] !== undefined);
+    if (liedCard) {
+      const failChance = getUsoppLieFailChance(liedCard.rank, actualLieOverrides[liedCard.uid], usopp.awakened);
+      if (failChance > 0 && rng() < failChance) {
+        lieFailed = true;
+        droppedLieUid = liedCard.uid;
+        actualLieOverrides = {};
+        activePlayedCards = playedCards.filter((c) => c.uid !== droppedLieUid);
+      }
     }
   }
 
-  const evalResult = evaluatePokerHand(playedCards, {
+  // If the only played card was a caught Lie, the attack deals 0 damage
+  if (activePlayedCards.length === 0) {
+    return {
+      handType: HAND_TYPES.SOLO,
+      scoringIndices: [],
+      scoringSet: new Set(),
+      effectiveCards: [],
+      baseComboPower: 0,
+      baseComboWill: 0,
+      power: 0,
+      will: 0,
+      damage: 0,
+      cardSteps: [],
+      coinsEarned: 0,
+      lieFailed,
+      droppedLieUid,
+      burnedCardUids: [],
+      flameTransfers: [],
+      isBladeAttack: false,
+      scoringHeartCount: 0,
+      retriggerCount: 0,
+      scoredAllFourSuits: false,
+      isAllBlue: false,
+      globalFruitsOff,
+      arlongRuleActive,
+      silencedSlotIdx,
+      bossRuleActive,
+      anyBoundInAttack: false,
+      crewContributions: [],
+      crewMultipliers: [],
+      breakdown: ['Usopp Lie caught — card dropped!'],
+    };
+  }
+
+  const evalResult = evaluatePokerHand(activePlayedCards, {
     globalFruitsOff,
     armamentActive,
     lieOverrides: actualLieOverrides,
@@ -402,7 +479,7 @@ export function resolveAttack(playedCards, context = {}) {
 
   // Check Brook (retriggers leftmost scoring card; Awakened retriggers leftmost AND rightmost)
   const brookIdx = crew.findIndex((m) => m.id === 'brook');
-  const brookActive = !anyBoundInAttack && brookIdx >= 0 && brookIdx !== silencedSlotIdx;
+  const brookActive = !anyBoundInAttack && brookIdx >= 0 && !silencedSlots.has(brookIdx);
   const brookAwakened = Boolean(brookActive && crew[brookIdx].awakened);
 
   // 2. Score cards left to right (with Brook retriggers)
@@ -425,7 +502,10 @@ export function resolveAttack(playedCards, context = {}) {
     if (shouldRetrigger) retriggerCount += 1;
 
     for (let proc = 0; proc < procs; proc++) {
-      const baseCardPwr = rankPower(card.effectiveRank) + (card.bonusPower || 0);
+      let baseCardPwr = rankPower(card.effectiveRank) + (card.bonusPower || 0);
+      if (bossRuleActive && bossRule?.id === 'alvida_rule' && card.effectiveRank % 2 === 1) {
+        baseCardPwr = Math.max(1, baseCardPwr - 2);
+      }
       let cardPwrAdditions = 1;
       const crewTriggers = [];
 
@@ -437,7 +517,7 @@ export function resolveAttack(playedCards, context = {}) {
 
       if (!anyBoundInAttack) {
         for (let s = 0; s < crew.length; s++) {
-          if (s === silencedSlotIdx) continue;
+          if (silencedSlots.has(s)) continue;
           const member = crew[s];
           if (member.id === 'zoro' && card.effectiveSuit === 'blades') {
             const addW = member.awakened ? 4 : 2;
@@ -491,19 +571,25 @@ export function resolveAttack(playedCards, context = {}) {
   if (namiCoinsAdded > 0) breakdown.push(`Nami: +${namiCoinsAdded} Coin${namiCoinsAdded > 1 ? 's' : ''}`);
   if (retriggerCount > 0) breakdown.push(`Brook: ${retriggerCount}× Retrigger`);
 
+  const isAllBlue =
+    activePlayedCards.length === 5 &&
+    effectiveCards.every((c) => c.effectiveSuit === 'blades');
+
   // Multiplicative Will crewmates trigger left to right (Slot 1 -> Slot 5)
   if (!anyBoundInAttack) {
     const isHancockHand = ['TRIAD', 'FULL_CREW', 'CORE', 'FIVE_OF_A_KIND'].includes(handType.id);
     for (let s = 0; s < crew.length; s++) {
-      if (s === silencedSlotIdx) continue;
+      if (silencedSlots.has(s)) continue;
       const member = crew[s];
       let mult = 1;
-      if (member.id === 'franky' && playedCards.length === 5) {
+      if (member.id === 'franky' && activePlayedCards.length === 5) {
         mult = member.awakened ? 2 : 1.5;
       } else if (member.id === 'jinbe' && guardBlocked) {
         mult = member.awakened ? 2 : 1.5;
       } else if (member.id === 'hancock' && isHancockHand) {
         mult = member.awakened ? 2.25 : 1.5;
+      } else if (member.id === 'sanji' && member.awakened && isAllBlue) {
+        mult = 2;
       }
       if (mult > 1) {
         will = Math.round(will * mult * 10) / 10;
@@ -528,19 +614,47 @@ export function resolveAttack(playedCards, context = {}) {
     breakdown.push(`Armament: +50 PWR`);
   }
 
-  // 4. Gear 2nd doubles Will
+  // 4. Gear 2nd doubles Will; Gunko reduces Will by 25%
   if (luffyDoubleWill) {
     will *= 2;
     breakdown.push(`Gear 2nd: Will ×2`);
+  }
+  if (bossRuleActive && bossRule?.id === 'gunko_rule') {
+    will = Math.max(0.5, Math.round(will * 0.75 * 10) / 10);
+    breakdown.push(`Gunko: Will ×0.75`);
   }
 
   // 5. Multiply Power x Will
   let rawDamage = power * will;
 
-  // 6. Boss damage penalty & round down
+  // 6. Boss damage modifiers & round down
   if (bossRuleActive && bossRule?.id === 'buggy_rule' && handType.rankOrder <= HAND_TYPES.MATCH.rankOrder) {
     rawDamage *= 0.7;
     breakdown.push(`Buggy: -30% DMG`);
+  }
+  if (bossRuleActive && bossRule?.id === 'krieg_rule') {
+    rawDamage = Math.max(0, rawDamage - 50);
+    breakdown.push(`Don Krieg: -50 DMG`);
+  }
+  if (bossRuleActive && bossRule?.id === 'blueno_rule' && power < 50) {
+    rawDamage *= 0.6;
+    breakdown.push(`Blueno: -40% DMG`);
+  }
+  if (bossRuleActive && bossRule?.id === 'cracker_rule' && attackNumber === 1) {
+    rawDamage *= 0.5;
+    breakdown.push(`Cracker: -50% DMG`);
+  }
+  if (bossRuleActive && bossRule?.id === 'katakuri_rule' && lastHandTypeId && lastHandTypeId === handType.id) {
+    rawDamage *= 0.5;
+    breakdown.push(`Katakuri: -50% DMG`);
+  }
+  if (bossRuleActive && bossRule?.id === 'gaban_rule' && activePlayedCards.length <= 2) {
+    rawDamage *= 0.5;
+    breakdown.push(`Gaban: -50% DMG`);
+  }
+  if (bossRuleActive && bossRule?.id === 'hody_rule' && attackNumber === 4) {
+    rawDamage *= 1.15;
+    breakdown.push(`Hody: +15% DMG`);
   }
 
   const damage = Math.floor(rawDamage);
@@ -552,9 +666,6 @@ export function resolveAttack(playedCards, context = {}) {
       .map((i) => effectiveCards[i].effectiveSuit)
   );
   const scoredAllFourSuits = SUIT_ORDER.every((s) => scoringSuits.has(s));
-  const isAllBlue =
-    playedCards.length === 5 &&
-    effectiveCards.every((c) => c.effectiveSuit === 'blades');
 
   return {
     handType,
@@ -569,6 +680,7 @@ export function resolveAttack(playedCards, context = {}) {
     cardSteps,
     coinsEarned,
     lieFailed,
+    droppedLieUid,
     burnedCardUids,
     flameTransfers,
     isBladeAttack,
@@ -578,7 +690,10 @@ export function resolveAttack(playedCards, context = {}) {
     isAllBlue,
     globalFruitsOff,
     arlongRuleActive,
+    moriaRuleActive,
+    magellanRuleActive,
     silencedSlotIdx,
+    silencedSlots: [...silencedSlots],
     bossRuleActive,
     anyBoundInAttack,
     crewContributions,

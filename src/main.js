@@ -11,17 +11,18 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=54';
+} from './gameData.js?v=61';
 import {
   computeGuard,
   createStandardDeck,
   evaluatePokerHand,
+  getUsoppLieFailChance,
   isBossRuleActiveForAttack,
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=54';
-import { audio } from './audioManager.js?v=19';
+} from './pokerEngine.js?v=61';
+import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
   getLang,
@@ -34,7 +35,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=54';
+} from './i18n.js?v=61';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -716,16 +717,16 @@ function startBossFight(makeAScene) {
   const strike = makeAScene ? boss.strike + 4 : boss.strike;
 
   startCombat({
-    stageLabel: `${arc.name} · Boss`,
+    stageLabel: `Boss ${state.arcIndex + 1}/${ARCS.length} · ${arc.name}`,
     isBoss: true,
     isStormFight: false,
-    bindCount: 0,
+    bindCount: boss.bindCount || 0,
     enemy: {
       ...boss,
       resolve,
       baseStrike: strike,
     },
-    rewardCoins: 25,
+    rewardCoins: boss.rewardCoins || 25,
     bountyMult: makeAScene ? 2 : 1,
     coinMult: makeAScene ? 2 : 1,
   });
@@ -734,6 +735,41 @@ function startBossFight(makeAScene) {
 // ============================================================================
 // COMBAT PHASE
 // ============================================================================
+
+function getSilencedSlots(bossRuleActive, rule, attackNum) {
+  const set = new Set();
+  if (!bossRuleActive || !rule) return set;
+  if (rule.id === 'lucci_rule') {
+    set.add(attackNum - 1);
+  } else if (rule.id === 'lucci_awk_rule') {
+    set.add(attackNum - 1);
+    set.add(attackNum);
+  }
+  return set;
+}
+
+function isSlotSilenced(silenced, idx) {
+  if (silenced instanceof Set) return silenced.has(idx);
+  if (Array.isArray(silenced)) return silenced.includes(idx);
+  return idx === silenced;
+}
+
+function getHandLimit(c) {
+  if (!c) return 8;
+  const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
+  const active = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
+  if (active && c.enemy.rule?.id === 'caesar_rule') return 7;
+  return 8;
+}
+
+function getEffectiveStrike(c, bossRuleActive, attackNum) {
+  if (!c) return 0;
+  let strike = c.currentStrike + (c.bellamyBonusStrike || 0);
+  if (bossRuleActive && c.enemy.rule?.id === 'hody_rule' && (attackNum === 3 || attackNum === 4)) {
+    strike += 5;
+  }
+  return Math.max(1, strike);
+}
 
 function rollNextStrike(baseStrike) {
   const delta = Math.floor(Math.random() * 9) - 4; // -4 to +4
@@ -744,12 +780,14 @@ function startCombat(encounter) {
   audio.play('card_slot');
   const isFirstFightTutorial = state.arcIndex === 0 && state.stepIndex === 0 && !encounter.isBoss;
   const drawPile = shuffle(state.deck.map((c) => ({ ...c, debuff: null, chosenSuit: null })));
-  const hand = drawPile.splice(0, 8);
+  const initialHandSize = encounter.enemy.rule?.id === 'caesar_rule' ? 7 : 8;
+  const hand = drawPile.splice(0, initialHandSize);
 
-  // Normal enemies (Marines) bind random cards in opening hand: 1 in arcs 1-4, 2 in arcs 5-8
-  if (encounter.bindCount > 0) {
+  // Opening binds (Morgan, Saturn, or Marines)
+  const openingBinds = (encounter.bindCount || 0) + (encounter.enemy.rule?.id === 'mr3_rule' ? 1 : 0);
+  if (openingBinds > 0) {
     const candidates = shuffle(hand);
-    for (let i = 0; i < Math.min(encounter.bindCount, candidates.length); i++) {
+    for (let i = 0; i < Math.min(openingBinds, candidates.length); i++) {
       candidates[i].debuff = 'seastone_bind';
     }
   }
@@ -761,15 +799,18 @@ function startCombat(encounter) {
     currentStrike: rollNextStrike(encounter.enemy.baseStrike),
     maxAttacks: encounter.enemy.attacks || 4,
     attacksLeft: encounter.enemy.attacks || 4,
-    maneuversLeft: 2,
+    maneuversLeft: encounter.enemy.rule?.id === 'kuro_rule' ? 1 : 2,
     drawPile,
     hand,
     discardPile: [],
     selectedUids: [],
     redrawUids: [],
     lawSwapUids: [],
-    markedUids: [], // Doflamingo marks 2 held cards
+    markedUids: [], // Doflamingo (2) or Gunko (1)
     lieOverrides: {},
+    lastHandTypeId: null,
+    wapolAte: false,
+    bellamyBonusStrike: 0,
     luffyDoubleWill: false,
     armamentActive: false,
     armamentMode: 'power',
@@ -794,20 +835,22 @@ function startCombat(encounter) {
 
 function applyDoflamingoMarks() {
   const c = state.combat;
-  if (!c || c.enemy.rule?.id !== 'doflamingo_rule') return;
+  const ruleId = c?.enemy?.rule?.id;
+  if (!c || (ruleId !== 'doflamingo_rule' && ruleId !== 'gunko_rule')) return;
   const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const ruleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
   if (!ruleActive) {
     c.markedUids = [];
     return;
   }
-  const picks = shuffle(c.hand).slice(0, 2);
+  const count = ruleId === 'gunko_rule' ? 1 : 2;
+  const picks = shuffle(c.hand).slice(0, count);
   c.markedUids = picks.map((p) => p.uid);
 }
 
-function getChopperGuardBonus(silencedSlotIdx = -1) {
+function getChopperGuardBonus(silencedSlots = -1) {
   const idx = state.crew.findIndex((m) => m.id === 'chopper');
-  if (idx < 0 || idx === silencedSlotIdx) return 0;
+  if (idx < 0 || isSlotSilenced(silencedSlots, idx)) return 0;
   return state.crew[idx].awakened ? 12 : 6;
 }
 
@@ -815,9 +858,9 @@ function runChopperAutoCure() {
   // Chopper now grants passive Guard (+6 / +12) and heals Hull on win
 }
 
-function advanceDream(crewId, amount = 1, silencedSlotIdx = -1) {
+function advanceDream(crewId, amount = 1, silencedSlots = -1) {
   const idx = state.crew.findIndex((m) => m.id === crewId);
-  if (idx < 0 || idx === silencedSlotIdx) return;
+  if (idx < 0 || isSlotSilenced(silencedSlots, idx)) return;
   const member = state.crew[idx];
   if (member.awakened) return;
   member.progress = Math.min(member.dreamTarget, member.progress + amount);
@@ -845,7 +888,8 @@ function applyHandSort(hand) {
 
 function drawUpToEight() {
   const c = state.combat;
-  while (c.hand.length < 8) {
+  const limit = getHandLimit(c);
+  while (c.hand.length < limit) {
     if (c.drawPile.length === 0) {
       if (c.discardPile.length === 0) break;
       c.drawPile = shuffle(c.discardPile);
@@ -878,7 +922,11 @@ function renderCombat() {
 
   const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const bossRuleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
-  const globalFruitsOff = Boolean(c.isStormFight || (bossRuleActive && c.enemy.rule?.id === 'blackbeard_rule'));
+  const globalFruitsOff = Boolean(
+    c.isStormFight || (bossRuleActive && (c.enemy.rule?.id === 'blackbeard_rule' || c.enemy.rule?.id === 'saturn_rule'))
+  );
+  const effectiveStrike = getEffectiveStrike(c, bossRuleActive, attackNum);
+  const maxSelect = bossRuleActive && c.enemy.rule?.id === 'foxy_rule' ? 4 : 5;
 
   $('combat-stage-badge').textContent = c.stageLabel;
   $('combat-hull').textContent = state.hull;
@@ -900,14 +948,18 @@ function renderCombat() {
 
   $('combat-hazard-badge').hidden = !globalFruitsOff;
   if (globalFruitsOff) {
-    $('combat-hazard-badge').textContent = c.isStormFight ? 'Storm: Fruits Off' : 'Blackbeard: Fruits Off';
+    $('combat-hazard-badge').textContent = c.isStormFight
+      ? 'Storm: Fruits Off'
+      : c.enemy.rule?.id === 'saturn_rule'
+      ? 'Saturn: Fruits Off'
+      : 'Blackbeard: Fruits Off';
   }
 
   $('combat-goal-threat').textContent = t('goalThreat', {
     resolve: c.resolve,
     attacks: c.attacksLeft,
     s: c.attacksLeft === 1 ? '' : 's',
-    strike: c.currentStrike,
+    strike: effectiveStrike,
   });
   $('abilities-panel').hidden = false;
   if (c.isFirstFightTutorial) {
@@ -918,13 +970,19 @@ function renderCombat() {
   }
 
   // Enemy
-  $('enemy-img').src = c.enemy.img;
+  const enemyImgEl = $('enemy-img');
+  enemyImgEl.onerror = () => {
+    if (c.enemy.fallbackImg && !enemyImgEl.src.endsWith(c.enemy.fallbackImg)) {
+      enemyImgEl.src = c.enemy.fallbackImg;
+    }
+  };
+  enemyImgEl.src = c.enemy.img;
   $('enemy-name').textContent = c.enemy.name;
   $('enemy-title').textContent = c.enemy.title;
   $('enemy-resolve').textContent = c.resolve;
   $('enemy-resolve-max').textContent = c.maxResolve;
   $('enemy-resolve-bar').style.width = `${Math.max(0, Math.min(100, (c.resolve / c.maxResolve) * 100))}%`;
-  $('enemy-strike').textContent = c.currentStrike;
+  $('enemy-strike').textContent = effectiveStrike;
 
   const ruleBadge = $('enemy-rule-badge');
   if (c.enemy.rule) {
@@ -944,12 +1002,12 @@ function renderCombat() {
   }
 
   // Compute live preview BEFORE rendering Crew Slots so active crew buffs light up directly on their slots
-  const silencedSlotIdx = bossRuleActive && c.enemy.rule?.id === 'lucci_rule' ? attackNum - 1 : -1;
-  const hasActiveUsopp = state.crew.some((m, idx) => m.id === 'usopp' && idx !== silencedSlotIdx);
+  const silencedSlots = getSilencedSlots(bossRuleActive, c.enemy.rule, attackNum);
+  const hasActiveUsopp = state.crew.some((m, idx) => m.id === 'usopp' && !silencedSlots.has(idx));
   if (!hasActiveUsopp && c.lieOverrides && Object.keys(c.lieOverrides).length > 0) {
     c.lieOverrides = {};
   }
-  const chopperGuardBonus = getChopperGuardBonus(silencedSlotIdx);
+  const chopperGuardBonus = getChopperGuardBonus(silencedSlots);
 
   // Use visual hand order (left-to-right) so Brook always triggers on leftmost / rightmost card in hand
   const selectedCards = c.hand.filter((card) => c.selectedUids.includes(card.uid));
@@ -958,9 +1016,11 @@ function renderCombat() {
     armamentActive: c.armamentActive,
     armamentMode: c.armamentMode,
     arlongRuleActive: bossRuleActive && c.enemy.rule?.id === 'arlong_rule',
+    moriaRuleActive: bossRuleActive && c.enemy.rule?.id === 'moria_rule',
+    magellanRuleActive: bossRuleActive && c.enemy.rule?.id === 'magellan_rule',
     chopperGuardBonus,
   });
-  const blocked = guardRes.guard >= c.currentStrike;
+  const blocked = guardRes.guard >= effectiveStrike;
   const preview =
     selectedCards.length > 0
       ? resolveAttack(selectedCards, {
@@ -969,6 +1029,7 @@ function renderCombat() {
           isStormFight: c.isStormFight,
           bossRule: c.enemy.rule,
           attackNumber: attackNum,
+          lastHandTypeId: c.lastHandTypeId,
           luffyDoubleWill: c.luffyDoubleWill,
           armamentActive: c.armamentActive,
           armamentMode: c.armamentMode,
@@ -1016,7 +1077,7 @@ function renderCombat() {
               ? 'border-gold ring-2 ring-gold/70 scale-105'
               : m.awakened
               ? 'border-gold/70'
-              : i === silencedSlotIdx
+              : silencedSlots.has(i)
               ? 'border-dark-error opacity-50'
               : 'border-dark-outline-variant'
           } shrink-0 cursor-pointer`
@@ -1044,7 +1105,7 @@ function renderCombat() {
       `;
     } else {
       const lm = tCrew(m);
-      const isSilenced = i === silencedSlotIdx;
+      const isSilenced = silencedSlots.has(i);
       slot.className = `relative h-full rounded-md bg-dark-surface-container-high border transition-all ${
         isSilenced
           ? 'border-dark-error opacity-60'
@@ -1098,10 +1159,10 @@ function renderCombat() {
   capBtn.dataset.tip = `${capInfo.activeDesc} ${t('passiveLabel')} ${capInfo.passiveDesc}`;
   if (state.captainId === 'luffy') {
     capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">electric_bolt</span>`;
-    capBtn.disabled = c.luffyDoubleWill || c.attacksLeft < 2;
+    capBtn.disabled = c.captainUsed || c.luffyDoubleWill;
   } else if (state.captainId === 'law') {
     capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>`;
-    capBtn.disabled = c.captainUsed;
+    capBtn.disabled = c.captainUsed || c.drawPile.length === 0;
   } else {
     capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_cut</span>`;
     capBtn.disabled = c.captainUsed;
@@ -1141,7 +1202,7 @@ function renderCombat() {
   });
 
   // Usopp Lie (always clickable even when cards are already selected)
-  const hasUsopp = state.crew.some((m, idx) => m.id === 'usopp' && idx !== silencedSlotIdx);
+  const hasUsopp = state.crew.some((m, idx) => m.id === 'usopp' && !silencedSlots.has(idx));
   $('usopp-lie-btn').hidden = !hasUsopp || c.isFirstFightTutorial;
   $('usopp-lie-btn').disabled = Boolean(c.animating);
 
@@ -1152,31 +1213,13 @@ function renderCombat() {
   helperActions.innerHTML = '';
   if (c.mode === 'law_swap') {
     helperBar.hidden = false;
-    c.lawSwapUids = c.lawSwapUids || [];
-    const [ca, cb] = c.lawSwapUids.map((uid) => c.hand.find((x) => x.uid === uid));
-    const sameSuit = Boolean(ca && cb && ca.suit === cb.suit);
-    const sameRank = Boolean(ca && cb && ca.rank === cb.rank);
-    helperText.textContent = ca && cb
-      ? t('lawReadyPrompt', { a: `${ca.rank}${SUITS[ca.suit].symbol}`, b: `${cb.rank}${SUITS[cb.suit].symbol}` })
-      : t('lawSelectPrompt', { n: c.lawSwapUids.length });
-    const s1 = document.createElement('button');
-    s1.type = 'button';
-    s1.className = 'px-3 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 font-bold cursor-pointer disabled:opacity-40';
-    s1.textContent = sameSuit ? t('sameSuit') : t('swapSuits');
-    s1.disabled = c.lawSwapUids.length !== 2 || sameSuit;
-    s1.onclick = () => executeLawSwap('suit');
-    const s2 = document.createElement('button');
-    s2.type = 'button';
-    s2.className = 'px-3 py-1 rounded bg-gold text-on-gold font-bold cursor-pointer disabled:opacity-40';
-    s2.textContent = sameRank ? t('sameValue') : t('swapValues');
-    s2.disabled = c.lawSwapUids.length !== 2 || sameRank;
-    s2.onclick = () => executeLawSwap('rank');
+    helperText.textContent = t('lawSelectPrompt');
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'px-2.5 py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant cursor-pointer';
     cancel.textContent = t('cancelBtn');
-    cancel.onclick = () => { c.mode = null; c.lawSwapUids = []; renderCombat(); };
-    helperActions.append(s1, s2, cancel);
+    cancel.onclick = () => { c.mode = null; renderCombat(); };
+    helperActions.appendChild(cancel);
   } else if (c.mode === 'buggy_chop') {
     helperBar.hidden = false;
     helperText.textContent = t('buggyPrompt');
@@ -1209,9 +1252,9 @@ function renderCombat() {
   }
 
   // Live Preview Readout (using precomputed guardRes & preview)
-  $('selected-count').textContent = `${selectedCards.length} / 5`;
+  $('selected-count').textContent = `${selectedCards.length} / ${maxSelect}`;
   $('preview-guard').textContent = guardRes.guard;
-  $('preview-strike-val').textContent = c.currentStrike;
+  $('preview-strike-val').textContent = effectiveStrike;
   $('preview-guard-box').className = `rounded-md px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs border ${
     blocked
       ? 'bg-dark-secondary-container/40 border-dark-secondary/40 text-dark-secondary'
@@ -1220,7 +1263,7 @@ function renderCombat() {
 
   if (preview) {
     const lh = tHand(preview.handType);
-    $('preview-hand-name').textContent = `${lh.name} (${selectedCards.length}/5)`;
+    $('preview-hand-name').textContent = `${lh.name} (${selectedCards.length}/${maxSelect})`;
     $('preview-power').textContent = preview.power;
     $('preview-will').textContent = preview.will;
     $('preview-damage').textContent = '???';
@@ -1257,16 +1300,16 @@ function renderCombat() {
     $('preview-dream-hint').textContent = blocked ? t('guardBlocksStrike') : t('guardBelowStrike');
   }
 
-  // Doflamingo mark requirement check
+  // Doflamingo / Gunko mark requirement check
   const missingMarked =
     bossRuleActive &&
-    c.enemy.rule?.id === 'doflamingo_rule' &&
+    (c.enemy.rule?.id === 'doflamingo_rule' || c.enemy.rule?.id === 'gunko_rule') &&
     c.markedUids.some((uid) => !c.selectedUids.includes(uid));
 
   $('attack-btn').disabled =
     Boolean(c.animating) ||
     selectedCards.length === 0 ||
-    selectedCards.length > 5 ||
+    selectedCards.length > maxSelect ||
     c.attacksLeft <= 0 ||
     c.mode !== null ||
     missingMarked;
@@ -1586,24 +1629,18 @@ function onCardClick(card) {
     return;
   }
   if (c.mode === 'law_swap') {
-    c.lawSwapUids = c.lawSwapUids || [];
-    const lIdx = c.lawSwapUids.indexOf(card.uid);
-    if (lIdx >= 0) {
-      c.lawSwapUids.splice(lIdx, 1);
-      audio.play('card_unslot');
-    } else if (c.lawSwapUids.length < 2) {
-      c.lawSwapUids.push(card.uid);
-      audio.play('card_slot');
-    }
-    renderCombat();
+    openLawDeckModal(card);
     return;
   }
   c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
+  const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
+  const bossRuleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
+  const maxSelect = bossRuleActive && c.enemy.rule?.id === 'foxy_rule' ? 4 : 5;
   const idx = c.selectedUids.indexOf(card.uid);
   if (idx >= 0) {
     c.selectedUids.splice(idx, 1);
     audio.play('card_unslot');
-  } else if (c.selectedUids.length < 5) {
+  } else if (c.selectedUids.length < maxSelect) {
     c.selectedUids.push(card.uid);
     audio.play('card_slot');
   }
@@ -1680,28 +1717,76 @@ function feedFruitToCard(card) {
   renderCombat();
 }
 
-function executeLawSwap(kind) {
+function openLawDeckModal(handCard) {
   const c = state.combat;
-  const [a, b] = (c.lawSwapUids || []).map((uid) => c.hand.find((x) => x.uid === uid));
-  if (!a || !b) return;
-  const swappedUids = [a.uid, b.uid];
-  if (kind === 'suit') {
-    [a.suit, b.suit] = [b.suit, a.suit];
-  } else {
-    [a.rank, b.rank] = [b.rank, a.rank];
+  if (!c || !handCard || c.drawPile.length === 0) return;
+  const modal = $('law-deck-modal');
+  const grid = $('law-deck-cards');
+  const sub = $('law-deck-subtitle');
+  if (!modal || !grid) return;
+
+  const hSuit = SUITS[handCard.suit];
+  if (sub) {
+    sub.textContent = t('lawModalSub', { card: `${rankLabel(handCard.rank)}${hSuit.symbol}` });
   }
-  c.captainUsed = true;
-  c.mode = null;
-  c.lawSwapUids = [];
-  applyHandSort(c.hand);
-  audio.play('synergy_bond', 1.0, 0.5);
-  addLog(`Law Room: Swapped ${kind === 'suit' ? 'suits' : 'values'} → ${a.rank}${SUITS[a.suit].symbol} & ${b.rank}${SUITS[b.suit].symbol}.`);
-  renderCombat();
-  const handEl = $('hand-cards');
-  swappedUids.forEach((uid) => {
-    const el = handEl?.querySelector(`[data-uid="${uid}"]`);
-    if (el) pulseEl(el);
+
+  // Sort by suit then rank descending so the popup NEVER reveals draw order
+  const sortedDeck = [...c.drawPile].sort(
+    (a, b) => SUIT_ORDER.indexOf(a.suit) - SUIT_ORDER.indexOf(b.suit) || b.rank - a.rank
+  );
+
+  grid.innerHTML = '';
+  sortedDeck.forEach((deckCard) => {
+    const s = SUITS[deckCard.suit];
+    const fruitObj = deckCard.devilFruit ? tFruit(DEVIL_FRUITS[deckCard.devilFruit]) : null;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'relative w-16 sm:w-[70px] aspect-[5/7] rounded-md bg-card-face text-card-ink p-1.5 shadow-xl flex flex-col justify-between text-left transition-transform hover:-translate-y-1.5 cursor-pointer border-2 border-dark-outline-variant hover:border-dark-secondary';
+    btn.innerHTML = `
+      <header class="relative z-10 flex items-start justify-between w-full">
+        <div class="flex flex-col items-center gap-0.5 leading-none">
+          <span class="font-headline text-title-md leading-none ${s.color} tabular-nums">${rankLabel(deckCard.rank)}</span>
+          <img src="${s.icon}" alt="${s.name}" class="w-3 h-3 object-contain pointer-events-none select-none">
+        </div>
+        ${fruitObj ? `<span class="text-[8px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[34px]">${DEVIL_FRUITS[deckCard.devilFruit].short}</span>` : ''}
+      </header>
+      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+        <img src="${s.icon}" alt="${s.name}" class="${deckCard.suit === 'hearts' ? 'w-8 h-8' : 'w-7 h-7'} object-contain select-none">
+        ${deckCard.bonusPower > 0 ? `<span class="font-mono text-[9px] px-1 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold">+${deckCard.bonusPower}</span>` : ''}
+      </div>
+      <footer class="relative z-10 flex items-center justify-end w-full">
+        <img src="${s.icon}" alt="${s.name}" class="w-3 h-3 object-contain pointer-events-none select-none">
+      </footer>
+    `;
+    btn.addEventListener('click', () => {
+      const hIdx = c.hand.findIndex((x) => x.uid === handCard.uid);
+      const dIdx = c.drawPile.findIndex((x) => x.uid === deckCard.uid);
+      if (hIdx < 0 || dIdx < 0) return;
+
+      c.hand[hIdx] = deckCard;
+      c.drawPile[dIdx] = handCard;
+
+      // Preserve selection state if the swapped hand card was selected; clear redraw/mark/lie on old card
+      const sIdx = c.selectedUids.indexOf(handCard.uid);
+      if (sIdx >= 0) c.selectedUids[sIdx] = deckCard.uid;
+      c.redrawUids = c.redrawUids.filter((id) => id !== handCard.uid);
+      c.markedUids = c.markedUids.filter((id) => id !== handCard.uid);
+      if (c.lieOverrides && c.lieOverrides[handCard.uid]) delete c.lieOverrides[handCard.uid];
+
+      c.captainUsed = true;
+      c.mode = null;
+      modal.hidden = true;
+      applyHandSort(c.hand);
+      audio.play('synergy_bond', 1.0, 0.5);
+      addLog(`Law Room: Swapped ${rankLabel(handCard.rank)}${hSuit.symbol} with ${rankLabel(deckCard.rank)}${s.symbol} from the deck!`);
+      renderCombat();
+      const newEl = $('hand-cards')?.querySelector(`[data-uid="${deckCard.uid}"]`);
+      if (newEl) pulseEl(newEl);
+    });
+    grid.appendChild(btn);
   });
+
+  modal.hidden = false;
 }
 
 function executeBuggyChop(targetCard) {
@@ -2025,16 +2110,19 @@ async function executeAttack() {
   const hadArmamentPwr = c.armamentActive && c.armamentMode === 'power';
   const hadGear2nd = c.luffyDoubleWill;
   const bossRuleActiveNow = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
-  const silencedNow = bossRuleActiveNow && c.enemy.rule?.id === 'lucci_rule' ? attackNum - 1 : -1;
+  const silencedNow = getSilencedSlots(bossRuleActiveNow, c.enemy.rule, attackNum);
   const chopperGuardNow = getChopperGuardBonus(silencedNow);
+  const effectiveStrikeNow = getEffectiveStrike(c, bossRuleActiveNow, attackNum);
   const keptBeforeAttack = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
   const preGuardRes = computeGuard(keptBeforeAttack, {
     armamentActive: c.armamentActive,
     armamentMode: c.armamentMode,
     arlongRuleActive: bossRuleActiveNow && c.enemy.rule?.id === 'arlong_rule',
+    moriaRuleActive: bossRuleActiveNow && c.enemy.rule?.id === 'moria_rule',
+    magellanRuleActive: bossRuleActiveNow && c.enemy.rule?.id === 'magellan_rule',
     chopperGuardBonus: chopperGuardNow,
   });
-  const preGuardBlocked = preGuardRes.guard >= c.currentStrike;
+  const preGuardBlocked = preGuardRes.guard >= effectiveStrikeNow;
 
   const res = resolveAttack(selected, {
     crew: state.crew,
@@ -2042,6 +2130,7 @@ async function executeAttack() {
     isStormFight: c.isStormFight,
     bossRule: c.enemy.rule,
     attackNumber: attackNum,
+    lastHandTypeId: c.lastHandTypeId,
     luffyDoubleWill: c.luffyDoubleWill,
     armamentActive: c.armamentActive,
     armamentMode: c.armamentMode,
@@ -2050,6 +2139,27 @@ async function executeAttack() {
     lieOverrides: c.lieOverrides,
     isPreview: false,
   });
+  c.lastHandTypeId = res.handType.id;
+
+  // If Usopp's Lie was caught, play breaking sound and visually drop that card before scoring the rest
+  if (res.lieFailed && res.droppedLieUid) {
+    const handEl = $('hand-cards');
+    const caughtCardEl = handEl?.querySelector(`[data-uid="${res.droppedLieUid}"]`);
+    const caughtWrapper = caughtCardEl?.parentElement;
+    audio.play('lie_break', 1.0, 0.75);
+    addLog("Usopp's Lie was CAUGHT! That card broke and dropped — scoring the remaining cards.");
+    if (caughtCardEl) {
+      caughtCardEl.classList.add('border-dark-error', 'ring-2', 'ring-dark-error');
+      floatNumberOn(caughtCardEl, t('lieBustedBadge'), 'bg-dark-primary-container text-dark-on-primary-container border border-gold');
+    }
+    if (caughtWrapper) {
+      const dropMs = scaledMs(280);
+      caughtWrapper.style.transition = `transform ${dropMs}ms ease-in, opacity ${dropMs}ms ease-in`;
+      caughtWrapper.style.transform = `${caughtWrapper.style.transform} translateY(55px) rotate(16deg) scale(0.82)`;
+      caughtWrapper.style.opacity = '0.25';
+    }
+    await sleep(360);
+  }
 
   await playAttackSequence(res, hadArmamentPwr, hadGear2nd);
 
@@ -2087,13 +2197,14 @@ async function executeAttack() {
   addLog(`Attack ${attackNum}: ${res.handType.name} → ${res.damage} DMG!`);
   await sleep(520);
 
-  if (res.isAllBlue) advanceDream('sanji', 1, res.silencedSlotIdx);
-  if (res.coinsEarned > 0) advanceDream('nami', res.coinsEarned, res.silencedSlotIdx);
-  if (selected.length === 5) advanceDream('franky', 1, res.silencedSlotIdx);
-  if (res.retriggerCount > 0) advanceDream('brook', res.retriggerCount, res.silencedSlotIdx);
-  if (res.scoringHeartCount > 0) advanceDream('ace', res.scoringHeartCount, res.silencedSlotIdx);
+  const silencedArr = res.silencedSlots || [];
+  if (res.isAllBlue) advanceDream('sanji', 1, silencedArr);
+  if (res.coinsEarned > 0) advanceDream('nami', res.coinsEarned, silencedArr);
+  if (selected.length === 5) advanceDream('franky', 1, silencedArr);
+  if (res.retriggerCount > 0) advanceDream('brook', res.retriggerCount, silencedArr);
+  if (res.scoringHeartCount > 0) advanceDream('ace', res.scoringHeartCount, silencedArr);
   if (['TRIAD', 'FULL_CREW', 'CORE', 'FIVE_OF_A_KIND'].includes(res.handType.id)) {
-    advanceDream('hancock', 1, res.silencedSlotIdx);
+    advanceDream('hancock', 1, silencedArr);
   }
 
   // Flame-Flame transfers & burns
@@ -2131,6 +2242,17 @@ async function executeAttack() {
     addLog(`Kaido Dragon Scales: Regained ${heal} Resolve!`);
   }
 
+  // Wapol rule: eats highest-value kept card before his 2nd Strike (gone for this fight)
+  if (res.bossRuleActive && c.enemy.rule?.id === 'wapol_rule' && attackNum === 2 && !c.wapolAte && c.hand.length > 0) {
+    c.wapolAte = true;
+    let maxIdx = 0;
+    for (let i = 1; i < c.hand.length; i++) {
+      if (c.hand[i].rank > c.hand[maxIdx].rank) maxIdx = i;
+    }
+    const eaten = c.hand.splice(maxIdx, 1)[0];
+    addLog(`Wapol Munch-Munch: Ate your highest kept card (${rankLabel(eaten.rank)}${SUITS[eaten.suit].symbol}) for this fight!`);
+  }
+
   // Enel rule: before each strike, a random kept card is destroyed for this fight (Luffy immune!)
   if (res.bossRuleActive && c.enemy.rule?.id === 'enel_rule' && state.captainId !== 'luffy' && c.hand.length > 0) {
     const rIdx = Math.floor(Math.random() * c.hand.length);
@@ -2143,16 +2265,18 @@ async function executeAttack() {
     armamentActive: c.armamentActive,
     armamentMode: c.armamentMode,
     arlongRuleActive: res.arlongRuleActive,
-    chopperGuardBonus: getChopperGuardBonus(res.silencedSlotIdx),
+    moriaRuleActive: res.bossRuleActive && c.enemy.rule?.id === 'moria_rule',
+    magellanRuleActive: res.bossRuleActive && c.enemy.rule?.id === 'magellan_rule',
+    chopperGuardBonus: getChopperGuardBonus(silencedArr),
   });
 
-  if (guardRes.guard >= c.currentStrike) {
-    addLog(`Blocked Strike (${guardRes.guard} ≥ ${c.currentStrike})!`);
-    advanceDream('jinbe', 1, res.silencedSlotIdx);
-    advanceDream('chopper', 1, res.silencedSlotIdx);
+  if (guardRes.guard >= effectiveStrikeNow) {
+    addLog(`Blocked Strike (${guardRes.guard} ≥ ${effectiveStrikeNow})!`);
+    advanceDream('jinbe', 1, silencedArr);
+    advanceDream('chopper', 1, silencedArr);
     // Zoro counter: each kept ♠ counters for 10% of that attack's damage
     const zoroIdx = state.crew.findIndex((m) => m.id === 'zoro');
-    if (zoroIdx >= 0 && zoroIdx !== res.silencedSlotIdx && guardRes.keptBlades > 0) {
+    if (zoroIdx >= 0 && !isSlotSilenced(silencedArr, zoroIdx) && guardRes.keptBlades > 0) {
       const counterDmg = Math.floor(res.damage * 0.1 * guardRes.keptBlades);
       if (counterDmg > 0) {
         c.resolve = Math.max(0, c.resolve - counterDmg);
@@ -2168,14 +2292,20 @@ async function executeAttack() {
     state.hull = Math.max(0, state.hull - 1);
     c.wasHitByStrike = true;
     audio.play('boss_counter');
-    addLog(`Strike Hit! Guard ${guardRes.guard} < ${c.currentStrike} → Lost 1 Hull (${state.hull}/${state.maxHull}).`);
+    addLog(`Strike Hit! Guard ${guardRes.guard} < ${effectiveStrikeNow} → Lost 1 Hull (${state.hull}/${state.maxHull}).`);
     if (state.hull <= 0) {
       endRun(
         false,
-        t('lossShipSank', { enemy: c.enemy.name, strike: c.currentStrike, guard: guardRes.guard })
+        t('lossShipSank', { enemy: c.enemy.name, strike: effectiveStrikeNow, guard: guardRes.guard })
       );
       return;
     }
+  }
+
+  // Bellamy rule: gains +3 Strike after every attack he survives
+  if (res.bossRuleActive && c.enemy.rule?.id === 'bellamy_rule') {
+    c.bellamyBonusStrike = (c.bellamyBonusStrike || 0) + 3;
+    addLog(`Bellamy Spring Hopper: Strike increased by +3 (total +${c.bellamyBonusStrike})!`);
   }
 
   // Reset turn flags & refresh maneuvers every round
@@ -2195,6 +2325,21 @@ async function executeAttack() {
   const keptBeforeDraw = new Set(c.hand.map((x) => x.uid));
   drawUpToEight();
   const newlyDrawnUids = c.hand.filter((x) => !keptBeforeDraw.has(x.uid)).map((x) => x.uid);
+
+  // Mr. 3 rule: binds 1 random unbound card at the start of every round
+  const nextAttackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
+  if (
+    c.enemy.rule?.id === 'mr3_rule' &&
+    isBossRuleActiveForAttack(c.enemy.rule, nextAttackNum, state.crew, false)
+  ) {
+    const unbound = c.hand.filter((x) => !x.debuff);
+    if (unbound.length > 0) {
+      const target = unbound[Math.floor(Math.random() * unbound.length)];
+      target.debuff = 'seastone_bind';
+      addLog(`Mr. 3 Candle Lock: Bound ${rankLabel(target.rank)}${SUITS[target.suit].symbol} for this round!`);
+    }
+  }
+
   runChopperAutoCure();
   applyDoflamingoMarks();
   renderCombat();
@@ -2257,9 +2402,10 @@ function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
   state.coins += coinGain;
   addLog(`Victory over ${c.enemy.name}! +${bountyGain} Bounty, +${coinGain} Coins.`);
 
-  if (c.attacksLeft === 0) advanceDream('usopp', 1, lastRes.silencedSlotIdx);
+  const lastSilenced = lastRes.silencedSlots || [];
+  if (c.attacksLeft === 0) advanceDream('usopp', 1, lastSilenced);
   if (c.isBoss && lastRes.isBladeAttack && !wonByZoroCounter) {
-    advanceDream('zoro', 1, lastRes.silencedSlotIdx);
+    advanceDream('zoro', 1, lastSilenced);
   }
 
   state.postFightNotes = [];
@@ -2748,8 +2894,8 @@ function openUsoppLieModal(targetCard) {
   const s = SUITS[suitKey];
   const currentLie = c.lieOverrides?.[targetCard.uid];
 
-  const minRank = Math.max(3, targetCard.rank - 2);
-  const maxRank = Math.min(10, targetCard.rank + 2);
+  const minRank = Math.max(3, targetCard.rank - 4);
+  const maxRank = Math.min(10, targetCard.rank + 4);
 
   if (sub) {
     sub.textContent = t('usoppModalSub', {
@@ -2764,6 +2910,7 @@ function openUsoppLieModal(targetCard) {
   grid.innerHTML = '';
   for (let r = minRank; r <= maxRank; r++) {
     const isCurrent = currentLie === r || (!currentLie && targetCard.rank === r);
+    const failPct = Math.round(getUsoppLieFailChance(targetCard.rank, r, Boolean(usopp?.awakened)) * 100);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `relative w-16 sm:w-[70px] aspect-[5/7] rounded-md bg-card-face text-card-ink p-1.5 shadow-xl flex flex-col justify-between text-left transition-transform hover:-translate-y-1.5 cursor-pointer border-2 ${
@@ -2775,6 +2922,7 @@ function openUsoppLieModal(targetCard) {
           <span class="font-headline text-title-md leading-none ${s.color} tabular-nums">${rankLabel(r)}</span>
           <img src="${s.icon}" alt="${s.name}" class="w-3 h-3 object-contain pointer-events-none select-none">
         </div>
+        ${r !== targetCard.rank ? `<span class="font-mono text-[9px] font-bold px-1 py-0.5 rounded ${failPct === 0 ? 'bg-dark-secondary-container text-dark-on-secondary-container' : failPct >= 55 ? 'bg-dark-primary-container text-dark-on-primary-container' : 'bg-gold-container text-on-gold-container'}">${failPct}%</span>` : ''}
       </header>
       <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
         <img src="${s.icon}" alt="${s.name}" class="${suitKey === 'hearts' ? 'w-8 h-8' : 'w-7 h-7'} object-contain select-none">
@@ -2837,18 +2985,30 @@ function wireEvents() {
     const c = state.combat;
     if (!c) return;
     $('skills-drawer-shell')?.removeAttribute('data-mobile-open');
-    if (state.captainId === 'luffy' && c.attacksLeft >= 2 && !c.luffyDoubleWill) {
-      c.attacksLeft -= 1;
+    if (state.captainId === 'luffy' && !c.captainUsed && !c.luffyDoubleWill) {
       c.luffyDoubleWill = true;
+      c.captainUsed = true;
       audio.play('finisher_ready');
-      addLog('Luffy Gear 2nd: Gave up 1 attack for 2× Will on next attack!');
+      addLog('Luffy Gear 2nd: 2× Will on your next attack (free)!');
       renderCombat();
-    } else if (state.captainId === 'law' && !c.captainUsed) {
+    } else if (state.captainId === 'law' && !c.captainUsed && c.drawPile.length > 0) {
       c.mode = c.mode === 'law_swap' ? null : 'law_swap';
-      c.lawSwapUids = [];
       renderCombat();
     } else if (state.captainId === 'buggy' && !c.captainUsed) {
       c.mode = c.mode === 'buggy_chop' ? null : 'buggy_chop';
+      renderCombat();
+    }
+  });
+
+  $('law-deck-cancel-btn')?.addEventListener('click', () => {
+    if (state.combat) state.combat.mode = null;
+    $('law-deck-modal').hidden = true;
+    renderCombat();
+  });
+  $('law-deck-modal')?.addEventListener('click', (e) => {
+    if (e.target === $('law-deck-modal')) {
+      if (state.combat) state.combat.mode = null;
+      $('law-deck-modal').hidden = true;
       renderCombat();
     }
   });
@@ -3213,14 +3373,27 @@ function initCombosHelpPopover() {
   let hasCustomPos = false;
 
   const positionBelowBtn = () => {
-    if (hasCustomPos) return;
+    const pad = 8;
     const rect = btn.getBoundingClientRect();
-    const popWidth = 384;
-    const left = Math.max(12, Math.min(window.innerWidth - popWidth - 12, rect.right - popWidth));
-    const top = rect.bottom + 8;
-    popover.style.left = `${left}px`;
-    popover.style.top = `${top}px`;
+    const popWidth = Math.min(popover.getBoundingClientRect().width || 352, window.innerWidth - pad * 2);
+    if (!hasCustomPos) {
+      const left = Math.max(pad, Math.min(window.innerWidth - popWidth - pad, rect.right - popWidth));
+      const top = Math.min(window.innerHeight - 160, rect.bottom + 8);
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+      popover.style.maxHeight = `${Math.max(160, window.innerHeight - top - pad)}px`;
+    } else {
+      const pRect = popover.getBoundingClientRect();
+      const left = Math.max(pad, Math.min(window.innerWidth - popWidth - pad, pRect.left));
+      const top = Math.max(pad, Math.min(window.innerHeight - 120, pRect.top));
+      popover.style.left = `${left}px`;
+      popover.style.top = `${top}px`;
+      popover.style.maxHeight = `${Math.max(160, window.innerHeight - top - pad)}px`;
+    }
   };
+  window.addEventListener('resize', () => {
+    if (!popover.hidden) positionBelowBtn();
+  });
 
   const renderList = () => {
     list.innerHTML = Object.values(HAND_TYPES)
@@ -3251,7 +3424,7 @@ function initCombosHelpPopover() {
                 <span class="font-mono text-gold font-bold shrink-0">${h.pwr}×${h.will} (${h.score})</span>
               </div>
               <div class="text-[10px] text-dark-on-surface-variant leading-tight mb-1">${h.desc || ''}</div>
-              <div class="flex items-center gap-1">${miniCards}</div>
+              <div class="flex flex-wrap items-center gap-1">${miniCards}</div>
             </div>
           </div>`;
       })

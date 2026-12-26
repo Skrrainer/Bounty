@@ -22,7 +22,7 @@ export function setLang(lang) {
 export const UI_STRINGS = {
   en: {
     // Captain Selection
-    heroBadge: '8 Arcs · Clear Laugh Tale',
+    heroBadge: '27 Bosses · East Blue → Elbaf',
     heroSubtitle: 'Split every hand between <strong class="text-dark-primary">attacking</strong> the enemy and <strong class="text-dark-secondary">guarding</strong> your ship. Crewmates grow by chasing Dreams.',
     step1Captain: '1. Choose Your Captain',
     step2Crew: '2. Choose Your Starting Crewmate (Slot 1)',
@@ -45,7 +45,7 @@ export const UI_STRINGS = {
     drawLabel: 'Draw:',
     discLabel: 'Disc:',
     tipStageTitle: 'Current Sea & Stage',
-    tipStageBody: 'Your current boss in the 8-arc voyage to Laugh Tale.',
+    tipStageBody: 'Your current boss in the 27-boss voyage from East Blue to Elbaf.',
     tipHullTitle: 'Ship Hull',
     tipHullBody: "Your ship's health. If your kept Guard is lower than the enemy's Strike, you lose 1 Hull. At 0 Hull, the run ends.",
     tipBountyTitle: 'Bounty',
@@ -112,7 +112,7 @@ export const UI_STRINGS = {
     mnvShort: 'Mnv',
     usoppLieBtn: 'Usopp: Lie Value',
     tipUsoppTitle: "Usopp's Lie",
-    tipUsoppBody: "Change 1 card's number by up to ±2 (within 3–10) before attacking. 25% chance it fails unless Awakened.",
+    tipUsoppBody: "Shift 1 card's number by up to ±4 (within 3–10). Further away = higher fail chance (20% / 35% / 55% / 75%); if caught, that card is dropped!",
     handLabel: 'Hand',
     desktopHandHint: 'Click / Drag ↑: Play · Right-click / Drag ↓: Redraw',
     mobileHandHint: 'Tap: Play · Swipe ↓: Redraw',
@@ -139,8 +139,8 @@ export const UI_STRINGS = {
     markedBadge: 'Marked',
     tipExtraTitle: 'Not in Combo',
     tipExtraBody: 'Only cards forming the combo ({combo}) score and trigger crew.',
-    tipMarkedTitle: "Doflamingo's Strings",
-    tipMarkedBody: 'Cannot be redrawn. Your attack must include both marked cards.',
+    tipMarkedTitle: 'Boss Mark',
+    tipMarkedBody: 'Cannot be redrawn. Your attack must include every marked card.',
     tipBrookTitle: "Brook's Encore",
     tipBrookBody: 'This card will activate TWICE because of Brook!',
     tipBuggyTitle: "Buggy's Chop",
@@ -151,7 +151,9 @@ export const UI_STRINGS = {
     suitSuffix: '{name} suit',
 
     // Mode Helper Bar
-    lawSelectPrompt: 'Law Room: Select 2 cards ({n}/2)',
+    lawSelectPrompt: 'Law Room: Click 1 card in your hand to swap with any card in your Draw Pile.',
+    lawModalTitle: "Law's Room — Swap With Deck",
+    lawModalSub: 'Swapping {card} out. Pick any card left in your deck (sorted by suit & value, not draw order).',
     lawReadyPrompt: 'Law Room: {a} ↔ {b} (Swap suit or number between them)',
     sameSuit: 'Same Suit',
     swapSuits: 'Swap Suits',
@@ -159,9 +161,10 @@ export const UI_STRINGS = {
     swapValues: 'Swap Values',
     buggyPrompt: 'Buggy Chop: Select 1 card in hand to count as TWO cards of its number for this fight.',
     doubleCardBtn: 'Double Card',
-    usoppPickPrompt: 'Usopp Lie ({status}): Click any card in hand to shift its number (±2).',
-    usoppAwkStatus: 'Awakened: Never fails',
-    usoppFailStatus: '25% fail',
+    usoppPickPrompt: 'Usopp Lie ({status}): Click any card in hand to shift its number (±4).',
+    usoppAwkStatus: 'Awakened: 0% / 10% / 20% / 30% fail',
+    usoppFailStatus: 'Further = higher fail chance',
+    lieBustedBadge: 'CAUGHT!',
     clearLieBtn: 'Clear Lie',
     cancelBtn: 'Cancel',
 
@@ -211,7 +214,7 @@ export const UI_STRINGS = {
     obsDesc: 'Drag and drop cards horizontally to reorder your draw pile. Leftmost card (#1) is drawn first.',
     obsNextBadge: '#1 Next',
     usoppModalTitle: "Usopp's Lie — Pick Fake Card",
-    usoppModalSub: 'Shift {rank} of {suit} by up to ±2 ({min}–{max} · {status}).',
+    usoppModalSub: 'Shift {rank} of {suit} by up to ±4 ({min}–{max} · {status}).',
 
     // Settings & End Modals
     settingsTitle: 'Settings',
@@ -237,7 +240,7 @@ export const UI_STRINGS = {
     lossRanOutAttacks: 'You ran out of attacks against {enemy} with {resolve} / {max} Resolve remaining.',
     lossShipSank: "Your ship sank! {enemy}'s Strike ({strike}) broke through your Guard ({guard}) and dropped your Hull to 0.",
     lossOutOfAttacksHull: 'You ran out of attacks against {enemy} and your ship Hull dropped to 0.',
-    winAllBosses: 'You defeated Blackbeard and conquered all 8 seas!',
+    winAllBosses: 'You defeated Gunko and conquered all 27 bosses from East Blue to Elbaf!',
 
     // Tutorial
     tutStepBadge: 'Step {n} / {total}',
@@ -279,7 +282,7 @@ export const UI_STRINGS = {
 
   'pt-BR': {
     // Captain Selection
-    heroBadge: '8 Arcos · Conquiste Laugh Tale',
+    heroBadge: '27 Chefes · East Blue → Elbaf',
     heroSubtitle: 'Divida sua mão entre <strong class="text-dark-primary">atacar</strong> o inimigo e <strong class="text-dark-secondary">proteger</strong> seu navio. Tripulantes evoluem realizando seus Sonhos.',
     step1Captain: '1. Escolha seu Capitão',
     step2Crew: '2. Escolha seu Tripulante Inicial (Espaço 1)',
@@ -302,7 +305,7 @@ export const UI_STRINGS = {
     drawLabel: 'Compra:',
     discLabel: 'Desc:',
     tipStageTitle: 'Mar e Fase Atual',
-    tipStageBody: 'Seu chefe atual na jornada de 8 arcos até Laugh Tale.',
+    tipStageBody: 'Seu chefe atual na jornada de 27 chefes de East Blue até Elbaf.',
     tipHullTitle: 'Casco do Navio',
     tipHullBody: 'A vida do seu navio. Se sua Guarda for menor que o Golpe do inimigo, você perde 1 de Casco. Com 0, a partida acaba.',
     tipBountyTitle: 'Recompensa',
@@ -369,7 +372,7 @@ export const UI_STRINGS = {
     mnvShort: 'Man',
     usoppLieBtn: 'Usopp: Mentir Valor',
     tipUsoppTitle: 'Mentira do Usopp',
-    tipUsoppBody: 'Altera o número de 1 carta em até ±2 (entre 3 e 10) antes de atacar. 25% de chance de falhar (nunca falha Despertado).',
+    tipUsoppBody: 'Altere o número de 1 carta em até ±4 (entre 3 e 10). Mais longe = maior chance de ser descoberto (20% / 35% / 55% / 75%) e descartado!',
     handLabel: 'Mão',
     desktopHandHint: 'Clique / Arraste ↑: Jogar · Botão Dir. / Arraste ↓: Trocar',
     mobileHandHint: 'Toque: Jogar · Arraste ↓: Trocar',
@@ -396,8 +399,8 @@ export const UI_STRINGS = {
     markedBadge: 'Marcada',
     tipExtraTitle: 'Fora do Combo',
     tipExtraBody: 'Apenas as cartas que formam o combo ({combo}) pontuam e ativam a tripulação.',
-    tipMarkedTitle: 'Fios do Doflamingo',
-    tipMarkedBody: 'Não pode ser trocada. Seu ataque precisa incluir as duas cartas marcadas.',
+    tipMarkedTitle: 'Marca do Chefe',
+    tipMarkedBody: 'Não pode ser trocada. Seu ataque precisa incluir todas as cartas marcadas.',
     tipBrookTitle: 'Bis do Brook',
     tipBrookBody: 'Esta carta vai ativar DUAS VEZES por causa do Brook!',
     tipBuggyTitle: 'Corte do Buggy',
@@ -408,7 +411,9 @@ export const UI_STRINGS = {
     suitSuffix: 'Naipe {name}',
 
     // Mode Helper Bar
-    lawSelectPrompt: 'Room do Law: Selecione 2 cartas ({n}/2)',
+    lawSelectPrompt: 'Room do Law: Clique em 1 carta da sua mão para trocar por qualquer carta do Monte de Compra.',
+    lawModalTitle: 'Room do Law — Trocar com o Baralho',
+    lawModalSub: 'Trocando {card}. Escolha qualquer carta restante no baralho (ordenada por naipe e valor, fora da ordem de compra).',
     lawReadyPrompt: 'Room do Law: {a} ↔ {b} (Troque o naipe ou número entre elas)',
     sameSuit: 'Mesmo Naipe',
     swapSuits: 'Trocar Naipes',
@@ -416,9 +421,10 @@ export const UI_STRINGS = {
     swapValues: 'Trocar Valores',
     buggyPrompt: 'Chop do Buggy: Selecione 1 carta na mão para contar como DUAS do mesmo número nesta luta.',
     doubleCardBtn: 'Dobrar Carta',
-    usoppPickPrompt: 'Mentira do Usopp ({status}): Clique em qualquer carta na mão para alterar o valor (±2).',
-    usoppAwkStatus: 'Despertado: Nunca falha',
-    usoppFailStatus: '25% de falha',
+    usoppPickPrompt: 'Mentira do Usopp ({status}): Clique em qualquer carta na mão para alterar o valor (±4).',
+    usoppAwkStatus: 'Despertado: 0% / 10% / 20% / 30% de falha',
+    usoppFailStatus: 'Mais longe = maior chance de falha',
+    lieBustedBadge: 'DESCOBERTO!',
     clearLieBtn: 'Limpar Mentira',
     cancelBtn: 'Cancelar',
 
@@ -468,7 +474,7 @@ export const UI_STRINGS = {
     obsDesc: 'Arraste e solte as cartas na horizontal para ordenar sua compra. A da esquerda (#1) será comprada primeiro.',
     obsNextBadge: '#1 Próxima',
     usoppModalTitle: 'Mentira do Usopp — Escolha a Carta Falsa',
-    usoppModalSub: 'Altere {rank} de {suit} em até ±2 ({min}–{max} · {status}).',
+    usoppModalSub: 'Altere {rank} de {suit} em até ±4 ({min}–{max} · {status}).',
 
     // Settings & End Modals
     settingsTitle: 'Configurações',
@@ -494,7 +500,7 @@ export const UI_STRINGS = {
     lossRanOutAttacks: 'Seus ataques acabaram contra {enemy} faltando {resolve} / {max} de Determinação.',
     lossShipSank: 'Seu navio afundou! O Golpe de {enemy} ({strike}) furou sua Guarda ({guard}) e zerou seu Casco.',
     lossOutOfAttacksHull: 'Seus ataques acabaram contra {enemy} e seu Casco chegou a 0.',
-    winAllBosses: 'Você derrotou Blackbeard e conquistou todos os 8 mares!',
+    winAllBosses: 'Você derrotou Gunko e conquistou todos os 27 chefes de East Blue até Elbaf!',
 
     // Tutorial
     tutStepBadge: 'Passo {n} / {total}',
@@ -559,13 +565,13 @@ const PT_HANDS = {
 const PT_CAPTAINS = {
   luffy: {
     title: 'Capitão dos Chapéus de Palha',
-    activeDesc: 'Gaste 1 ataque para dobrar seu multiplicador de Vontade no próximo ataque.',
+    activeDesc: 'Uma vez por luta, dobre seu multiplicador de Vontade (×2) no próximo ataque de graça.',
     passiveDesc: 'O raio de Enel não pode destruir suas cartas.',
   },
   law: {
     title: 'Cirurgião da Morte',
-    activeDesc: 'Uma vez por luta, troque o número ou o naipe de 2 cartas na sua mão.',
-    passiveDesc: 'As trocas duram até o fim da luta.',
+    activeDesc: 'Uma vez por luta, troque 1 carta da sua mão por qualquer carta ainda no seu Monte de Compra.',
+    passiveDesc: 'Escolha qualquer carta restante do baralho (mostradas ordenadas, não na ordem de compra).',
   },
   buggy: {
     title: 'Palhaço Gênio',
@@ -589,15 +595,15 @@ const PT_CREW = {
   },
   usopp: {
     role: 'Atirador',
-    effectText: 'Altere o número de 1 carta em até ±2 (entre 3 e 10) antes de atacar. 25% de chance de falhar.',
+    effectText: 'Altera o número de 1 carta em ±1 a ±4 (entre 3 e 10). Mais longe = maior chance de ser descoberto e removido ao jogar (20%/35%/55%/75%).',
     dreamText: 'Vença uma luta no seu último ataque',
-    awakenedText: 'Seu número falso nunca falha.',
+    awakenedText: 'Chance de ser descoberto muito menor (0% / 10% / 20% / 30%).',
   },
   sanji: {
     role: 'Cozinheiro',
     effectText: 'Após cada vitória, 1 carta do seu ataque vencedor ganha +5 de Poder permanentemente.',
     dreamText: 'All-Blue: Jogue um ataque com 5 cartas azuis ♠ (Lâminas)',
-    awakenedText: 'Após cada vitória, 2 cartas do seu ataque vencedor ganham +10 de Poder permanentemente.',
+    awakenedText: 'Ataques All-Blue (5 cartas azuis ♠) dobram sua Vontade (×2). Após cada vitória, 2 cartas do seu ataque vencedor ganham +10 de Poder permanentemente.',
   },
   chopper: {
     role: 'Médico',
@@ -663,14 +669,33 @@ const PT_FRUITS = {
 };
 
 const PT_RULES = {
+  alvida_rule: { name: 'Pele Escorregadia', desc: 'Cartas ímpares (3, 5, 7, 9) dão -2 de Poder cada.' },
+  morgan_rule: { name: 'Autoridade do Machado', desc: 'Prende 1 carta aleatória no início da luta.' },
   buggy_rule: { name: 'Truque Chop-Chop', desc: 'Ataques Solo e Par causam 30% menos dano.' },
+  kuro_rule: { name: 'Shakushi', desc: 'Você começa a Rodada 1 com apenas 1 Manobra em vez de 2.' },
+  krieg_rule: { name: 'Armadura de Aço Wootz', desc: 'Reduz o dano final de todo ataque em -50.' },
   arlong_rule: { name: 'Ganância de Berries', desc: 'Cartas ♦ não dão Poder nem Guarda.' },
+  mr3_rule: { name: 'Cadeado de Cera', desc: 'Prende 1 carta aleatória no início de toda rodada.' },
+  wapol_rule: { name: 'Munch-Munch', desc: 'Come sua carta guardada de maior valor antes do 2º Golpe (some nesta luta).' },
   crocodile_rule: { name: 'Dreno do Deserto', desc: 'Atacar sem ♥ custa 1 Manobra na próxima rodada.' },
-  enel_rule: { name: 'El Thor', desc: 'Antes de cada golpe, uma carta guardada aleatória é destruída nesta luta (Luffy é imune).' },
+  bellamy_rule: { name: 'Spring Hopper', desc: 'Ganha +3 de Golpe após cada ataque que sobreviver.' },
+  enel_rule: { name: 'El Thor', desc: 'Antes de cada golpe, destrói 1 carta guardada aleatória nesta luta (Luffy é imune).' },
+  foxy_rule: { name: 'Raio Noro-Noro', desc: 'Máximo de 4 cartas por ataque (combos de 5 cartas não podem ser jogados).' },
+  blueno_rule: { name: 'Tekkai', desc: 'Ataques com menos de 50 de Poder causam 40% menos dano.' },
   lucci_rule: { name: 'Silêncio Rokushiki', desc: 'No seu N-ésimo ataque, o tripulante no espaço N fica silenciado.' },
-  akainu_rule: { name: 'Expurgo de Magma', desc: 'Cartas trocadas com Manobra são removidas pelo resto da partida.' },
+  moria_rule: { name: 'Corte de Sombra', desc: 'Cartas ♠ Lâminas dão 0 de Guarda quando ficam na mão.' },
+  magellan_rule: { name: 'Venom Demon', desc: 'Reduz sua Guarda em -4 todo turno.' },
+  akainu_rule: { name: 'Expurgo de Magma', desc: 'Cartas trocadas com Manobra são removidas pelo resto da partida (6 ataques).' },
+  hody_rule: { name: 'Esteroide de Energia', desc: '+5 de Golpe nos ataques 3 e 4, mas recebe +15% de dano no ataque 4.' },
+  caesar_rule: { name: 'Asfixia de Gás', desc: 'Tamanho da mão reduzido para 7 cartas em vez de 8.' },
   doflamingo_rule: { name: 'Fios Parasitas', desc: 'Marca 2 cartas na mão; elas não podem ser trocadas e seu ataque precisa incluir ambas.' },
+  cracker_rule: { name: 'Soldados de Biscoito', desc: 'Seu 1º ataque causa 50% menos dano enquanto quebra a armadura dele.' },
+  katakuri_rule: { name: 'Visão do Futuro', desc: 'Jogar o mesmo tipo de combo duas vezes seguidas causa 50% menos dano.' },
   kaido_rule: { name: 'Escamas de Dragão', desc: 'Recupera 10% da Determinação máxima após cada ataque que sobreviver.' },
+  lucci_awk_rule: { name: 'Leopardo Despertado', desc: 'Silencia AMBOS os espaços N e N+1 no seu N-ésimo ataque.' },
+  saturn_rule: { name: 'Olhar Abissal', desc: 'Todos os efeitos de Akuma no Mi ficam DESATIVADOS e 1 carta começa Presa.' },
+  gaban_rule: { name: 'Devorador de Montanhas', desc: 'Ataques com 1 ou 2 cartas causam 50% menos dano.' },
+  gunko_rule: { name: 'Destino Arrow-Arrow', desc: 'Marca 1 carta obrigatória no ataque E reduz toda Vontade em 25% (×0.75).' },
   blackbeard_rule: { name: 'Vórtice Sombrio', desc: 'Todos os efeitos de Akuma no Mi ficam desativados.' },
 };
 

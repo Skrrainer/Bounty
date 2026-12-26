@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeGuard, evaluatePokerHand, resolveAttack, createStandardDeck } from '../src/pokerEngine.js';
-import { CREW_CATALOG, HAND_TYPES } from '../src/gameData.js';
+import { ARCS, CREW_CATALOG, HAND_TYPES } from '../src/gameData.js';
 
 function card(rank, suit = 'blades', extra = {}) {
   return {
@@ -159,4 +159,87 @@ test('Chopper adds +6/+12 Guard; Rob Lucci silencing Usopp cancels Usopp Lie', (
     isPreview: true,
   });
   assert.equal(silencedRes.handType.id, 'SOLO');
+});
+
+test('Usopp Lie fails by distance (±1..±4), drops the caught card, and scores remaining cards', () => {
+  const c1 = card(4, 'blades');
+  const c2 = card(8, 'hearts');
+  const c3 = card(8, 'fists');
+  // Fake 4 -> 8 (diff 4 = 75% fail). With rng=0 it fails, drops c1, and remaining [8♥, 8♣] still score as Match!
+  const res = resolveAttack([c1, c2, c3], {
+    crew: [{ ...CREW_CATALOG.usopp, awakened: false }],
+    lieOverrides: { [c1.uid]: 8 },
+    isPreview: false,
+    rng: () => 0,
+  });
+  assert.equal(res.lieFailed, true);
+  assert.equal(res.droppedLieUid, c1.uid);
+  assert.equal(res.handType.id, 'MATCH');
+  assert.equal(res.power, 26); // 10 base + 8 + 8
+  assert.equal(res.will, 2);
+});
+
+test('27-boss chronological gauntlet starts with Alvida and ends with Gunko, each with a unique rule', () => {
+  assert.equal(ARCS.length, 27);
+  assert.equal(ARCS[0].boss.id, 'alvida');
+  assert.equal(ARCS[16].boss.id, 'akainu');
+  assert.equal(ARCS[16].boss.attacks, 6);
+  assert.equal(ARCS[26].boss.id, 'gunko');
+  const ruleIds = new Set(ARCS.map((a) => a.boss.rule.id));
+  assert.equal(ruleIds.size, 27);
+});
+
+test('New boss rules: Alvida, Don Krieg, Moria, Magellan, Katakuri, Awakened Lucci, Gunko', () => {
+  // Alvida: odd ranks lose -2 Power each
+  const alvidaRes = resolveAttack([card(9, 'blades'), card(9, 'hearts')], {
+    bossRule: ARCS[0].boss.rule,
+    attackNumber: 1,
+  });
+  assert.equal(alvidaRes.power, 24); // 10 base + (9-2) + (9-2)
+
+  // Don Krieg: flat -50 final damage
+  const kriegRes = resolveAttack([card(10, 'blades'), card(10, 'hearts')], {
+    bossRule: ARCS[4].boss.rule,
+    attackNumber: 1,
+  });
+  assert.equal(kriegRes.damage, 10); // (10 + 20) * 2 - 50 = 10
+
+  // Moria (♠ add 0 Guard) & Magellan (-4 Guard)
+  assert.equal(computeGuard([card(10, 'blades'), card(6, 'hearts')], { moriaRuleActive: true }).guard, 6);
+  assert.equal(computeGuard([card(10, 'hearts')], { magellanRuleActive: true }).guard, 6);
+
+  // Katakuri: repeating same combo deals 50% less damage
+  const kataRes = resolveAttack([card(10, 'blades'), card(10, 'hearts')], {
+    bossRule: ARCS[21].boss.rule,
+    attackNumber: 2,
+    lastHandTypeId: 'MATCH',
+  });
+  assert.equal(kataRes.damage, 30); // 60 * 0.5
+
+  // Awakened Lucci: silences BOTH Slot N and Slot N+1 on Attack N
+  const awkLucciRes = resolveAttack([card(8, 'blades'), card(8, 'hearts')], {
+    crew: [
+      { ...CREW_CATALOG.zoro, awakened: false },
+      { ...CREW_CATALOG.ace, awakened: false },
+    ],
+    bossRule: ARCS[23].boss.rule,
+    attackNumber: 1,
+  });
+  assert.deepEqual(awkLucciRes.silencedSlots, [0, 1]);
+  assert.equal(awkLucciRes.will, 2); // Both Zoro and Ace silenced
+
+  // Gunko: ×0.75 Will
+  const gunkoRes = resolveAttack([card(10, 'blades'), card(10, 'hearts')], {
+    bossRule: ARCS[26].boss.rule,
+    attackNumber: 1,
+  });
+  assert.equal(gunkoRes.will, 1.5); // 2 * 0.75
+  assert.equal(gunkoRes.damage, 45); // 30 * 1.5
+
+  // Awakened Sanji doubles Will on All-Blue (5 blue ♠ cards), unawakened does not
+  const allBlue = [card(3, 'blades'), card(4, 'blades'), card(6, 'blades'), card(8, 'blades'), card(10, 'blades')];
+  const sanjiBase = resolveAttack(allBlue, { crew: [{ ...CREW_CATALOG.sanji, awakened: false }] });
+  const sanjiAwk = resolveAttack(allBlue, { crew: [{ ...CREW_CATALOG.sanji, awakened: true }] });
+  assert.equal(sanjiBase.will, 6); // Monochrome base Will
+  assert.equal(sanjiAwk.will, 12); // Doubled to 12 by Awakened Sanji
 });

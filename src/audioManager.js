@@ -19,6 +19,7 @@ const SOUND_NAMES = [
   'energy_reject',
   'finisher_ready',
   'guard_break',
+  'lie_break',
   'relic_trigger',
   'score_jam',
   'step_tick',
@@ -102,7 +103,7 @@ class AudioManager {
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-    const buf = this.buffers.get(name);
+    const buf = this.buffers.get(name) || (name === 'lie_break' ? this.buffers.get('guard_break') : null);
     if (!buf) return;
 
     const src = this.ctx.createBufferSource();
