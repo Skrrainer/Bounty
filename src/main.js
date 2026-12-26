@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=51';
+} from './gameData.js?v=52';
 import {
   computeGuard,
   createStandardDeck,
@@ -20,7 +20,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=51';
+} from './pokerEngine.js?v=52';
 import { audio } from './audioManager.js?v=19';
 import {
   applyStaticTranslations,
@@ -759,7 +759,8 @@ function startCombat(encounter) {
     resolve: encounter.enemy.resolve,
     maxResolve: encounter.enemy.resolve,
     currentStrike: rollNextStrike(encounter.enemy.baseStrike),
-    attacksLeft: 4,
+    maxAttacks: encounter.enemy.attacks || 4,
+    attacksLeft: encounter.enemy.attacks || 4,
     maneuversLeft: 2,
     drawPile,
     hand,
@@ -794,7 +795,7 @@ function startCombat(encounter) {
 function applyDoflamingoMarks() {
   const c = state.combat;
   if (!c || c.enemy.rule?.id !== 'doflamingo_rule') return;
-  const attackNum = 5 - c.attacksLeft;
+  const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const ruleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
   if (!ruleActive) {
     c.markedUids = [];
@@ -809,7 +810,7 @@ function runChopperAutoCure() {
   const chopperIdx = state.crew.findIndex((m) => m.id === 'chopper');
   if (!c || chopperIdx < 0) return;
   const chopper = state.crew[chopperIdx];
-  const attackNum = 5 - c.attacksLeft;
+  const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const ruleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
   if (ruleActive && c.enemy.rule?.id === 'lucci_rule' && chopperIdx === attackNum - 1) return;
 
@@ -889,7 +890,7 @@ function renderCombat() {
   const c = state.combat;
   if (!c) return;
 
-  const attackNum = 5 - c.attacksLeft;
+  const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const bossRuleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
   const globalFruitsOff = Boolean(c.isStormFight || (bossRuleActive && c.enemy.rule?.id === 'blackbeard_rule'));
 
@@ -908,6 +909,7 @@ function renderCombat() {
     mSkillsBadge.textContent = state.fruits.length > 0 ? `${state.hakiTokens}·${state.fruits.length}🍎` : String(state.hakiTokens);
   }
   $('attacks-left').textContent = c.attacksLeft;
+  if ($('attacks-max')) $('attacks-max').textContent = c.maxAttacks || 4;
   $('maneuvers-left').textContent = c.maneuversLeft;
 
   $('combat-hazard-badge').hidden = !globalFruitsOff;
@@ -1910,7 +1912,7 @@ async function executeAttack() {
   $('attack-btn').disabled = true;
   $('maneuver-btn').disabled = true;
 
-  const attackNum = 5 - c.attacksLeft;
+  const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const hadArmamentPwr = c.armamentActive && c.armamentMode === 'power';
   const hadGear2nd = c.luffyDoubleWill;
   const bossRuleActiveNow = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
@@ -2103,7 +2105,7 @@ async function executeManeuver() {
   // Stage 1: Pop up discarded cards, then flow them off to the right
   await animateCardsOut(discarded.map((x) => x.uid));
 
-  const attackNum = 5 - c.attacksLeft;
+  const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const akainuActive =
     isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive) &&
     c.enemy.rule?.id === 'akainu_rule';

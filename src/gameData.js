@@ -390,6 +390,7 @@ export const ARCS = [
       img: 'assets/cards/9.png',
       resolve: 4000,
       strike: 27,
+      attacks: 6,
       rule: {
         id: 'akainu_rule',
         name: 'Magma Purge',
