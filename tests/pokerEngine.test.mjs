@@ -133,8 +133,8 @@ test('Multiplicative Will crewmates: Franky (5-card), Jinbe (Guard blocks), Hanc
   });
   assert.equal(res.handType.id, 'FULL_CREW');
   assert.equal(res.crewMultipliers.length, 3);
-  // Base Will 5 -> 7.5 -> 11.3 -> 17
-  assert.equal(res.will, 17);
+  // Base Will 4 -> 6 -> 9 -> 13.5
+  assert.equal(res.will, 13.5);
 
   // Awakened Hancock on Triad: base Will 3 * 2.25 = 6.75 -> 6.8
   const triad = [card(7, 'blades'), card(7, 'fists'), card(7, 'hearts')];

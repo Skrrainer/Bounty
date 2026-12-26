@@ -1,0 +1,762 @@
+const LANG_STORAGE_KEY = 'grand_line_gamble_lang';
+
+let currentLang = (() => {
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved === 'pt-BR' || saved === 'en') return saved;
+  } catch {}
+  return 'en';
+})();
+
+export function getLang() {
+  return currentLang;
+}
+
+export function setLang(lang) {
+  currentLang = lang === 'pt-BR' ? 'pt-BR' : 'en';
+  try {
+    localStorage.setItem(LANG_STORAGE_KEY, currentLang);
+  } catch {}
+}
+
+export const UI_STRINGS = {
+  en: {
+    // Captain Selection
+    heroBadge: '8 Arcs · Clear Laugh Tale',
+    heroSubtitle: 'Split every hand between <strong class="text-dark-primary">attacking</strong> the enemy and <strong class="text-dark-secondary">guarding</strong> your ship. Crewmates grow by chasing Dreams.',
+    step1Captain: '1. Choose Your Captain',
+    step2Crew: '2. Choose Your Starting Crewmate (Slot 1)',
+    setSail: 'Set Sail — {cap} & {crew}',
+    passiveLabel: 'Passive:',
+    dreamLabel: 'Dream:',
+    footer1Title: 'Attack or Guard',
+    footer1Body: 'Played cards attack; kept cards form your Guard against enemy Strikes.',
+    footer2Title: 'Crew Grows',
+    footer2Body: 'Complete Dreams on crewmates to Awaken them for the run.',
+    footer3Title: 'Power Has a Price',
+    footer3Body: '2nd Devil Fruit destroys the card; Fruits turn off in Storms & Blackbeard.',
+    footer4Title: 'Fame Brings Danger',
+    footer4Body: 'Higher Bounty unlocks stronger crewmates in Port Taverns.',
+
+    // Top HUD & Tooltips
+    hullLabel: 'Hull:',
+    bountyLabel: 'Bounty:',
+    coinsLabel: 'Coins:',
+    drawLabel: 'Draw:',
+    discLabel: 'Disc:',
+    tipStageTitle: 'Current Sea & Stage',
+    tipStageBody: 'Your current boss in the 8-arc voyage to Laugh Tale.',
+    tipHullTitle: 'Ship Hull',
+    tipHullBody: "Your ship's health. If your kept Guard is lower than the enemy's Strike, you lose 1 Hull. At 0 Hull, the run ends.",
+    tipBountyTitle: 'Bounty',
+    tipBountyBody: 'Your total score from defeating bosses. Higher Bounty unlocks stronger crewmates in Port Taverns.',
+    tipCoinsTitle: 'Coins',
+    tipCoinsBody: 'Spent in Port Shops between bosses to recruit crew, buy Devil Fruits, train combos, and repair Hull.',
+    tipDrawTitle: 'Draw Pile',
+    tipDrawBody: 'Cards remaining in your 32-card deck waiting to be drawn.',
+    tipDiscTitle: 'Discard Pile',
+    tipDiscBody: 'Cards already played or redrawn this fight. Shuffles back into Draw when empty.',
+    combosHeader: 'Combos (Highest → Lowest)',
+    logBtn: 'Log',
+    tipLogTitle: 'Voyage Log',
+    tipLogBody: 'View recent combat actions, Dream progress, and damage events.',
+    settingsBtnTipTitle: 'Settings',
+    settingsBtnTipBody: 'Adjust volume, animation speed, language, or replay tutorial.',
+    restartBtn: 'Restart',
+    tipRestartTitle: 'Restart Run',
+    tipRestartBody: 'Clear saved run and return to Captain Selection.',
+
+    // Enemy & Crew
+    enemyResolve: 'Enemy Resolve',
+    strikeLabel: 'Strike',
+    blockedByGuard: 'Blocked by Guard',
+    detailsBtn: 'Details',
+    crewSlotsTitle: 'Crew Slots',
+    crewActive: 'Active',
+    crewOrderHint: 'Crew triggers score left to right during Attack & Guard',
+    doneBtn: 'Done',
+    slotEmpty: 'Slot {n} · Empty',
+    silencedLucci: 'SILENCED (Lucci)',
+    awakenedBadge: '★ AWAKENED',
+    skillActiveNow: 'Skill (Active Now)',
+    awakenedSkill: 'Awakened Skill',
+    dreamComplete: 'Complete ★',
+    awakenedReward: 'Awakened Reward:',
+
+    // Skills & Haki
+    skillsTitle: 'Skills',
+    tipHakiTitle: 'Haki Charges',
+    tipHakiBody: 'Start with 1 Haki charge. Gain +1 after every boss you defeat.',
+    tipArmTitle: 'Armament Haki: Double Guard (1 Charge)',
+    tipArmBody: 'Your cards ignore debuffs this turn and your Guard is doubled.',
+    tipObsTitle: 'Observation Haki (2 Charges)',
+    tipObsBody: 'See the next 5 cards in the draw pile and reorder them.',
+    tipConqTitle: "Conqueror's Haki (3 Charges)",
+    tipConqBody: 'Cancels the boss rule for this turn.',
+    feedFruitBanner: 'Tap a card to feed Fruit',
+    feedFruitTipSuffix: 'Click to feed to a card in hand. Warning: a 2nd fruit destroys the card!',
+
+    // Command Deck
+    selectCards: 'Select 1–5 Cards',
+    attackOutput: 'Attack Output',
+    powerXWill: 'Power × Will',
+    powerLabel: 'Power',
+    willLabel: 'Will',
+    damageLabel: 'Damage',
+    playedAttackKeptGuard: 'Played cards attack · Kept cards guard',
+    guardLabel: 'Guard',
+    keptLabel: 'Kept',
+    guardBlocksStrike: 'Guard Blocks Strike',
+    guardBelowStrike: 'Guard < Strike (-1 Hull if survives)',
+    atkShort: 'Atk',
+    mnvShort: 'Mnv',
+    usoppLieBtn: 'Usopp: Lie Value',
+    tipUsoppTitle: "Usopp's Lie",
+    tipUsoppBody: "Change 1 card's number by up to ±2 (within 3–10) before attacking. 25% chance it fails unless Awakened.",
+    handLabel: 'Hand',
+    desktopHandHint: 'Click / Drag ↑: Play · Right-click / Drag ↓: Redraw',
+    mobileHandHint: 'Tap: Play · Swipe ↓: Redraw',
+    sortValue: 'Sort Value',
+    tipSortValueTitle: 'Sort by Value',
+    tipSortValueBody: 'Sort your hand from highest value (10) to lowest (3).',
+    sortSuit: 'Sort Suit',
+    tipSortSuitTitle: 'Sort by Suit',
+    tipSortSuitBody: 'Group your hand by suit: Blades (♠), Fists (♣), Berries (♦), Hearts (♥).',
+    attackBtn: 'Attack',
+    playSelected: 'Play selected',
+    tipAttackTitle: 'Attack',
+    tipAttackBody: 'Play 1–5 selected cards to deal damage. Unselected cards stay in hand as Guard.',
+    maneuverBtn: 'Maneuver',
+    redrawLabel: 'Redraw',
+    tipManeuverTitle: 'Maneuver',
+    tipManeuverBody: 'Discard right-clicked / swiped-down cards and draw replacements. Selected Play cards stay selected!',
+
+    // Card badges & tooltips
+    scoreBadge: '★ Score',
+    extraBadge: 'Extra',
+    redrawBadge: 'Redraw',
+    boundBadge: 'Bound',
+    markedBadge: 'Marked',
+    tipExtraTitle: 'Not in Combo',
+    tipExtraBody: 'Only cards forming the combo ({combo}) score and trigger crew.',
+    tipMarkedTitle: "Doflamingo's Strings",
+    tipMarkedBody: 'Cannot be redrawn. Your attack must include both marked cards.',
+    tipBrookTitle: "Brook's Encore",
+    tipBrookBody: 'This card will activate TWICE because of Brook!',
+    tipBuggyTitle: "Buggy's Chop",
+    tipBuggyBody: 'Counts as TWO cards of its number for combos this fight.',
+    tipBonusPwrTitle: 'Bonus Power',
+    tipBonusPwrBody: 'This card permanently adds +{n} extra Power when scored and +{n} Guard when kept.',
+    tipOpOpSuit: 'Op-Op Fruit: Click to choose suit.',
+    suitSuffix: '{name} suit',
+
+    // Mode Helper Bar
+    lawSelectPrompt: 'Law Room: Select 2 cards ({n}/2)',
+    lawReadyPrompt: 'Law Room: {a} ↔ {b} (Swap suit or number between them)',
+    sameSuit: 'Same Suit',
+    swapSuits: 'Swap Suits',
+    sameValue: 'Same Value',
+    swapValues: 'Swap Values',
+    buggyPrompt: 'Buggy Chop: Select 1 card in hand to count as TWO cards of its number for this fight.',
+    doubleCardBtn: 'Double Card',
+    usoppPickPrompt: 'Usopp Lie ({status}): Click any card in hand to shift its number (±2).',
+    usoppAwkStatus: 'Awakened: Never fails',
+    usoppFailStatus: '25% fail',
+    clearLieBtn: 'Clear Lie',
+    cancelBtn: 'Cancel',
+
+    // Boss Rule Statuses
+    conqCancelled: "Conqueror's Haki: {rule} CANCELLED this turn",
+    robinInactive: 'Robin Awakened: {rule} inactive on attack {n}',
+    bossRulePrefix: 'Boss Rule: {rule} — {desc}',
+    marineBindBadge: 'Marine: Binds {n} opening card{s}',
+    goalThreat: 'Deal {resolve} damage with {attacks} attack{s}. Next Strike: {strike}.',
+    zoroDreamHintBoss: '★ Blade Attack (Advances Zoro Dream!)',
+    zoroDreamHintNormal: 'Blade Attack (Zoro Dream: Bosses only)',
+    sanjiDreamHint: '★ All-Blue (Advances Sanji Dream!)',
+    extraCountTag: '+{n} Extra',
+    gear2Tag: 'Gear 2nd ×2',
+
+    // Port Shop
+    portHarbor: 'Port Harbor',
+    portTitle: '{arc} Port',
+    nextBossBtn: 'Next Boss →',
+    tavernTitle: 'Tavern (15 Coins Each)',
+    currentCrewDismiss: 'Current Crew (Dismiss loses Dream progress)',
+    dismissBtn: 'Dismiss',
+    noRecruits: 'No available recruits here (higher Bounty unlocks stronger crew).',
+    blackMarketTitle: 'Black Market (20 Coins)',
+    poneglyphName: 'Ancient Poneglyph ({n}/3)',
+    poneglyphDesc: "Counts toward Robin's Dream.",
+    soldOut: 'Sold out.',
+    trainingTitle: 'Training (+5 PWR, +1 Will · 15c+)',
+    shipyardTitle: 'Shipyard',
+    repairHullTitle: 'Repair 1 Hull',
+    repairHullDesc: 'Restore 1 ship hull ({hull}/{max}).',
+    maxHullTitle: 'Raise Max Hull to 6',
+    maxHullDesc: 'Once per run. Also gains +1 hull.',
+    portWelcomeTip: 'Welcome to Port! Spend Coins on new Crewmates (up to 5), Devil Fruits, Combo Training, or Hull repairs before sailing to the next Boss.',
+
+    // Boss Prep Modal
+    approachingBoss: 'Approaching Arc Boss',
+    bossPrepDesc: '{arc} Boss · {resolve} Resolve · {strike} Strike · Rule: {rule} ({desc})',
+    lieLowTitle: 'Lie Low',
+    lieLowDesc: 'Fight the boss at normal Resolve, Strike, and rewards.',
+    makeSceneTitle: 'Make a Scene!',
+    makeSceneDesc: 'Boss gets +25% Resolve & +4 Strike. Bounty & coin rewards DOUBLE!',
+
+    // Observation Haki & Usopp Modals
+    obsTitle: 'Observation Haki — Next 5 Cards',
+    obsConfirm: 'Confirm Order',
+    obsDesc: 'Drag and drop cards horizontally to reorder your draw pile. Leftmost card (#1) is drawn first.',
+    obsNextBadge: '#1 Next',
+    usoppModalTitle: "Usopp's Lie — Pick Fake Card",
+    usoppModalSub: 'Shift {rank} of {suit} by up to ±2 ({min}–{max} · {status}).',
+
+    // Settings & End Modals
+    settingsTitle: 'Settings',
+    closeBtn: 'Close',
+    masterVolume: 'Master Volume',
+    savedAuto: 'Saved automatically',
+    muteBtn: 'Mute',
+    unmuteBtn: 'Unmute',
+    mutedText: 'Muted',
+    animSpeed: 'Animation Speed',
+    speedSlow: '0.5× Slow',
+    speedNormal: '1.0× Normal',
+    speedTurbo: '3.0× Turbo',
+    languageLabel: 'Language',
+    tutorialBtn: 'Tutorial',
+    voyageLogTitle: 'Voyage Log',
+    victoryTitle: 'PIRATE KING!',
+    defeatedTitle: 'DEFEATED',
+    finalBountyLabel: 'Final Bounty',
+    highestEverLabel: 'Highest Ever',
+    newRecordBadge: 'NEW!',
+    newVoyageBtn: 'New Voyage',
+    lossRanOutAttacks: 'You ran out of attacks against {enemy} with {resolve} / {max} Resolve remaining.',
+    lossShipSank: "Your ship sank! {enemy}'s Strike ({strike}) broke through your Guard ({guard}) and dropped your Hull to 0.",
+    lossOutOfAttacksHull: 'You ran out of attacks against {enemy} and your ship Hull dropped to 0.',
+    winAllBosses: 'You defeated Blackbeard and conquered all 8 seas!',
+
+    // Tutorial
+    tutStepBadge: 'Step {n} / {total}',
+    tutSkip: 'Skip Tutorial',
+    tutBack: 'Back',
+    tutNext: 'Next →',
+    tutFinish: 'Start Fighting!',
+    tutSteps: [
+      {
+        title: '1. Beat the Boss',
+        body: "Drop the Boss's <strong>Resolve</strong> to <strong>0</strong> before your <strong>4 Attacks</strong> run out. Watch the red <strong>Boss Rule</strong> badge — every boss bends the rules!",
+      },
+      {
+        title: '2. Split Your Hand: Play vs. Keep',
+        body: 'Pick <strong>1–5 cards</strong> to play a poker-style combo (<strong>Click / Swipe ↑</strong>). Every card you <strong>leave in hand</strong> automatically becomes your <strong>Guard</strong>!',
+      },
+      {
+        title: '3. Power × Will = Damage',
+        body: "Your combo sets the base <strong>Power × Will</strong>, plus each card's number. Tap <strong>?</strong> in the top bar anytime to see every combo ranked highest to lowest.",
+      },
+      {
+        title: '4. Block the Enemy Strike',
+        body: 'If the Boss survives your attack, they hit back with their <strong>Strike</strong>. Keep <strong>Guard ≥ Strike</strong> to block it — otherwise you lose <strong>1 Ship Hull</strong> (0 Hull = Defeat).',
+      },
+      {
+        title: '5. Maneuver (2 Redraws Every Round)',
+        body: "Want better cards? <strong>Right-click / Swipe ↓</strong> on cards you don't want, then press <strong>Maneuver</strong> to swap them. Your 2 Maneuvers refresh every round!",
+      },
+      {
+        title: '6. Crewmates & Dreams',
+        body: "Your <strong>Crew</strong> boosts combos and <strong>lights up in gold</strong> when active. Complete each crewmate's <strong>Dream</strong> to <strong>Awaken</strong> them for the run. Hover or long-press any crewmate for details.",
+      },
+      {
+        title: '7. Captain Skill, Haki & Devil Fruits',
+        body: "Trigger your <strong>Captain Skill</strong>, spend <strong>Haki Charges</strong> (Armament Shield 1, Observation 2, Conqueror's 3 — earn +1 per boss defeated), or feed <strong>Devil Fruits</strong> to cards. Good luck, Captain!",
+      },
+    ],
+  },
+
+  'pt-BR': {
+    // Captain Selection
+    heroBadge: '8 Arcos · Conquiste Laugh Tale',
+    heroSubtitle: 'Divida sua mão entre <strong class="text-dark-primary">atacar</strong> o inimigo e <strong class="text-dark-secondary">proteger</strong> seu navio. Tripulantes evoluem realizando seus Sonhos.',
+    step1Captain: '1. Escolha seu Capitão',
+    step2Crew: '2. Escolha seu Tripulante Inicial (Espaço 1)',
+    setSail: 'Zarpar — {cap} & {crew}',
+    passiveLabel: 'Passiva:',
+    dreamLabel: 'Sonho:',
+    footer1Title: 'Atacar ou Defender',
+    footer1Body: 'Cartas jogadas atacam; cartas guardadas na mão viram sua Guarda contra o Golpe inimigo.',
+    footer2Title: 'Sua Tripulação Evolui',
+    footer2Body: 'Complete os Sonhos dos tripulantes para Despertá-los pelo resto da partida.',
+    footer3Title: 'O Poder Tem um Preço',
+    footer3Body: 'Uma 2ª Akuma no Mi destrói a carta; Frutas são desativadas em Tempestades e contra Blackbeard.',
+    footer4Title: 'Fama Traz Perigo',
+    footer4Body: 'Recompensas maiores desbloqueiam tripulantes mais fortes nas Tavernas dos Portos.',
+
+    // Top HUD & Tooltips
+    hullLabel: 'Casco:',
+    bountyLabel: 'Recompensa:',
+    coinsLabel: 'Moedas:',
+    drawLabel: 'Compra:',
+    discLabel: 'Desc:',
+    tipStageTitle: 'Mar e Fase Atual',
+    tipStageBody: 'Seu chefe atual na jornada de 8 arcos até Laugh Tale.',
+    tipHullTitle: 'Casco do Navio',
+    tipHullBody: 'A vida do seu navio. Se sua Guarda for menor que o Golpe do inimigo, você perde 1 de Casco. Com 0, a partida acaba.',
+    tipBountyTitle: 'Recompensa',
+    tipBountyBody: 'Sua pontuação total ao derrotar chefes. Recompensas maiores desbloqueiam tripulantes mais fortes nos Portos.',
+    tipCoinsTitle: 'Moedas',
+    tipCoinsBody: 'Usadas na Loja do Porto entre chefes para recrutar tripulantes, comprar Frutas, treinar combos e reparar o Casco.',
+    tipDrawTitle: 'Monte de Compra',
+    tipDrawBody: 'Cartas restantes no seu baralho de 32 cartas aguardando para serem compradas.',
+    tipDiscTitle: 'Monte de Descarte',
+    tipDiscBody: 'Cartas já jogadas ou trocadas nesta luta. Embaralha de volta na Compra quando acabar.',
+    combosHeader: 'Combos (Maior → Menor)',
+    logBtn: 'Histórico',
+    tipLogTitle: 'Diário de Bordo',
+    tipLogBody: 'Veja ações recentes do combate, progresso dos Sonhos e dano causado.',
+    settingsBtnTipTitle: 'Configurações',
+    settingsBtnTipBody: 'Ajuste volume, velocidade das animações, idioma ou reveja o tutorial.',
+    restartBtn: 'Reiniciar',
+    tipRestartTitle: 'Reiniciar Partida',
+    tipRestartBody: 'Apaga o progresso salvo e volta para a Seleção de Capitão.',
+
+    // Enemy & Crew
+    enemyResolve: 'Determinação do Chefe',
+    strikeLabel: 'Golpe',
+    blockedByGuard: 'Bloqueado pela Guarda',
+    detailsBtn: 'Detalhes',
+    crewSlotsTitle: 'Tripulação',
+    crewActive: 'Ativos',
+    crewOrderHint: 'Tripulantes ativam da esquerda para a direita ao Atacar e Defender',
+    doneBtn: 'Fechar',
+    slotEmpty: 'Espaço {n} · Vazio',
+    silencedLucci: 'SILENCIADO (Lucci)',
+    awakenedBadge: '★ DESPERTADO',
+    skillActiveNow: 'Habilidade (Ativa Agora)',
+    awakenedSkill: 'Habilidade Despertada',
+    dreamComplete: 'Completo ★',
+    awakenedReward: 'Recompensa ao Despertar:',
+
+    // Skills & Haki
+    skillsTitle: 'Habilidades',
+    tipHakiTitle: 'Cargas de Haki',
+    tipHakiBody: 'Comece com 1 carga de Haki. Ganhe +1 após cada chefe derrotado.',
+    tipArmTitle: 'Haki do Armamento: Guarda Dobrada (1 Carga)',
+    tipArmBody: 'Suas cartas ignoram penalidades neste turno e sua Guarda dobra.',
+    tipObsTitle: 'Haki da Observação (2 Cargas)',
+    tipObsBody: 'Veja as próximas 5 cartas do monte de compra e reordene como quiser.',
+    tipConqTitle: 'Haki do Conquistador (3 Cargas)',
+    tipConqBody: 'Cancela a regra do chefe neste turno.',
+    feedFruitBanner: 'Toque em uma carta para dar a Fruta',
+    feedFruitTipSuffix: 'Clique para dar a uma carta na mão. Aviso: uma 2ª fruta destrói a carta!',
+
+    // Command Deck
+    selectCards: 'Selecione 1–5 Cartas',
+    attackOutput: 'Dano do Ataque',
+    powerXWill: 'Poder × Vontade',
+    powerLabel: 'Poder',
+    willLabel: 'Vontade',
+    damageLabel: 'Dano',
+    playedAttackKeptGuard: 'Cartas jogadas atacam · Cartas na mão defendem',
+    guardLabel: 'Guarda',
+    keptLabel: 'Na mão',
+    guardBlocksStrike: 'Guarda Bloqueia o Golpe',
+    guardBelowStrike: 'Guarda < Golpe (-1 Casco se sobreviver)',
+    atkShort: 'Atq',
+    mnvShort: 'Man',
+    usoppLieBtn: 'Usopp: Mentir Valor',
+    tipUsoppTitle: 'Mentira do Usopp',
+    tipUsoppBody: 'Altera o número de 1 carta em até ±2 (entre 3 e 10) antes de atacar. 25% de chance de falhar (nunca falha Despertado).',
+    handLabel: 'Mão',
+    desktopHandHint: 'Clique / Arraste ↑: Jogar · Botão Dir. / Arraste ↓: Trocar',
+    mobileHandHint: 'Toque: Jogar · Arraste ↓: Trocar',
+    sortValue: 'Ordenar Valor',
+    tipSortValueTitle: 'Ordenar por Valor',
+    tipSortValueBody: 'Organiza sua mão do maior número (10) ao menor (3).',
+    sortSuit: 'Ordenar Naipe',
+    tipSortSuitTitle: 'Ordenar por Naipe',
+    tipSortSuitBody: 'Agrupa sua mão por naipe: Lâminas (♠), Punhos (♣), Berries (♦), Corações (♥).',
+    attackBtn: 'Atacar',
+    playSelected: 'Jogar selecionadas',
+    tipAttackTitle: 'Atacar',
+    tipAttackBody: 'Joga de 1 a 5 cartas selecionadas para causar dano. As outras cartas ficam na mão como Guarda.',
+    maneuverBtn: 'Manobra',
+    redrawLabel: 'Trocar',
+    tipManeuverTitle: 'Manobra',
+    tipManeuverBody: 'Descarta as cartas marcadas para troca e compra novas. Suas cartas de Ataque continuam selecionadas!',
+
+    // Card badges & tooltips
+    scoreBadge: '★ Conta',
+    extraBadge: 'Extra',
+    redrawBadge: 'Trocar',
+    boundBadge: 'Presa',
+    markedBadge: 'Marcada',
+    tipExtraTitle: 'Fora do Combo',
+    tipExtraBody: 'Apenas as cartas que formam o combo ({combo}) pontuam e ativam a tripulação.',
+    tipMarkedTitle: 'Fios do Doflamingo',
+    tipMarkedBody: 'Não pode ser trocada. Seu ataque precisa incluir as duas cartas marcadas.',
+    tipBrookTitle: 'Bis do Brook',
+    tipBrookBody: 'Esta carta vai ativar DUAS VEZES por causa do Brook!',
+    tipBuggyTitle: 'Corte do Buggy',
+    tipBuggyBody: 'Conta como DUAS cartas do mesmo número para combos nesta luta.',
+    tipBonusPwrTitle: 'Poder Bônus',
+    tipBonusPwrBody: 'Esta carta adiciona permanentemente +{n} de Poder ao pontuar e +{n} de Guarda ao ficar na mão.',
+    tipOpOpSuit: 'Fruta Op-Op: Clique para escolher o naipe.',
+    suitSuffix: 'Naipe {name}',
+
+    // Mode Helper Bar
+    lawSelectPrompt: 'Room do Law: Selecione 2 cartas ({n}/2)',
+    lawReadyPrompt: 'Room do Law: {a} ↔ {b} (Troque o naipe ou número entre elas)',
+    sameSuit: 'Mesmo Naipe',
+    swapSuits: 'Trocar Naipes',
+    sameValue: 'Mesmo Valor',
+    swapValues: 'Trocar Valores',
+    buggyPrompt: 'Chop do Buggy: Selecione 1 carta na mão para contar como DUAS do mesmo número nesta luta.',
+    doubleCardBtn: 'Dobrar Carta',
+    usoppPickPrompt: 'Mentira do Usopp ({status}): Clique em qualquer carta na mão para alterar o valor (±2).',
+    usoppAwkStatus: 'Despertado: Nunca falha',
+    usoppFailStatus: '25% de falha',
+    clearLieBtn: 'Limpar Mentira',
+    cancelBtn: 'Cancelar',
+
+    // Boss Rule Statuses
+    conqCancelled: 'Haki do Conquistador: {rule} CANCELADA neste turno',
+    robinInactive: 'Robin Despertada: {rule} inativa no ataque {n}',
+    bossRulePrefix: 'Regra do Chefe: {rule} — {desc}',
+    marineBindBadge: 'Marinha: Prende {n} carta{s} inicial',
+    goalThreat: 'Cause {resolve} de dano com {attacks} ataque{s}. Próximo Golpe: {strike}.',
+    zoroDreamHintBoss: '★ Ataque de Lâminas (Avança Sonho do Zoro!)',
+    zoroDreamHintNormal: 'Ataque de Lâminas (Sonho do Zoro: só Chefes)',
+    sanjiDreamHint: '★ All-Blue (Avança Sonho do Sanji!)',
+    extraCountTag: '+{n} Extra',
+    gear2Tag: 'Gear 2nd ×2',
+
+    // Port Shop
+    portHarbor: 'Porto',
+    portTitle: 'Porto de {arc}',
+    nextBossBtn: 'Próximo Chefe →',
+    tavernTitle: 'Taverna (15 Moedas cada)',
+    currentCrewDismiss: 'Tripulação Atual (Dispensar perde o progresso do Sonho)',
+    dismissBtn: 'Dispensar',
+    noRecruits: 'Sem recrutas disponíveis aqui (Recompensa maior libera tripulantes mais fortes).',
+    blackMarketTitle: 'Mercado Negro (20 Moedas)',
+    poneglyphName: 'Poneglyph Antigo ({n}/3)',
+    poneglyphDesc: 'Conta para o Sonho da Robin.',
+    soldOut: 'Esgotado.',
+    trainingTitle: 'Treino (+5 Poder, +1 Vontade · 15c+)',
+    shipyardTitle: 'Estaleiro',
+    repairHullTitle: 'Reparar 1 Casco',
+    repairHullDesc: 'Restaura 1 ponto de casco ({hull}/{max}).',
+    maxHullTitle: 'Aumentar Casco Máx. para 6',
+    maxHullDesc: 'Uma vez por partida. Também cura +1 de casco.',
+    portWelcomeTip: 'Bem-vindo ao Porto! Gaste Moedas em novos Tripulantes (até 5), Akuma no Mi, Treino de Combos ou reparos no Casco antes do próximo Chefe.',
+
+    // Boss Prep Modal
+    approachingBoss: 'Chefe do Arco à Frente',
+    bossPrepDesc: 'Chefe de {arc} · {resolve} Determinação · {strike} Golpe · Regra: {rule} ({desc})',
+    lieLowTitle: 'Passar Discreto',
+    lieLowDesc: 'Enfrente o chefe com Determinação, Golpe e recompensas normais.',
+    makeSceneTitle: 'Fazer Escândalo!',
+    makeSceneDesc: 'Chefe ganha +25% Determinação e +4 Golpe. Recompensa e Moedas em DOBRO!',
+
+    // Observation Haki & Usopp Modals
+    obsTitle: 'Haki da Observação — Próximas 5 Cartas',
+    obsConfirm: 'Confirmar Ordem',
+    obsDesc: 'Arraste e solte as cartas na horizontal para ordenar sua compra. A da esquerda (#1) será comprada primeiro.',
+    obsNextBadge: '#1 Próxima',
+    usoppModalTitle: 'Mentira do Usopp — Escolha a Carta Falsa',
+    usoppModalSub: 'Altere {rank} de {suit} em até ±2 ({min}–{max} · {status}).',
+
+    // Settings & End Modals
+    settingsTitle: 'Configurações',
+    closeBtn: 'Fechar',
+    masterVolume: 'Volume Geral',
+    savedAuto: 'Salvo automaticamente',
+    muteBtn: 'Silenciar',
+    unmuteBtn: 'Ativar Som',
+    mutedText: 'Mudo',
+    animSpeed: 'Velocidade das Animações',
+    speedSlow: '0.5× Lento',
+    speedNormal: '1.0× Normal',
+    speedTurbo: '3.0× Turbo',
+    languageLabel: 'Idioma',
+    tutorialBtn: 'Tutorial',
+    voyageLogTitle: 'Diário de Bordo',
+    victoryTitle: 'REI DOS PIRATAS!',
+    defeatedTitle: 'DERROTA',
+    finalBountyLabel: 'Recompensa Final',
+    highestEverLabel: 'Recorde Máximo',
+    newRecordBadge: 'NOVO!',
+    newVoyageBtn: 'Nova Viagem',
+    lossRanOutAttacks: 'Seus ataques acabaram contra {enemy} faltando {resolve} / {max} de Determinação.',
+    lossShipSank: 'Seu navio afundou! O Golpe de {enemy} ({strike}) furou sua Guarda ({guard}) e zerou seu Casco.',
+    lossOutOfAttacksHull: 'Seus ataques acabaram contra {enemy} e seu Casco chegou a 0.',
+    winAllBosses: 'Você derrotou Blackbeard e conquistou todos os 8 mares!',
+
+    // Tutorial
+    tutStepBadge: 'Passo {n} / {total}',
+    tutSkip: 'Pular Tutorial',
+    tutBack: 'Voltar',
+    tutNext: 'Próximo →',
+    tutFinish: 'Começar Luta!',
+    tutSteps: [
+      {
+        title: '1. Derrote o Chefe',
+        body: 'Zere a <strong>Determinação</strong> do Chefe antes que seus <strong>4 Ataques</strong> acabem. Fique de olho na <strong>Regra do Chefe</strong> em vermelho — cada chefe muda o jogo!',
+      },
+      {
+        title: '2. Divida a Mão: Atacar vs. Guardar',
+        body: 'Escolha de <strong>1 a 5 cartas</strong> para fazer um combo (<strong>Clique / Arraste ↑</strong>). Toda carta que ficar <strong>na mão</strong> vira sua <strong>Guarda</strong> automaticamente!',
+      },
+      {
+        title: '3. Poder × Vontade = Dano',
+        body: 'Seu combo define o <strong>Poder × Vontade</strong> base, somado ao valor de cada carta. Clique no <strong>?</strong> no topo a qualquer momento para ver todos os combos.',
+      },
+      {
+        title: '4. Bloqueie o Golpe Inimigo',
+        body: 'Se o Chefe sobreviver ao ataque, ele contra-ataca com seu <strong>Golpe</strong>. Mantenha <strong>Guarda ≥ Golpe</strong> para bloquear — senão perde <strong>1 Casco</strong> (0 Casco = Derrota).',
+      },
+      {
+        title: '5. Manobra (2 Trocas por Rodada)',
+        body: 'Quer cartas melhores? Clique com o <strong>botão direito / Arraste ↓</strong> nas cartas indesejadas e aperte <strong>Manobra</strong>. Suas 2 Manobras recarregam toda rodada!',
+      },
+      {
+        title: '6. Tripulação e Sonhos',
+        body: 'Sua <strong>Tripulação</strong> turbina combos e <strong>brilha em dourado</strong> quando ativa. Complete o <strong>Sonho</strong> de cada um para <strong>Despertá-lo</strong>. Passe o mouse ou segure para ver detalhes.',
+      },
+      {
+        title: '7. Capitão, Haki e Akuma no Mi',
+        body: 'Use sua habilidade de <strong>Capitão</strong>, gaste <strong>Cargas de Haki</strong> (Armamento 1, Observação 2, Conquistador 3 — ganhe +1 por chefe derrotado) ou dê <strong>Akuma no Mi</strong> às cartas. Boa sorte, Capitão!',
+      },
+    ],
+  },
+};
+
+const PT_SUITS = {
+  blades: 'Lâminas',
+  fists: 'Punhos',
+  berries: 'Berries',
+  hearts: 'Corações',
+};
+
+const PT_HANDS = {
+  FIVE_OF_A_KIND: { name: 'Quina', desc: '5 cartas do mesmo número' },
+  OVERDRIVE: { name: 'Overdrive', desc: '5 cartas seguidas do mesmo naipe' },
+  CORE: { name: 'Quadra', desc: '4 cartas do mesmo número' },
+  FULL_CREW: { name: 'Tripulação Cheia', desc: 'Trinca + Par (3 de um número + 2 de outro)' },
+  MONOCHROME: { name: 'Cor Única', desc: '5 cartas do mesmo naipe' },
+  ESCALATION: { name: 'Sequência', desc: '5 números seguidos' },
+  TRIAD: { name: 'Trinca', desc: '3 cartas do mesmo número' },
+  DOUBLE_MATCH: { name: 'Dois Pares', desc: '2 Pares diferentes (4 cartas)' },
+  ALL_HANDS: { name: 'Todos os Naipes', desc: '4 cartas, 1 de cada naipe' },
+  MATCH: { name: 'Par', desc: '2 cartas do mesmo número' },
+  SOLO: { name: 'Solo', desc: 'Apenas a carta mais alta pontua' },
+};
+
+const PT_CAPTAINS = {
+  luffy: {
+    title: 'Capitão dos Chapéus de Palha',
+    activeDesc: 'Gaste 1 ataque para dobrar seu multiplicador de Vontade no próximo ataque.',
+    passiveDesc: 'O raio de Enel não pode destruir suas cartas.',
+  },
+  law: {
+    title: 'Cirurgião da Morte',
+    activeDesc: 'Uma vez por luta, troque o número ou o naipe de 2 cartas na sua mão.',
+    passiveDesc: 'As trocas duram até o fim da luta.',
+  },
+  buggy: {
+    title: 'Palhaço Gênio',
+    activeDesc: 'Uma vez por luta, escolha 1 carta na mão para contar como DUAS do mesmo número em combos (sozinha já faz um Par).',
+    passiveDesc: 'O efeito dura até o fim da luta.',
+  },
+};
+
+const PT_CREW = {
+  zoro: {
+    role: 'Espadachim',
+    effectText: 'Cada ♠ Lâmina no combo dá +2 Vontade. Ao bloquear um Golpe, cada ♠ na mão reflete 10% do dano do ataque.',
+    dreamText: 'Derrote 3 chefes usando um combo com 2+ ♠ Lâminas',
+    awakenedText: 'Cada ♠ Lâmina no combo conta seu Poder duas vezes e dá +4 Vontade.',
+  },
+  nami: {
+    role: 'Navegadora',
+    effectText: 'Cada ♦ Berry no combo dá +1 Moeda.',
+    dreamText: 'Ganhe 20 Moedas com cartas ♦ Berries',
+    awakenedText: 'Cada ♦ Berry no combo dá +2 Moedas.',
+  },
+  usopp: {
+    role: 'Atirador',
+    effectText: 'Altere o número de 1 carta em até ±2 (entre 3 e 10) antes de atacar. 25% de chance de falhar.',
+    dreamText: 'Vença uma luta no seu último ataque',
+    awakenedText: 'Seu número falso nunca falha.',
+  },
+  sanji: {
+    role: 'Cozinheiro',
+    effectText: 'Após cada vitória, 1 carta do seu ataque vencedor ganha +5 de Poder permanentemente.',
+    dreamText: 'All-Blue: Jogue um ataque com 5 cartas azuis ♠ (Lâminas)',
+    awakenedText: 'Após cada vitória, 2 cartas do seu ataque vencedor ganham +10 de Poder permanentemente.',
+  },
+  chopper: {
+    role: 'Médico',
+    effectText: 'Remove automaticamente 1 Prisão por luta. Se perdeu Casco, cura +1 de Casco ao vencer.',
+    dreamText: 'Remova 10 Prisões',
+    awakenedText: 'Remove automaticamente TODAS as Prisões em toda luta.',
+  },
+  robin: {
+    role: 'Arqueóloga',
+    effectText: 'Revela regras de Chefes futuros antecipadamente.',
+    dreamText: 'Colete 3 Poneglyphs',
+    awakenedText: 'Regras de Chefe ficam DESATIVADAS no seu 2º e 4º ataques.',
+  },
+  franky: {
+    role: 'Carpinteiro',
+    effectText: 'Jogue 5 cartas em um ataque para multiplicar sua Vontade total por ×1.5.',
+    dreamText: 'Jogue 4 ataques usando 5 cartas',
+    awakenedText: 'Jogue 5 cartas em um ataque para multiplicar sua Vontade total por ×2.',
+  },
+  brook: {
+    role: 'Músico',
+    effectText: 'A PRIMEIRA carta do combo que você selecionar ativa duas vezes (Poder e bônus de tripulação contam 2×).',
+    dreamText: 'Ative 10 acertos extras de cartas',
+    awakenedText: 'Tanto a PRIMEIRA quanto a ÚLTIMA carta do combo selecionadas ativam duas vezes.',
+  },
+  jinbe: {
+    role: 'Timoneiro',
+    effectText: 'Se suas cartas guardadas bloquearem o Golpe inimigo, multiplica sua Vontade total por ×1.5.',
+    dreamText: 'Bloqueie 5 Golpes inimigos',
+    awakenedText: 'Se suas cartas guardadas bloquearem o Golpe inimigo, multiplica sua Vontade total por ×2.',
+  },
+  ace: {
+    role: 'Punhos de Fogo',
+    effectText: 'Cada ♥ Coração no combo dá +2 Vontade.',
+    dreamText: 'Use 20 ♥ Corações em combos',
+    awakenedText: 'Cada ♥ Coração no combo conta seu Poder duas vezes e dá +4 Vontade.',
+  },
+  hancock: {
+    role: 'Imperatriz',
+    effectText: 'Multiplica sua Vontade total por ×1.5 em Trinca, Tripulação Cheia, Quadra ou Quina.',
+    dreamText: 'Jogue 4 combos de Trinca ou superior',
+    awakenedText: 'Multiplica sua Vontade total por ×2.25 em Trinca, Tripulação Cheia, Quadra ou Quina.',
+  },
+};
+
+const PT_FRUITS = {
+  gum_gum: {
+    name: 'Fruta Gum-Gum',
+    cardEffect: 'Permite que uma Sequência de 5 cartas pule 1 número faltando (ex: 4-5-6-8-9).',
+  },
+  flame_flame: {
+    name: 'Fruta Flame-Flame',
+    cardEffect: 'Destrói esta carta após pontuar e passa permanentemente o Poder dela para a carta vizinha.',
+  },
+  chop_chop: {
+    name: 'Fruta Chop-Chop',
+    cardEffect: 'Divide uma carta (6 ou maior) em duas cartas permanentes com metade do número, arredondado para baixo (mesmo naipe).',
+  },
+  op_op: {
+    name: 'Fruta Op-Op',
+    cardEffect: 'Naipe curinga — você escolhe o naipe dela toda vez que jogar.',
+  },
+};
+
+const PT_RULES = {
+  buggy_rule: { name: 'Truque Chop-Chop', desc: 'Ataques Solo e Par causam 30% menos dano.' },
+  arlong_rule: { name: 'Ganância de Berries', desc: 'Cartas ♦ não dão Poder nem Guarda.' },
+  crocodile_rule: { name: 'Dreno do Deserto', desc: 'Atacar sem ♥ custa 1 Manobra na próxima rodada.' },
+  enel_rule: { name: 'El Thor', desc: 'Antes de cada golpe, uma carta guardada aleatória é destruída nesta luta (Luffy é imune).' },
+  lucci_rule: { name: 'Silêncio Rokushiki', desc: 'No seu N-ésimo ataque, o tripulante no espaço N fica silenciado.' },
+  akainu_rule: { name: 'Expurgo de Magma', desc: 'Cartas trocadas com Manobra são removidas pelo resto da partida.' },
+  doflamingo_rule: { name: 'Fios Parasitas', desc: 'Marca 2 cartas na mão; elas não podem ser trocadas e seu ataque precisa incluir ambas.' },
+  kaido_rule: { name: 'Escamas de Dragão', desc: 'Recupera 10% da Determinação máxima após cada ataque que sobreviver.' },
+  blackbeard_rule: { name: 'Vórtice Sombrio', desc: 'Todos os efeitos de Akuma no Mi ficam desativados.' },
+};
+
+const PT_DEBUFFS = {
+  seastone_bind: {
+    name: 'Prisão de Kairoseki',
+    desc: 'Ainda conta para formar combos, mas não dá Poder nem Guarda, desativa a tripulação no ataque e perde o efeito de Fruta até ser curada.',
+  },
+};
+
+export function t(key, vars = {}) {
+  const dict = UI_STRINGS[currentLang] || UI_STRINGS.en;
+  let str = dict[key] ?? UI_STRINGS.en[key] ?? key;
+  if (typeof str !== 'string') return str;
+  for (const [k, v] of Object.entries(vars)) {
+    str = str.replaceAll(`{${k}}`, String(v));
+  }
+  return str;
+}
+
+export function tSuitName(suitId) {
+  if (currentLang === 'pt-BR' && PT_SUITS[suitId]) return PT_SUITS[suitId];
+  return suitId.charAt(0).toUpperCase() + suitId.slice(1);
+}
+
+export function tHand(hand) {
+  if (currentLang === 'pt-BR' && PT_HANDS[hand.id]) {
+    return { ...hand, ...PT_HANDS[hand.id] };
+  }
+  return hand;
+}
+
+export function tCaptain(cap) {
+  if (currentLang === 'pt-BR' && PT_CAPTAINS[cap.id]) {
+    return { ...cap, ...PT_CAPTAINS[cap.id] };
+  }
+  return cap;
+}
+
+export function tCrew(m) {
+  if (currentLang === 'pt-BR' && PT_CREW[m.id]) {
+    return { ...m, ...PT_CREW[m.id] };
+  }
+  return m;
+}
+
+export function tFruit(f) {
+  if (currentLang === 'pt-BR' && PT_FRUITS[f.id]) {
+    return { ...f, ...PT_FRUITS[f.id] };
+  }
+  return f;
+}
+
+export function tRule(rule) {
+  if (!rule) return rule;
+  if (currentLang === 'pt-BR' && PT_RULES[rule.id]) {
+    return { ...rule, ...PT_RULES[rule.id] };
+  }
+  return rule;
+}
+
+export function tDebuff(d) {
+  if (!d) return d;
+  if (currentLang === 'pt-BR' && PT_DEBUFFS[d.id]) {
+    return { ...d, ...PT_DEBUFFS[d.id] };
+  }
+  return d;
+}
+
+export function applyStaticTranslations() {
+  document.documentElement.lang = currentLang;
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    if (key) el.textContent = t(key);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+    const key = el.dataset.i18nHtml;
+    if (key) el.innerHTML = t(key);
+  });
+  document.querySelectorAll('[data-i18n-tip-title]').forEach((el) => {
+    const key = el.dataset.i18nTipTitle;
+    if (key) el.dataset.tipTitle = t(key);
+  });
+  document.querySelectorAll('[data-i18n-tip]').forEach((el) => {
+    const key = el.dataset.i18nTip;
+    if (key) el.dataset.tip = t(key);
+  });
+}

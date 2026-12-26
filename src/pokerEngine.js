@@ -195,25 +195,7 @@ export function evaluatePokerHand(cards, options = {}) {
     };
   }
 
-  // 2. Core: 4 cards of the same value
-  if (topCount >= 4) {
-    return {
-      handType: HAND_TYPES.CORE,
-      scoringIndices: [...groups[0].indices].sort((a, b) => a - b),
-      effectiveCards,
-    };
-  }
-
-  // 3. Full Crew: Triad + Match (3 of one value + 2 of another)
-  if (topCount === 3 && secondCount >= 2) {
-    return {
-      handType: HAND_TYPES.FULL_CREW,
-      scoringIndices: [...groups[0].indices, ...groups[1].indices].sort((a, b) => a - b),
-      effectiveCards,
-    };
-  }
-
-  // 4. Monochrome: 5 cards of the same suit
+  // 2. Monochrome: 5 cards of the same suit (0.10% in 32-card deck — rarer than Core!)
   if (isMonochrome) {
     for (const c of effectiveCards) {
       if (isCardFruitActive(c, globalFruitsOff, armamentActive) && c.devilFruit === 'op_op' && !c.chosenSuit) {
@@ -223,6 +205,24 @@ export function evaluatePokerHand(cards, options = {}) {
     return {
       handType: HAND_TYPES.MONOCHROME,
       scoringIndices: [0, 1, 2, 3, 4],
+      effectiveCards,
+    };
+  }
+
+  // 3. Core: 4 cards of the same value (0.11%)
+  if (topCount >= 4) {
+    return {
+      handType: HAND_TYPES.CORE,
+      scoringIndices: [...groups[0].indices].sort((a, b) => a - b),
+      effectiveCards,
+    };
+  }
+
+  // 4. Full Crew: Triad + Match (0.67%)
+  if (topCount === 3 && secondCount >= 2) {
+    return {
+      handType: HAND_TYPES.FULL_CREW,
+      scoringIndices: [...groups[0].indices, ...groups[1].indices].sort((a, b) => a - b),
       effectiveCards,
     };
   }

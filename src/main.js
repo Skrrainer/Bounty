@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=47';
+} from './gameData.js?v=51';
 import {
   computeGuard,
   createStandardDeck,
@@ -20,13 +20,28 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=47';
+} from './pokerEngine.js?v=51';
 import { audio } from './audioManager.js?v=19';
+import {
+  applyStaticTranslations,
+  getLang,
+  setLang,
+  t,
+  tCaptain,
+  tCrew,
+  tDebuff,
+  tFruit,
+  tHand,
+  tRule,
+  tSuitName,
+} from './i18n.js?v=51';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
 const ANIM_SPEED_KEY = 'grand_line_gamble_anim_speed';
 const BEST_BOUNTY_KEY = 'grand_line_gamble_best_bounty';
+const TUTORIAL_DONE_KEY = 'grand_line_gamble_tutorial_done';
+const PORT_TIP_DONE_KEY = 'grand_line_gamble_port_tip_done';
 
 const ANIM_SPEED_STEPS = [0.5, 0.75, 1, 2, 3];
 let animSpeed = (() => {
@@ -135,6 +150,7 @@ function restartRun() {
   if ($('boss-prep-modal')) $('boss-prep-modal').hidden = true;
   if ($('observation-modal')) $('observation-modal').hidden = true;
   if ($('usopp-lie-modal')) $('usopp-lie-modal').hidden = true;
+  if ($('tutorial-overlay')) $('tutorial-overlay').hidden = true;
   if ($('settings-modal')) $('settings-modal').hidden = true;
   if ($('info-modal')) $('info-modal').hidden = true;
   $('crew-drawer-shell')?.removeAttribute('data-mobile-open');
@@ -181,7 +197,8 @@ function renderCaptainSelection() {
   const capGrid = $('captain-cards-grid');
   capGrid.innerHTML = '';
 
-  Object.values(CAPTAINS).forEach((cap) => {
+  Object.values(CAPTAINS).forEach((rawCap) => {
+    const cap = tCaptain(rawCap);
     const selected = setupCaptainId === cap.id;
     const shortName = cap.name.split(' ').slice(-1)[0];
     const card = document.createElement('button');
@@ -203,7 +220,7 @@ function renderCaptainSelection() {
         </div>
         <div class="hidden md:block rounded-md bg-dark-surface-dim border border-dark-outline-variant p-2.5 space-y-1 text-body-sm">
           <div><strong class="text-gold">${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>
-          <div class="text-dark-on-surface-variant"><strong>Passive:</strong> ${cap.passiveDesc}</div>
+          <div class="text-dark-on-surface-variant"><strong>${t('passiveLabel')}</strong> ${cap.passiveDesc}</div>
         </div>
       </div>
     `;
@@ -217,10 +234,10 @@ function renderCaptainSelection() {
 
   const mobileCapDetail = $('mobile-captain-detail');
   if (mobileCapDetail) {
-    const cap = CAPTAINS[setupCaptainId];
+    const cap = tCaptain(CAPTAINS[setupCaptainId]);
     mobileCapDetail.innerHTML = `
       <div><strong class="text-gold">${cap.name} — ${cap.activeName}:</strong> <span class="text-dark-on-surface">${cap.activeDesc}</span></div>
-      <div class="text-dark-on-surface-variant"><strong>Passive:</strong> ${cap.passiveDesc}</div>
+      <div class="text-dark-on-surface-variant"><strong>${t('passiveLabel')}</strong> ${cap.passiveDesc}</div>
     `;
   }
 
@@ -231,7 +248,8 @@ function renderCaptainSelection() {
     if (!starters.some((m) => m.id === setupStarterCrewId)) {
       setupStarterCrewId = starters[0]?.id || 'zoro';
     }
-    starters.forEach((m) => {
+    starters.forEach((rawM) => {
+      const m = tCrew(rawM);
       const selected = setupStarterCrewId === m.id;
       const card = document.createElement('button');
       card.type = 'button';
@@ -252,7 +270,7 @@ function renderCaptainSelection() {
           </div>
         </div>
         <div class="hidden md:block text-[11px] text-dark-on-surface-variant leading-snug line-clamp-3">${m.effectText}</div>
-        <div class="hidden md:block text-[10px] text-gold leading-tight">Dream: ${m.dreamText}</div>
+        <div class="hidden md:block text-[10px] text-gold leading-tight">${t('dreamLabel')} ${m.dreamText}</div>
       `;
       card.addEventListener('click', () => {
         setupStarterCrewId = m.id;
@@ -265,17 +283,17 @@ function renderCaptainSelection() {
 
   const mobileCrewDetail = $('mobile-crew-detail');
   if (mobileCrewDetail) {
-    const m = CREW_CATALOG[setupStarterCrewId];
+    const m = tCrew(CREW_CATALOG[setupStarterCrewId]);
     mobileCrewDetail.innerHTML = `
       <div><strong class="text-dark-secondary">${m.name} (${m.role}):</strong> <span class="text-dark-on-surface">${m.effectText}</span></div>
-      <div class="text-gold"><strong>Dream:</strong> ${m.dreamText}</div>
+      <div class="text-gold"><strong>${t('dreamLabel')}</strong> ${m.dreamText}</div>
     `;
   }
 
   const capShort = CAPTAINS[setupCaptainId].name.split(' ').slice(-1)[0];
   const crewShort = CREW_CATALOG[setupStarterCrewId].name.split(' ').slice(-1)[0];
   const label = $('start-run-label');
-  if (label) label.textContent = `Set Sail — ${capShort} & ${crewShort}`;
+  if (label) label.textContent = t('setSail', { cap: capShort, crew: crewShort });
   const startBtn = $('start-run-btn');
   if (startBtn) startBtn.onclick = () => startRun(setupCaptainId, setupStarterCrewId);
 }
@@ -677,8 +695,15 @@ function enterSpace(spaceId) {
 function openBossPrepModal() {
   const arc = ARCS[state.arcIndex];
   const boss = getArcBoss(state.arcIndex);
-  $('prep-boss-name').textContent = `${arc.name} Boss: ${boss.name}`;
-  $('prep-boss-desc').textContent = `Resolve: ${boss.resolve} · Strike: ${boss.strike} · Rule: ${boss.rule.desc}`;
+  const lr = tRule(boss.rule);
+  $('prep-boss-name').textContent = `${arc.name} · ${boss.name}`;
+  $('prep-boss-desc').textContent = t('bossPrepDesc', {
+    arc: arc.name,
+    resolve: boss.resolve,
+    strike: boss.strike,
+    rule: lr.name,
+    desc: lr.desc,
+  });
   $('boss-prep-modal').hidden = false;
 }
 
@@ -735,12 +760,13 @@ function startCombat(encounter) {
     maxResolve: encounter.enemy.resolve,
     currentStrike: rollNextStrike(encounter.enemy.baseStrike),
     attacksLeft: 4,
-    maneuversLeft: 3,
+    maneuversLeft: 2,
     drawPile,
     hand,
     discardPile: [],
     selectedUids: [],
     redrawUids: [],
+    lawSwapUids: [],
     markedUids: [], // Doflamingo marks 2 held cards
     lieOverrides: {},
     luffyDoubleWill: false,
@@ -762,6 +788,7 @@ function startCombat(encounter) {
 
   showView('combat');
   renderCombat();
+  maybeStartFirstTimeTutorial();
 }
 
 function applyDoflamingoMarks() {
@@ -888,7 +915,12 @@ function renderCombat() {
     $('combat-hazard-badge').textContent = c.isStormFight ? 'Storm: Fruits Off' : 'Blackbeard: Fruits Off';
   }
 
-  $('combat-goal-threat').textContent = `Deal ${c.resolve} damage with ${c.attacksLeft} attack${c.attacksLeft === 1 ? '' : 's'}. Next Strike: ${c.currentStrike}.`;
+  $('combat-goal-threat').textContent = t('goalThreat', {
+    resolve: c.resolve,
+    attacks: c.attacksLeft,
+    s: c.attacksLeft === 1 ? '' : 's',
+    strike: c.currentStrike,
+  });
   $('abilities-panel').hidden = false;
   if (c.isFirstFightTutorial) {
     $('combat-tutorial-hint').hidden = false;
@@ -908,17 +940,19 @@ function renderCombat() {
 
   const ruleBadge = $('enemy-rule-badge');
   if (c.enemy.rule) {
-    ruleBadge.dataset.tipTitle = c.enemy.rule.name;
-    ruleBadge.dataset.tip = c.enemy.rule.desc;
+    const lr = tRule(c.enemy.rule);
+    ruleBadge.dataset.tipTitle = lr.name;
+    ruleBadge.dataset.tip = lr.desc;
     ruleBadge.textContent = c.conquerorActive
-      ? `Conqueror's Haki: ${c.enemy.rule.name} CANCELLED this turn`
+      ? t('conqCancelled', { rule: lr.name })
       : !bossRuleActive
-      ? `Robin Awakened: ${c.enemy.rule.name} inactive on attack ${attackNum}`
-      : `Boss Rule: ${c.enemy.rule.name} — ${c.enemy.rule.desc}`;
+      ? t('robinInactive', { rule: lr.name, n: attackNum })
+      : t('bossRulePrefix', { rule: lr.name, desc: lr.desc });
   } else {
-    ruleBadge.dataset.tipTitle = 'Marine Hazard';
-    ruleBadge.dataset.tip = DEBUFF_TYPES.seastone_bind.desc;
-    ruleBadge.textContent = `Marine: Binds ${c.bindCount} opening card${c.bindCount > 1 ? 's' : ''}`;
+    const ld = tDebuff(DEBUFF_TYPES.seastone_bind);
+    ruleBadge.dataset.tipTitle = ld.name;
+    ruleBadge.dataset.tip = ld.desc;
+    ruleBadge.textContent = t('marineBindBadge', { n: c.bindCount, s: c.bindCount > 1 ? 's' : '' });
   }
 
   // Compute live preview BEFORE rendering Crew Slots so active crew buffs light up directly on their slots
@@ -1008,9 +1042,10 @@ function renderCombat() {
       slot.className = 'h-full min-h-20 lg:min-h-32 rounded-md bg-dark-surface-container-low border border-dashed border-dark-outline-variant p-2.5 lg:p-gutter-md flex flex-col items-center justify-center gap-gutter-xs';
       slot.innerHTML = `
         <span class="material-symbols-outlined text-title-md text-dark-outline" aria-hidden="true">person_add</span>
-        <span class="font-label text-label-sm text-dark-outline">Slot ${i + 1} · Empty</span>
+        <span class="font-label text-label-sm text-dark-outline">${t('slotEmpty', { n: i + 1 })}</span>
       `;
     } else {
+      const lm = tCrew(m);
       const isSilenced = i === silencedSlotIdx;
       slot.className = `relative h-full rounded-md bg-dark-surface-container-high border transition-all ${
         isSilenced
@@ -1030,11 +1065,11 @@ function renderCombat() {
               <h3 class="font-title text-label-lg lg:text-title-md text-dark-on-surface truncate">${m.name.split(' ').slice(-1)[0]}</h3>
               <span class="font-mono text-[11px] lg:text-mono-sm ${m.awakened ? 'text-gold font-bold' : 'text-dark-secondary'} tabular-nums">${m.awakened ? '★' : `${m.progress}/${m.dreamTarget}`}</span>
             </div>
-            <span class="font-label text-[10px] lg:text-label-sm text-dark-tertiary truncate">${m.role}</span>
+            <span class="font-label text-[10px] lg:text-label-sm text-dark-tertiary truncate">${lm.role}</span>
           </div>
         </header>
         <p class="font-body text-[11px] lg:text-body-sm text-dark-on-surface text-pretty leading-snug">
-          ${isSilenced ? 'SILENCED (Lucci)' : m.awakened ? m.awakenedText : m.effectText}
+          ${isSilenced ? t('silencedLucci') : m.awakened ? lm.awakenedText : lm.effectText}
         </p>
         <div class="flex items-center justify-between gap-1 pt-0.5">
           ${activeBuff ? `<span class="px-2 py-0.5 rounded-full bg-gold text-on-gold font-mono text-[10px] font-bold leading-none">${activeBuff.full}</span>` : '<span></span>'}
@@ -1060,9 +1095,9 @@ function renderCombat() {
 
   // Captain Power (icon-only circle)
   const capBtn = $('captain-power-btn');
-  const capInfo = CAPTAINS[state.captainId];
+  const capInfo = tCaptain(CAPTAINS[state.captainId]);
   capBtn.dataset.tipTitle = `${capInfo.name} — ${capInfo.activeName}`;
-  capBtn.dataset.tip = `${capInfo.activeDesc} Passive: ${capInfo.passiveDesc}`;
+  capBtn.dataset.tip = `${capInfo.activeDesc} ${t('passiveLabel')} ${capInfo.passiveDesc}`;
   if (state.captainId === 'luffy') {
     capBtn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">electric_bolt</span>`;
     capBtn.disabled = c.luffyDoubleWill || c.attacksLeft < 2;
@@ -1090,14 +1125,14 @@ function renderCombat() {
   fruitBar.innerHTML = '';
   $('fruit-target-banner').hidden = c.mode !== 'feed_fruit';
   state.fruits.forEach((fId, idx) => {
-    const f = DEVIL_FRUITS[fId];
+    const f = tFruit(DEVIL_FRUITS[fId]);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.ariaLabel = f.name;
     btn.className = `w-8 h-8 rounded-full inline-flex items-center justify-center border cursor-pointer ${f.badge}`;
     btn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">${fruitIcons[fId] || 'eco'}</span>`;
     btn.dataset.tipTitle = f.name;
-    btn.dataset.tip = `${f.cardEffect} Click to feed to a card in hand. Warning: a 2nd fruit destroys the card!`;
+    btn.dataset.tip = `${f.cardEffect} ${t('feedFruitTipSuffix')}`;
     btn.addEventListener('click', () => {
       c.mode = c.mode === 'feed_fruit' && c.activeFruitIdx === idx ? null : 'feed_fruit';
       c.activeFruitIdx = c.mode === 'feed_fruit' ? idx : null;
@@ -1119,62 +1154,56 @@ function renderCombat() {
   helperActions.innerHTML = '';
   if (c.mode === 'law_swap') {
     helperBar.hidden = false;
-    const [ca, cb] = c.selectedUids.map((uid) => c.hand.find((x) => x.uid === uid));
+    c.lawSwapUids = c.lawSwapUids || [];
+    const [ca, cb] = c.lawSwapUids.map((uid) => c.hand.find((x) => x.uid === uid));
     const sameSuit = Boolean(ca && cb && ca.suit === cb.suit);
     const sameRank = Boolean(ca && cb && ca.rank === cb.rank);
     helperText.textContent = ca && cb
-      ? `Law Room: ${ca.rank}${SUITS[ca.suit].symbol} ↔ ${cb.rank}${SUITS[cb.suit].symbol} (Swapping changes suit/value between them)`
-      : `Law Room: Select 2 cards (${c.selectedUids.length}/2)`;
+      ? t('lawReadyPrompt', { a: `${ca.rank}${SUITS[ca.suit].symbol}`, b: `${cb.rank}${SUITS[cb.suit].symbol}` })
+      : t('lawSelectPrompt', { n: c.lawSwapUids.length });
     const s1 = document.createElement('button');
     s1.type = 'button';
     s1.className = 'px-3 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 font-bold cursor-pointer disabled:opacity-40';
-    s1.textContent = sameSuit ? 'Same Suit' : 'Swap Suits';
-    s1.disabled = c.selectedUids.length !== 2 || sameSuit;
+    s1.textContent = sameSuit ? t('sameSuit') : t('swapSuits');
+    s1.disabled = c.lawSwapUids.length !== 2 || sameSuit;
     s1.onclick = () => executeLawSwap('suit');
     const s2 = document.createElement('button');
     s2.type = 'button';
     s2.className = 'px-3 py-1 rounded bg-gold text-on-gold font-bold cursor-pointer disabled:opacity-40';
-    s2.textContent = sameRank ? 'Same Value' : 'Swap Values';
-    s2.disabled = c.selectedUids.length !== 2 || sameRank;
+    s2.textContent = sameRank ? t('sameValue') : t('swapValues');
+    s2.disabled = c.lawSwapUids.length !== 2 || sameRank;
     s2.onclick = () => executeLawSwap('rank');
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'px-2.5 py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant cursor-pointer';
-    cancel.textContent = 'Cancel';
-    cancel.onclick = () => { c.mode = null; renderCombat(); };
+    cancel.textContent = t('cancelBtn');
+    cancel.onclick = () => { c.mode = null; c.lawSwapUids = []; renderCombat(); };
     helperActions.append(s1, s2, cancel);
   } else if (c.mode === 'buggy_chop') {
     helperBar.hidden = false;
-    helperText.textContent = 'Buggy Chop: Select 1 card in hand to count as TWO cards of its number for this fight.';
-    const splitBtn = document.createElement('button');
-    splitBtn.type = 'button';
-    splitBtn.className = 'px-3 py-1 rounded bg-gold text-on-gold font-bold cursor-pointer disabled:opacity-40';
-    splitBtn.textContent = 'Double Card';
-    const target = c.hand.find((x) => x.uid === c.selectedUids[0]);
-    splitBtn.disabled = !target || Boolean(target.buggyDoubled);
-    splitBtn.onclick = executeBuggyChop;
+    helperText.textContent = t('buggyPrompt');
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'px-2.5 py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant cursor-pointer';
-    cancel.textContent = 'Cancel';
+    cancel.textContent = t('cancelBtn');
     cancel.onclick = () => { c.mode = null; renderCombat(); };
-    helperActions.append(splitBtn, cancel);
+    helperActions.append(cancel);
   } else if (c.mode === 'usopp_pick_card') {
     helperBar.hidden = false;
     const usopp = state.crew.find((m) => m.id === 'usopp');
-    helperText.textContent = `Usopp Lie (${usopp?.awakened ? 'Awakened: Never fails' : '25% fail'}): Click any card in hand to fake its number.`;
+    helperText.textContent = t('usoppPickPrompt', { status: usopp?.awakened ? t('usoppAwkStatus') : t('usoppFailStatus') });
     if (Object.keys(c.lieOverrides || {}).length > 0) {
       const clr = document.createElement('button');
       clr.type = 'button';
       clr.className = 'px-2.5 py-1 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm cursor-pointer';
-      clr.textContent = 'Clear Lie';
+      clr.textContent = t('clearLieBtn');
       clr.onclick = () => { c.lieOverrides = {}; c.mode = null; renderCombat(); };
       helperActions.appendChild(clr);
     }
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.className = 'px-2.5 py-1 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant cursor-pointer';
-    cancel.textContent = 'Cancel';
+    cancel.textContent = t('cancelBtn');
     cancel.onclick = () => { c.mode = null; renderCombat(); };
     helperActions.appendChild(cancel);
   } else {
@@ -1192,21 +1221,22 @@ function renderCombat() {
   }`;
 
   if (preview) {
-    $('preview-hand-name').textContent = `${preview.handType.name} (${selectedCards.length}/5)`;
+    const lh = tHand(preview.handType);
+    $('preview-hand-name').textContent = `${lh.name} (${selectedCards.length}/5)`;
     $('preview-power').textContent = preview.power;
     $('preview-will').textContent = preview.will;
     $('preview-damage').textContent = '???';
     const dreamHints = [];
     if (preview.isBladeAttack) {
-      dreamHints.push(c.isBoss ? '★ Blade Attack (Advances Zoro Dream!)' : 'Blade Attack (Zoro Dream: Bosses only)');
+      dreamHints.push(c.isBoss ? t('zoroDreamHintBoss') : t('zoroDreamHintNormal'));
     }
-    if (preview.isAllBlue) dreamHints.push('★ All-Blue (Advances Sanji Dream!)');
-    $('preview-dream-hint').textContent = dreamHints.join(' · ') || (blocked ? 'Guard Blocks Strike' : 'Guard < Strike (-1 Hull if survives)');
+    if (preview.isAllBlue) dreamHints.push(t('sanjiDreamHint'));
+    $('preview-dream-hint').textContent = dreamHints.join(' · ') || (blocked ? t('guardBlocksStrike') : t('guardBelowStrike'));
 
     const lv = state.handLevels[preview.handType.id] || 0;
     const extraCount = selectedCards.length - preview.scoringIndices.length;
     const parts = [
-      `<span class="text-dark-on-surface font-semibold">${preview.handType.name}${lv > 0 ? ` Lv.${lv + 1}` : ''}</span> <span class="text-dark-on-surface-variant font-mono">(${preview.baseComboPower}×${preview.baseComboWill})</span>`,
+      `<span class="text-dark-on-surface font-semibold">${lh.name}${lv > 0 ? ` Lv.${lv + 1}` : ''}</span> <span class="text-dark-on-surface-variant font-mono">(${preview.baseComboPower}×${preview.baseComboWill})</span>`,
     ];
     for (const [slotIdx, buff] of activeCrewBuffs.entries()) {
       const m = state.crew[slotIdx];
@@ -1214,19 +1244,19 @@ function renderCombat() {
       const shortName = m.name.split(' ').slice(-1)[0];
       parts.push(`<span class="text-gold font-mono">${shortName} ${buff.full}</span>`);
     }
-    if (c.luffyDoubleWill) parts.push('<span class="text-gold font-mono">Gear 2nd ×2</span>');
-    if (extraCount > 0) parts.push(`<span class="text-dark-on-surface-variant">+${extraCount} Extra</span>`);
+    if (c.luffyDoubleWill) parts.push(`<span class="text-gold font-mono">${t('gear2Tag')}</span>`);
+    if (extraCount > 0) parts.push(`<span class="text-dark-on-surface-variant">${t('extraCountTag', { n: extraCount })}</span>`);
     const boundBadge = preview.anyBoundInAttack
-      ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container text-[10px] font-bold">Bound</span>`
+      ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container text-[10px] font-bold">${t('boundBadge')}</span>`
       : '';
     $('preview-breakdown').innerHTML = `<span class="text-[11px] leading-snug">${parts.join(' <span class="text-dark-outline">·</span> ')}</span>${boundBadge}`;
   } else {
-    $('preview-hand-name').textContent = 'Select 1–5 Cards';
+    $('preview-hand-name').textContent = t('selectCards');
     $('preview-power').textContent = '0';
     $('preview-will').textContent = '0';
     $('preview-damage').textContent = '0';
-    $('preview-breakdown').innerHTML = '<span class="text-[11px] text-dark-on-surface-variant">Played cards attack · Kept cards guard</span>';
-    $('preview-dream-hint').textContent = blocked ? 'Guard Blocks Strike' : 'Guard < Strike (-1 Hull if survives)';
+    $('preview-breakdown').innerHTML = `<span class="text-[11px] text-dark-on-surface-variant">${t('playedAttackKeptGuard')}</span>`;
+    $('preview-dream-hint').textContent = blocked ? t('guardBlocksStrike') : t('guardBelowStrike');
   }
 
   // Doflamingo mark requirement check
@@ -1293,6 +1323,7 @@ function renderCombat() {
     const suitInfo = SUITS[suitKey];
     const isSelected = c.selectedUids.includes(card.uid);
     const isRedraw = c.redrawUids.includes(card.uid);
+    const isLawPick = c.mode === 'law_swap' && (c.lawSwapUids || []).includes(card.uid);
     const isMarked = c.markedUids.includes(card.uid);
     const lieRank = c.lieOverrides[card.uid];
     const displayRank = lieRank ? `${rankLabel(lieRank)}*` : rankLabel(card.rank);
@@ -1320,6 +1351,8 @@ function renderCombat() {
       `relative ${cardWidthCls} aspect-[5/7] rounded-md bg-card-face text-card-ink shadow-2xl flex flex-col justify-between text-left transition-transform duration-card-hover ease-card-hover select-none cursor-pointer`,
       card.debuff
         ? 'border-2 border-dark-primary-container'
+        : isLawPick
+        ? 'border-2 border-dark-secondary ring-2 ring-dark-secondary -translate-y-2'
         : isSelected
         ? 'border-2 border-gold ring-2 ring-gold -translate-y-2'
         : isRedraw
@@ -1329,32 +1362,37 @@ function renderCombat() {
         : 'border-2 border-dark-outline-variant hover:-translate-y-3',
     ].join(' ');
 
+    const suitLabel = tSuitName(suitKey);
+    const fruitObj = card.devilFruit ? tFruit(DEVIL_FRUITS[card.devilFruit]) : null;
+    const debuffObj = card.debuff ? tDebuff(DEBUFF_TYPES[card.debuff]) : null;
+    const previewComboName = preview?.handType ? tHand(preview.handType).name : '';
+
     el.innerHTML = `
       <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-100 absolute -top-7 left-1/2 -translate-x-1/2 z-50 px-2 py-0.5 rounded-full bg-dark-surface-container-lowest border ${card.bonusPower > 0 ? 'border-gold text-gold' : 'border-dark-secondary/70 text-dark-secondary'} font-mono text-[11px] font-bold shadow-xl whitespace-nowrap">+${card.debuff && !c.armamentActive ? 0 : totalPwr}</span>
       <header class="relative z-10 flex items-start justify-between w-full">
         <div class="flex flex-col items-center gap-0.5 leading-none">
           <span class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums">${displayRank}</span>
-          <button data-suit-cycle="1" type="button" class="inline-flex items-center justify-center ${card.devilFruit === 'op_op' ? 'p-0.5 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitInfo.name}" data-tip="${card.devilFruit === 'op_op' ? 'Op-Op Fruit: Click to choose suit.' : `${suitInfo.name} suit`}"><img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${cornerIconCls} object-contain pointer-events-none select-none"></button>
+          <button data-suit-cycle="1" type="button" class="inline-flex items-center justify-center ${card.devilFruit === 'op_op' ? 'p-0.5 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitLabel}" data-tip="${card.devilFruit === 'op_op' ? t('tipOpOpSuit') : t('suitSuffix', { name: suitLabel })}"><img src="${suitInfo.icon}" alt="${suitLabel}" class="${cornerIconCls} object-contain pointer-events-none select-none"></button>
         </div>
-        ${card.devilFruit ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[40px] sm:max-w-[54px]" data-tip-title="${DEVIL_FRUITS[card.devilFruit].name}" data-tip="${DEVIL_FRUITS[card.devilFruit].cardEffect}">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
+        ${fruitObj ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[40px] sm:max-w-[54px]" data-tip-title="${fruitObj.name}" data-tip="${fruitObj.cardEffect}">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
       </header>
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-        <img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${suitKey === 'hearts' ? heartCenterIconCls : centerIconCls} object-contain select-none">
-        ${isBrookRetrigger ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold-container text-gold border border-gold/50 font-bold" data-tip-title="Brook's Encore" data-tip="This card will activate TWICE because of Brook!">↻ ×2</span>` : ''}
-        ${card.buggyDoubled ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold text-on-gold font-bold" data-tip-title="Buggy's Chop" data-tip="Counts as TWO cards of its number for combos this fight.">×2</span>` : ''}
-        ${card.bonusPower > 0 ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold" data-tip-title="Sanji / Bonus Power" data-tip="This card permanently adds +${card.bonusPower} extra Power when scored and +${card.bonusPower} Guard when kept.">+${card.bonusPower} PWR</span>` : ''}
-        ${card.debuff ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-primary-container text-dark-on-primary-container" data-tip-title="Seastone Bind" data-tip="${DEBUFF_TYPES[card.debuff].desc}">Bound</span>` : ''}
-        ${isMarked ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-error-container text-dark-on-error-container" data-tip-title="Doflamingo's Strings" data-tip="Cannot be redrawn. Your attack must include both marked cards.">Marked</span>` : ''}
+        <img src="${suitInfo.icon}" alt="${suitLabel}" class="${suitKey === 'hearts' ? heartCenterIconCls : centerIconCls} object-contain select-none">
+        ${isBrookRetrigger ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold-container text-gold border border-gold/50 font-bold" data-tip-title="${t('tipBrookTitle')}" data-tip="${t('tipBrookBody')}">↻ ×2</span>` : ''}
+        ${card.buggyDoubled ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-gold text-on-gold font-bold" data-tip-title="${t('tipBuggyTitle')}" data-tip="${t('tipBuggyBody')}">×2</span>` : ''}
+        ${card.bonusPower > 0 ? `<span class="pointer-events-auto font-mono text-[10px] px-1.5 py-0.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold" data-tip-title="${t('tipBonusPwrTitle')}" data-tip="${t('tipBonusPwrBody', { n: card.bonusPower })}">+${card.bonusPower}</span>` : ''}
+        ${debuffObj ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-primary-container text-dark-on-primary-container" data-tip-title="${debuffObj.name}" data-tip="${debuffObj.desc}">${t('boundBadge')}</span>` : ''}
+        ${isMarked ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-error-container text-dark-on-error-container" data-tip-title="${t('tipMarkedTitle')}" data-tip="${t('tipMarkedBody')}">${t('markedBadge')}</span>` : ''}
       </div>
       <footer class="relative z-10 flex items-center justify-between w-full">
         ${isScoring
-          ? `<span class="font-label text-[10px] font-bold uppercase px-1 rounded bg-gold text-on-gold">★ Score</span>`
+          ? `<span class="font-label text-[10px] font-bold uppercase px-1 rounded bg-gold text-on-gold">${t('scoreBadge')}</span>`
           : isSelected
-          ? `<span class="font-label text-[10px] font-bold uppercase text-card-muted" data-tip-title="Not in Combo" data-tip="Only cards forming the combo (${preview?.handType?.name || 'combo'}) score and trigger crew.">Extra</span>`
+          ? `<span class="font-label text-[10px] font-bold uppercase text-card-muted" data-tip-title="${t('tipExtraTitle')}" data-tip="${t('tipExtraBody', { combo: previewComboName })}">${t('extraBadge')}</span>`
           : isRedraw
-          ? `<span class="font-label text-[10px] font-bold uppercase text-suit-blades">Redraw</span>`
+          ? `<span class="font-label text-[10px] font-bold uppercase text-suit-blades">${t('redrawBadge')}</span>`
           : `<span></span>`}
-        <img src="${suitInfo.icon}" alt="${suitInfo.name}" class="${cornerIconCls} object-contain pointer-events-none select-none">
+        <img src="${suitInfo.icon}" alt="${suitLabel}" class="${cornerIconCls} object-contain pointer-events-none select-none">
       </footer>
     `;
 
@@ -1430,17 +1468,31 @@ function onCardClick(card) {
     openUsoppLieModal(card);
     return;
   }
+  if (c.mode === 'buggy_chop') {
+    executeBuggyChop(card);
+    return;
+  }
+  if (c.mode === 'law_swap') {
+    c.lawSwapUids = c.lawSwapUids || [];
+    const lIdx = c.lawSwapUids.indexOf(card.uid);
+    if (lIdx >= 0) {
+      c.lawSwapUids.splice(lIdx, 1);
+      audio.play('card_unslot');
+    } else if (c.lawSwapUids.length < 2) {
+      c.lawSwapUids.push(card.uid);
+      audio.play('card_slot');
+    }
+    renderCombat();
+    return;
+  }
   c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
   const idx = c.selectedUids.indexOf(card.uid);
   if (idx >= 0) {
     c.selectedUids.splice(idx, 1);
     audio.play('card_unslot');
-  } else {
-    const maxSel = c.mode === 'law_swap' ? 2 : c.mode === 'buggy_chop' ? 1 : 5;
-    if (c.selectedUids.length < maxSel) {
-      c.selectedUids.push(card.uid);
-      audio.play('card_slot');
-    }
+  } else if (c.selectedUids.length < 5) {
+    c.selectedUids.push(card.uid);
+    audio.play('card_slot');
   }
   renderCombat();
 }
@@ -1517,7 +1569,7 @@ function feedFruitToCard(card) {
 
 function executeLawSwap(kind) {
   const c = state.combat;
-  const [a, b] = c.selectedUids.map((uid) => c.hand.find((x) => x.uid === uid));
+  const [a, b] = (c.lawSwapUids || []).map((uid) => c.hand.find((x) => x.uid === uid));
   if (!a || !b) return;
   const swappedUids = [a.uid, b.uid];
   if (kind === 'suit') {
@@ -1527,7 +1579,7 @@ function executeLawSwap(kind) {
   }
   c.captainUsed = true;
   c.mode = null;
-  c.selectedUids = [];
+  c.lawSwapUids = [];
   applyHandSort(c.hand);
   audio.play('synergy_bond', 1.0, 0.5);
   addLog(`Law Room: Swapped ${kind === 'suit' ? 'suits' : 'values'} → ${a.rank}${SUITS[a.suit].symbol} & ${b.rank}${SUITS[b.suit].symbol}.`);
@@ -1539,14 +1591,13 @@ function executeLawSwap(kind) {
   });
 }
 
-function executeBuggyChop() {
+function executeBuggyChop(targetCard) {
   const c = state.combat;
-  const card = c.hand.find((x) => x.uid === c.selectedUids[0]);
+  const card = targetCard || c.hand.find((x) => x.uid === c.selectedUids[0]);
   if (!card || card.buggyDoubled) return;
   card.buggyDoubled = true;
   c.captainUsed = true;
   c.mode = null;
-  c.selectedUids = [];
   audio.play('guard_break');
   addLog(`Buggy Chop: ${rankLabel(card.rank)}${SUITS[card.suit].symbol} now counts as TWO cards for combos this fight!`);
   renderCombat();
@@ -2005,7 +2056,7 @@ async function executeAttack() {
     if (state.hull <= 0) {
       endRun(
         false,
-        `Your ship sank! ${c.enemy.name}'s Strike (${c.currentStrike}) broke through your Guard (${guardRes.guard}) and dropped your Hull to 0.`
+        t('lossShipSank', { enemy: c.enemy.name, strike: c.currentStrike, guard: guardRes.guard })
       );
       return;
     }
@@ -2017,7 +2068,7 @@ async function executeAttack() {
   c.armamentMode = 'power';
   c.conquerorActive = false;
   c.lieOverrides = {};
-  c.maneuversLeft = crocodileDrained ? 2 : 3;
+  c.maneuversLeft = crocodileDrained ? 1 : 2;
 
   if (c.attacksLeft <= 0) {
     onCombatLoss();
@@ -2134,14 +2185,18 @@ function onCombatLoss() {
   if (c.isBoss) {
     endRun(
       false,
-      `You ran out of attacks against ${c.enemy.name} with ${c.resolve.toLocaleString()} / ${c.maxResolve.toLocaleString()} Resolve remaining.`
+      t('lossRanOutAttacks', {
+        enemy: c.enemy.name,
+        resolve: c.resolve.toLocaleString(),
+        max: c.maxResolve.toLocaleString(),
+      })
     );
     return;
   }
   state.hull = Math.max(0, state.hull - 1);
   addLog(`Ran out of attacks against ${c.enemy.name}! Lost 1 Hull (${state.hull}/${state.maxHull}) and sailed on.`);
   if (state.hull <= 0) {
-    endRun(false, `You ran out of attacks against ${c.enemy.name} and your ship Hull dropped to 0.`);
+    endRun(false, t('lossOutOfAttacksHull', { enemy: c.enemy.name }));
     return;
   }
   advanceAfterCombat(false);
@@ -2149,7 +2204,7 @@ function onCombatLoss() {
 
 function advanceAfterCombat(wasBoss) {
   if (state.arcIndex >= ARCS.length - 1) {
-    endRun(true, `You defeated Blackbeard and conquered all 8 seas!`);
+    endRun(true, t('winAllBosses'));
     return;
   }
   state.arcIndex += 1;
@@ -2172,7 +2227,7 @@ function endRun(won, desc) {
     localStorage.setItem(BEST_BOUNTY_KEY, String(bestBounty));
   } catch {}
 
-  $('end-title').textContent = won ? 'PIRATE KING!' : 'DEFEATED';
+  $('end-title').textContent = won ? t('victoryTitle') : t('defeatedTitle');
   $('end-desc').textContent = desc;
   const runBountyEl = $('end-run-bounty');
   if (runBountyEl) runBountyEl.textContent = `${state.bounty.toLocaleString()} ฿`;
@@ -2199,13 +2254,23 @@ function enterPortPhase() {
     tavern: shuffle(tavernCandidates).slice(0, 2),
     fruit: fIds[Math.floor(Math.random() * fIds.length)],
     poneglyph: state.poneglyphs < 3,
+    training: shuffle(Object.keys(HAND_TYPES)).slice(0, 3),
   };
+  try {
+    if (!localStorage.getItem(PORT_TIP_DONE_KEY)) {
+      localStorage.setItem(PORT_TIP_DONE_KEY, '1');
+      state.postFightNotes = [
+        t('portWelcomeTip'),
+        ...(state.postFightNotes || []),
+      ];
+    }
+  } catch {}
   renderPortView();
 }
 
 function renderPortView() {
   const arc = ARCS[state.arcIndex];
-  $('port-title').textContent = `${arc.name} Port`;
+  $('port-title').textContent = t('portTitle', { arc: arc.name });
   $('port-hull').textContent = state.hull;
   $('port-max-hull').textContent = state.maxHull;
   $('port-bounty').textContent = state.bounty.toLocaleString();
@@ -2224,9 +2289,10 @@ function renderPortView() {
   const crewEl = $('port-crew-stock');
   crewEl.innerHTML = '';
   if (state.portStock.tavern.length === 0) {
-    crewEl.innerHTML = '<div class="text-xs text-dark-outline">No available recruits here (Sanji & Robin appear at 1,000+ bounty).</div>';
+    crewEl.innerHTML = `<div class="text-xs text-dark-outline">${t('noRecruits')}</div>`;
   }
-  state.portStock.tavern.forEach((m) => {
+  state.portStock.tavern.forEach((rawM) => {
+    const m = tCrew(rawM);
     const div = document.createElement('div');
     div.className = 'rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center justify-between gap-2';
     div.dataset.tipCrewId = m.id;
@@ -2238,14 +2304,14 @@ function renderPortView() {
         <div class="min-w-0">
           <div class="font-bold text-xs text-dark-on-surface">${m.name}</div>
           <div class="text-[10px] text-dark-on-surface-variant">${m.effectText}</div>
-          <div class="text-[10px] text-dark-secondary">Dream: ${m.dreamText}</div>
+          <div class="text-[10px] text-dark-secondary">${t('dreamLabel')} ${m.dreamText}</div>
         </div>
       </div>
       <button type="button" ${state.coins >= PORT_PRICES.crew && state.crew.length < 5 ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-gold text-on-gold font-bold text-xs shrink-0 cursor-pointer disabled:opacity-40">${PORT_PRICES.crew}c</button>
     `;
     div.querySelector('button').addEventListener('click', () => {
       state.coins -= PORT_PRICES.crew;
-      state.crew.push({ ...m, progress: 0, awakened: false });
+      state.crew.push({ ...rawM, progress: 0, awakened: false });
       state.portStock.tavern = state.portStock.tavern.filter((x) => x.id !== m.id);
       audio.play('card_recruit');
       renderPortView();
@@ -2260,8 +2326,8 @@ function renderPortView() {
     const row = document.createElement('div');
     row.className = 'flex items-center justify-between text-xs bg-dark-surface-container-low border border-dark-outline-variant/60 rounded px-2.5 py-1.5';
     row.innerHTML = `
-      <span class="text-dark-on-surface">${m.name} (${m.awakened ? 'Awakened' : `${m.progress}/${m.dreamTarget}`})</span>
-      <button type="button" class="text-[11px] text-dark-error hover:underline cursor-pointer">Dismiss</button>
+      <span class="text-dark-on-surface">${m.name} (${m.awakened ? t('awakenedBadge') : `${m.progress}/${m.dreamTarget}`})</span>
+      <button type="button" class="text-[11px] text-dark-error hover:underline cursor-pointer">${t('dismissBtn')}</button>
     `;
     row.querySelector('button').addEventListener('click', () => {
       state.crew = state.crew.filter((x) => x.id !== m.id);
@@ -2274,7 +2340,7 @@ function renderPortView() {
   const fruitEl = $('port-fruit-stock');
   fruitEl.innerHTML = '';
   if (state.portStock.fruit) {
-    const f = DEVIL_FRUITS[state.portStock.fruit];
+    const f = tFruit(DEVIL_FRUITS[state.portStock.fruit]);
     const div = document.createElement('div');
     div.className = 'rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center justify-between gap-2 mb-2';
     div.innerHTML = `
@@ -2300,8 +2366,8 @@ function renderPortView() {
     pDiv.className = 'rounded-lg bg-dark-surface-container-low border border-dark-secondary/40 p-2.5 flex items-center justify-between gap-2';
     pDiv.innerHTML = `
       <div>
-        <div class="font-bold text-xs text-dark-secondary">Ancient Poneglyph (${state.poneglyphs}/3)</div>
-        <div class="text-[10px] text-dark-on-surface-variant">Counts toward Robin's Dream.</div>
+        <div class="font-bold text-xs text-dark-secondary">${t('poneglyphName', { n: state.poneglyphs })}</div>
+        <div class="text-[10px] text-dark-on-surface-variant">${t('poneglyphDesc')}</div>
       </div>
       <button type="button" ${state.coins >= 15 ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-xs shrink-0 cursor-pointer disabled:opacity-40">15c</button>
     `;
@@ -2316,15 +2382,24 @@ function renderPortView() {
     fruitEl.appendChild(pDiv);
   }
   if (!state.portStock.fruit && !showPoneglyph) {
-    fruitEl.innerHTML = '<div class="text-xs text-dark-outline">Sold out.</div>';
+    fruitEl.innerHTML = `<div class="text-xs text-dark-outline">${t('soldOut')}</div>`;
   }
 
-  // Training
+  // Training (3 random combos per Port, 1 upgrade each)
   const trainEl = $('port-training-list');
   trainEl.innerHTML = '';
-  Object.values(HAND_TYPES)
-    .sort((a, b) => a.rankOrder - b.rankOrder)
-    .forEach((h) => {
+  const offeredTraining = Array.isArray(state.portStock.training)
+    ? state.portStock.training
+    : (state.portStock.training = shuffle(Object.keys(HAND_TYPES)).slice(0, 3));
+  if (offeredTraining.length === 0) {
+    trainEl.innerHTML = `<div class="text-xs text-dark-outline">${t('soldOut')}</div>`;
+  }
+  offeredTraining
+    .map((id) => HAND_TYPES[id])
+    .filter(Boolean)
+    .sort((a, b) => b.rankOrder - a.rankOrder)
+    .forEach((rawH) => {
+      const h = tHand(rawH);
       const lv = state.handLevels[h.id] || 0;
       const cost = PORT_PRICES.training + lv * (PORT_PRICES.trainingStep || 5);
       const miniCards = (h.exampleCards || [])
@@ -2333,7 +2408,7 @@ function renderPortView() {
           return `
             <div class="w-6 aspect-[5/7] rounded-[3px] bg-card-face text-card-ink border border-dark-outline-variant shadow flex flex-col items-center justify-between py-0.5 px-0.5 leading-none select-none shrink-0">
               <span class="font-headline text-[9px] font-extrabold ${sInfo.color} self-start">${mc.r}</span>
-              <img src="${sInfo.icon}" alt="${sInfo.name}" class="w-3 h-3 object-contain pointer-events-none select-none">
+              <img src="${sInfo.icon}" alt="${tSuitName(mc.s)}" class="w-3 h-3 object-contain pointer-events-none select-none">
             </div>`;
         })
         .join('');
@@ -2349,6 +2424,7 @@ function renderPortView() {
       row.querySelector('button').addEventListener('click', () => {
         state.coins -= cost;
         state.handLevels[h.id] = lv + 1;
+        state.portStock.training = state.portStock.training.filter((id) => id !== h.id);
         audio.play('synergy_bond');
         renderPortView();
       });
@@ -2360,17 +2436,17 @@ function renderPortView() {
   shipEl.innerHTML = `
     <div class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
       <div>
-        <div class="font-bold text-xs text-dark-tertiary">Repair 1 Hull</div>
-        <div class="text-[11px] text-dark-on-surface-variant">Restore 1 ship hull (${state.hull}/${state.maxHull}).</div>
+        <div class="font-bold text-xs text-dark-tertiary">${t('repairHullTitle')}</div>
+        <div class="text-[11px] text-dark-on-surface-variant">${t('repairHullDesc', { hull: state.hull, max: state.maxHull })}</div>
       </div>
       <button id="ship-repair-btn" type="button" ${state.coins >= PORT_PRICES.repairHull && state.hull < state.maxHull ? '' : 'disabled'} class="px-3 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-xs cursor-pointer disabled:opacity-40">${PORT_PRICES.repairHull}c</button>
     </div>
     <div class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
       <div>
-        <div class="font-bold text-xs text-gold">Raise Max Hull to 6</div>
-        <div class="text-[11px] text-dark-on-surface-variant">Once per run. Also gains +1 hull.</div>
+        <div class="font-bold text-xs text-gold">${t('maxHullTitle')}</div>
+        <div class="text-[11px] text-dark-on-surface-variant">${t('maxHullDesc')}</div>
       </div>
-      <button id="ship-max-btn" type="button" ${state.coins >= PORT_PRICES.maxHull && !state.maxHullUpgraded ? '' : 'disabled'} class="px-3 py-1 rounded bg-gold text-on-gold font-bold text-xs cursor-pointer disabled:opacity-40">${state.maxHullUpgraded ? 'Done' : `${PORT_PRICES.maxHull}c`}</button>
+      <button id="ship-max-btn" type="button" ${state.coins >= PORT_PRICES.maxHull && !state.maxHullUpgraded ? '' : 'disabled'} class="px-3 py-1 rounded bg-gold text-on-gold font-bold text-xs cursor-pointer disabled:opacity-40">${state.maxHullUpgraded ? t('doneBtn') : `${PORT_PRICES.maxHull}c`}</button>
     </div>
   `;
   $('ship-repair-btn').addEventListener('click', () => {
@@ -2446,7 +2522,7 @@ function openObservationModal() {
           ? 'bg-gold-container text-on-gold-container border border-gold/50 font-bold'
           : 'bg-dark-surface-container-high text-dark-on-surface-variant border border-dark-outline-variant'
       }`;
-      label.textContent = i === 0 ? '#1 Next' : `#${i + 1}`;
+      label.textContent = i === 0 ? t('obsNextBadge') : `#${i + 1}`;
 
       const cardEl = document.createElement('div');
       cardEl.className = `relative ${cardW} aspect-[5/7] rounded-md bg-card-face text-card-ink border-2 border-dark-outline-variant shadow-xl flex flex-col justify-between cursor-grab active:cursor-grabbing select-none transition-transform duration-100`;
@@ -2560,7 +2636,13 @@ function openUsoppLieModal(targetCard) {
   const maxRank = Math.min(10, targetCard.rank + 2);
 
   if (sub) {
-    sub.textContent = `Shift ${rankLabel(targetCard.rank)} of ${s.name} by up to ±2 (${minRank}–${maxRank} · ${usopp?.awakened ? 'Awakened: Never fails' : '25% chance it fails'}).`;
+    sub.textContent = t('usoppModalSub', {
+      rank: rankLabel(targetCard.rank),
+      suit: tSuitName(suitKey),
+      min: minRank,
+      max: maxRank,
+      status: usopp?.awakened ? t('usoppAwkStatus') : t('usoppFailStatus'),
+    });
   }
 
   grid.innerHTML = '';
@@ -2647,13 +2729,10 @@ function wireEvents() {
       renderCombat();
     } else if (state.captainId === 'law' && !c.captainUsed) {
       c.mode = c.mode === 'law_swap' ? null : 'law_swap';
-      c.redrawUids = [];
-      if (c.mode === 'law_swap' && c.selectedUids.length !== 2) c.selectedUids = [];
+      c.lawSwapUids = [];
       renderCombat();
     } else if (state.captainId === 'buggy' && !c.captainUsed) {
       c.mode = c.mode === 'buggy_chop' ? null : 'buggy_chop';
-      c.redrawUids = [];
-      if (c.mode === 'buggy_chop' && c.selectedUids.length !== 1) c.selectedUids = [];
       renderCombat();
     }
   });
@@ -2731,7 +2810,15 @@ function wireEvents() {
     if (e.target === crewDrawer) crewDrawer.removeAttribute('data-mobile-open');
   });
 
-  // Settings quick actions for mobile (Log + Restart)
+  // Settings quick actions (Tutorial + Log + Restart)
+  $('settings-tutorial-btn')?.addEventListener('click', () => {
+    $('settings-modal').hidden = true;
+    if (state.phase === 'combat') {
+      startTutorial(true);
+    } else {
+      addLog('Open the Tutorial during a battle to walk through combat controls.');
+    }
+  });
   $('settings-log-btn')?.addEventListener('click', () => {
     $('settings-modal').hidden = true;
     $('combat-log-btn')?.click();
@@ -2742,7 +2829,7 @@ function wireEvents() {
   });
 
   $('combat-log-btn').addEventListener('click', () => {
-    $('info-modal-title').textContent = 'Voyage Log';
+    $('info-modal-title').textContent = t('voyageLogTitle');
     $('info-modal-body').innerHTML = state.log.map((l) => `<div class="py-1 border-b border-outline-variant/50">${l}</div>`).join('');
     $('info-modal').hidden = false;
   });
@@ -2751,28 +2838,58 @@ function wireEvents() {
     $('info-modal').hidden = true;
   });
 
-  // Settings Modal (Master Volume + Animation Speed)
+  // Settings Modal (Master Volume + Animation Speed + Language)
   const volSlider = $('settings-volume-slider');
   const volValue = $('settings-volume-value');
   const muteBtn = $('settings-mute-btn');
   const speedSlider = $('settings-speed-slider');
   const speedValue = $('settings-speed-value');
+  const langEnBtn = $('settings-lang-en');
+  const langPtBtn = $('settings-lang-pt');
+
+  const applyLanguageUI = () => {
+    applyStaticTranslations();
+    if ($('legend-blades')) $('legend-blades').textContent = tSuitName('blades');
+    if ($('legend-fists')) $('legend-fists').textContent = tSuitName('fists');
+    if ($('legend-berries')) $('legend-berries').textContent = tSuitName('berries');
+    if ($('legend-hearts')) $('legend-hearts').textContent = tSuitName('hearts');
+
+    const cur = getLang();
+    if (langEnBtn) {
+      langEnBtn.className = `px-2.5 py-1 rounded cursor-pointer ${cur === 'en' ? 'bg-gold text-on-gold font-bold' : 'text-dark-on-surface-variant'}`;
+    }
+    if (langPtBtn) {
+      langPtBtn.className = `px-2.5 py-1 rounded cursor-pointer ${cur === 'pt-BR' ? 'bg-gold text-on-gold font-bold' : 'text-dark-on-surface-variant'}`;
+    }
+  };
+
   const syncVolumeUI = () => {
     const pct = Math.round(audio.masterVolume * 100);
     if (volSlider) volSlider.value = String(audio.muted ? 0 : pct);
-    if (volValue) volValue.textContent = audio.muted ? 'Muted' : `${pct}%`;
-    if (muteBtn) muteBtn.textContent = audio.muted ? 'Unmute' : 'Mute';
+    if (volValue) volValue.textContent = audio.muted ? t('mutedText') : `${pct}%`;
+    if (muteBtn) muteBtn.textContent = audio.muted ? t('unmuteBtn') : t('muteBtn');
     const closestIdx = ANIM_SPEED_STEPS.reduce(
       (bestIdx, val, idx) => (Math.abs(val - animSpeed) < Math.abs(ANIM_SPEED_STEPS[bestIdx] - animSpeed) ? idx : bestIdx),
       2
     );
     if (speedSlider) speedSlider.value = String(closestIdx);
     if (speedValue) speedValue.textContent = `${animSpeed.toFixed(animSpeed % 1 === 0 ? 1 : 2)}×`;
+    applyLanguageUI();
   };
   const openSettings = () => {
     syncVolumeUI();
     $('settings-modal').hidden = false;
   };
+  const switchLanguage = (code) => {
+    setLang(code);
+    syncVolumeUI();
+    if (state.phase === 'captain') renderCaptainSelection();
+    else if (state.phase === 'combat') renderCombat();
+    else if (state.phase === 'port') renderPortView();
+    if (!$('tutorial-overlay')?.hidden) positionTutorialStep();
+  };
+  langEnBtn?.addEventListener('click', () => switchLanguage('en'));
+  langPtBtn?.addEventListener('click', () => switchLanguage('pt-BR'));
   syncVolumeUI();
   speedSlider?.addEventListener('input', (e) => {
     const idx = Math.max(0, Math.min(ANIM_SPEED_STEPS.length - 1, Number(e.target.value) || 0));
@@ -2827,6 +2944,145 @@ function wireEvents() {
 
   initStyledTooltip();
   initCombosHelpPopover();
+  initTutorialControls();
+}
+
+const TUTORIAL_STEPS = [
+  {
+    target: () => $('enemy-stage'),
+    title: '1. Beat the Boss',
+    body: 'Drop the Boss\'s <strong>Resolve</strong> to <strong>0</strong> before your <strong>4 Attacks</strong> run out. Watch the red <strong>Boss Rule</strong> badge — every boss bends the rules!',
+  },
+  {
+    target: () => $('hand-cards'),
+    title: '2. Split Your Hand: Play vs. Keep',
+    body: 'Pick <strong>1–5 cards</strong> to play a poker-style combo (<strong>Click / Swipe ↑</strong>). Every card you <strong>leave in hand</strong> automatically becomes your <strong>Guard</strong>!',
+  },
+  {
+    target: () => $('preview-power')?.closest('aside'),
+    title: '3. Power × Will = Damage',
+    body: 'Your combo sets the base <strong>Power × Will</strong>, plus each card\'s number. Tap <strong>?</strong> in the top bar anytime to see every combo ranked highest to lowest.',
+  },
+  {
+    target: () => $('preview-guard-box'),
+    title: '4. Block the Enemy Strike',
+    body: 'If the Boss survives your attack, they hit back with their <strong>Strike</strong>. Keep <strong>Guard ≥ Strike</strong> to block it — otherwise you lose <strong>1 Ship Hull</strong> (0 Hull = Defeat).',
+  },
+  {
+    target: () => $('maneuver-btn'),
+    title: '5. Maneuver (3 Redraws Every Round)',
+    body: 'Want better cards? <strong>Right-click / Swipe ↓</strong> on cards you don\'t want, then press <strong>Maneuver</strong> to swap them. Your 3 Maneuvers refresh every round!',
+  },
+  {
+    target: () => (window.innerWidth < 1024 ? $('mobile-crew-strip') : $('combat-crew-slots')),
+    title: '6. Crewmates & Dreams',
+    body: 'Your <strong>Crew</strong> boosts combos and <strong>lights up in gold</strong> when active. Complete each crewmate\'s <strong>Dream</strong> to <strong>Awaken</strong> them for the run. Hover or long-press any crewmate for details.',
+  },
+  {
+    target: () => $('abilities-panel'),
+    title: '7. Captain Skill, Haki & Devil Fruits',
+    body: 'Trigger your <strong>Captain Skill</strong>, spend <strong>Haki Charges</strong> (Armament Shield 1, Observation 2, Conqueror\'s 3 — earn +1 per boss defeated), or feed <strong>Devil Fruits</strong> to cards. Good luck, Captain!',
+  },
+];
+
+let tutorialIdx = 0;
+
+function positionTutorialStep() {
+  const overlay = $('tutorial-overlay');
+  const spot = $('tutorial-spotlight');
+  const card = $('tutorial-card');
+  if (!overlay || overlay.hidden || !spot || !card) return;
+
+  const step = TUTORIAL_STEPS[tutorialIdx];
+  const localizedSteps = t('tutSteps');
+  const lStep = Array.isArray(localizedSteps) && localizedSteps[tutorialIdx] ? localizedSteps[tutorialIdx] : step;
+  $('tutorial-step-badge').textContent = t('tutStepBadge', { n: tutorialIdx + 1, total: TUTORIAL_STEPS.length });
+  $('tutorial-title').textContent = lStep.title;
+  $('tutorial-body').innerHTML = lStep.body;
+  $('tutorial-prev-btn').disabled = tutorialIdx === 0;
+  $('tutorial-next-btn').textContent = tutorialIdx === TUTORIAL_STEPS.length - 1 ? t('tutFinish') : t('tutNext');
+
+  const el = step.target();
+  const rect = el ? el.getBoundingClientRect() : null;
+  const pad = 6;
+
+  if (rect && rect.width > 0 && rect.height > 0) {
+    spot.hidden = false;
+    spot.style.left = `${Math.max(4, rect.left - pad)}px`;
+    spot.style.top = `${Math.max(4, rect.top - pad)}px`;
+    spot.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
+    spot.style.height = `${Math.min(window.innerHeight - 8, rect.height + pad * 2)}px`;
+
+    // Position explanation card below or above spotlight so it never hides the highlighted area
+    const cardRect = card.getBoundingClientRect();
+    const cardW = cardRect.width || 340;
+    const cardH = cardRect.height || 180;
+    const centeredLeft = Math.max(12, Math.min(window.innerWidth - cardW - 12, rect.left + rect.width / 2 - cardW / 2));
+    const spaceBelow = window.innerHeight - (rect.bottom + pad);
+    const spaceAbove = rect.top - pad;
+    let topPos = rect.bottom + pad + 12;
+    if (spaceBelow < cardH + 20 && spaceAbove > cardH + 20) {
+      topPos = rect.top - pad - cardH - 12;
+    } else if (spaceBelow < cardH + 20) {
+      topPos = Math.max(12, window.innerHeight - cardH - 12);
+    }
+    card.style.left = `${centeredLeft}px`;
+    card.style.top = `${Math.max(12, Math.min(window.innerHeight - cardH - 12, topPos))}px`;
+  } else {
+    spot.hidden = true;
+    card.style.left = `${Math.max(12, (window.innerWidth - 340) / 2)}px`;
+    card.style.top = `${Math.max(24, (window.innerHeight - 200) / 2)}px`;
+  }
+}
+
+function finishTutorial() {
+  const overlay = $('tutorial-overlay');
+  if (overlay) overlay.hidden = true;
+  try {
+    localStorage.setItem(TUTORIAL_DONE_KEY, '1');
+  } catch {}
+}
+
+function startTutorial(force = false) {
+  if (!force) {
+    try {
+      if (localStorage.getItem(TUTORIAL_DONE_KEY)) return;
+    } catch {}
+  }
+  const overlay = $('tutorial-overlay');
+  if (!overlay) return;
+  tutorialIdx = 0;
+  overlay.hidden = false;
+  requestAnimationFrame(positionTutorialStep);
+}
+
+function maybeStartFirstTimeTutorial() {
+  setTimeout(() => {
+    if (state.phase === 'combat') startTutorial(false);
+  }, 250);
+}
+
+function initTutorialControls() {
+  $('tutorial-skip-btn')?.addEventListener('click', finishTutorial);
+  $('tutorial-prev-btn')?.addEventListener('click', () => {
+    if (tutorialIdx > 0) {
+      tutorialIdx -= 1;
+      audio.play('card_slot');
+      positionTutorialStep();
+    }
+  });
+  $('tutorial-next-btn')?.addEventListener('click', () => {
+    audio.play('card_slot');
+    if (tutorialIdx < TUTORIAL_STEPS.length - 1) {
+      tutorialIdx += 1;
+      positionTutorialStep();
+    } else {
+      finishTutorial();
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (!$('tutorial-overlay')?.hidden) positionTutorialStep();
+  });
 }
 
 function initCombosHelpPopover() {
@@ -2852,7 +3108,8 @@ function initCombosHelpPopover() {
 
   const renderList = () => {
     list.innerHTML = Object.values(HAND_TYPES)
-      .map((h) => {
+      .map((rawH) => {
+        const h = tHand(rawH);
         const lv = state.handLevels[h.id] || 0;
         const pwr = h.basePower + lv * 5;
         const will = h.baseWill + lv * 1;
@@ -2972,7 +3229,7 @@ function initStyledTooltip() {
     }
 
     if (host.dataset.tipCrewId && CREW_CATALOG[host.dataset.tipCrewId]) {
-      const m = CREW_CATALOG[host.dataset.tipCrewId];
+      const m = tCrew(CREW_CATALOG[host.dataset.tipCrewId]);
       const progress = Number(host.dataset.tipCrewProgress || 0);
       const awakened = host.dataset.tipCrewAwakened === '1';
       tipTitle.hidden = true;
@@ -2985,22 +3242,22 @@ function initStyledTooltip() {
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
                 <span class="font-headline text-title-md text-dark-on-surface truncate">${m.name}</span>
-                ${awakened ? '<span class="px-1.5 py-0.5 rounded bg-gold-container text-gold font-label text-[10px] font-bold shrink-0">★ AWAKENED</span>' : ''}
+                ${awakened ? `<span class="px-1.5 py-0.5 rounded bg-gold-container text-gold font-label text-[10px] font-bold shrink-0">${t('awakenedBadge')}</span>` : ''}
               </div>
               <div class="font-label text-[11px] text-dark-tertiary">${m.role}</div>
             </div>
           </div>
           <div class="rounded bg-dark-surface-container border border-dark-secondary/40 p-2 space-y-0.5">
-            <div class="font-label text-[10px] uppercase tracking-wider text-dark-secondary">${awakened ? 'Awakened Skill' : 'Skill (Active Now)'}</div>
+            <div class="font-label text-[10px] uppercase tracking-wider text-dark-secondary">${awakened ? t('awakenedSkill') : t('skillActiveNow')}</div>
             <div class="font-body text-body-sm text-dark-on-surface leading-snug">${awakened ? m.awakenedText : m.effectText}</div>
           </div>
           <div class="rounded bg-dark-surface-container border border-gold/40 p-2 space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-label text-[10px] uppercase tracking-wider text-gold">Dream</span>
-              <span class="font-mono text-[11px] ${awakened ? 'text-gold font-bold' : 'text-dark-on-surface-variant'}">${awakened ? 'Complete ★' : `${progress} / ${m.dreamTarget}`}</span>
+              <span class="font-label text-[10px] uppercase tracking-wider text-gold">${t('dreamLabel').replace(':', '')}</span>
+              <span class="font-mono text-[11px] ${awakened ? 'text-gold font-bold' : 'text-dark-on-surface-variant'}">${awakened ? t('dreamComplete') : `${progress} / ${m.dreamTarget}`}</span>
             </div>
             <div class="font-body text-body-sm text-dark-on-surface leading-snug">${m.dreamText}</div>
-            ${!awakened ? `<div class="text-[11px] text-on-gold-container pt-1 border-t border-dark-outline-variant/50"><strong>Awakened Reward:</strong> ${m.awakenedText}</div>` : ''}
+            ${!awakened ? `<div class="text-[11px] text-on-gold-container pt-1 border-t border-dark-outline-variant/50"><strong>${t('awakenedReward')}</strong> ${m.awakenedText}</div>` : ''}
           </div>
         `;
       }

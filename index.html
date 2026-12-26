@@ -82,7 +82,7 @@ globalThis.tailwind.config = {
         'title': ['"DM Sans"', 'sans-serif'],
         'body': ['"DM Sans"', 'sans-serif'],
         'label': ['"DM Sans"', 'sans-serif'],
-        'mono': ['"Fira Code"', 'monospace'],
+        'mono': ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
       fontSize: {
         'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '800' }],
@@ -112,9 +112,13 @@ globalThis.tailwind.config = {
 </script>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
   <style>
+    .font-mono {
+      font-variant-ligatures: none;
+      font-feature-settings: "liga" 0, "calt" 0, "frac" 0;
+    }
     .material-symbols-outlined {
       display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
       box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
@@ -194,21 +198,21 @@ globalThis.tailwind.config = {
   <!-- 1. CAPTAIN SELECTION VIEW -->
   <div id="captain-view" class="min-h-[100dvh] max-w-7xl mx-auto px-3 md:px-gutter-lg py-3 md:py-gutter-xl flex flex-col justify-between md:justify-center gap-2.5 md:gap-gutter-lg">
     <header class="text-center space-y-1 md:space-y-2">
-      <span class="hidden md:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40 font-label text-label-sm uppercase tracking-wider">8 Arcs · Clear Laugh Tale</span>
+      <span data-i18n="heroBadge" class="hidden md:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40 font-label text-label-sm uppercase tracking-wider">8 Arcs · Clear Laugh Tale</span>
       <h1 class="font-display text-headline-lg md:text-display-lg text-gold tracking-tight">Grand Line Gamble</h1>
-      <p class="hidden md:block font-body text-body-md text-dark-on-surface-variant max-w-2xl mx-auto">
+      <p data-i18n-html="heroSubtitle" class="hidden md:block font-body text-body-md text-dark-on-surface-variant max-w-2xl mx-auto">
         Split every hand between <strong class="text-dark-primary">attacking</strong> the enemy and <strong class="text-dark-secondary">guarding</strong> your ship. Crewmates grow by chasing Dreams.
       </p>
     </header>
 
     <section class="space-y-1.5 md:space-y-2">
-      <div class="font-label text-[11px] md:text-label-sm uppercase tracking-wider text-gold">1. Choose Your Captain</div>
+      <div data-i18n="step1Captain" class="font-label text-[11px] md:text-label-sm uppercase tracking-wider text-gold">1. Choose Your Captain</div>
       <div class="grid grid-cols-3 gap-2 md:gap-gutter-md" id="captain-cards-grid"></div>
       <div id="mobile-captain-detail" class="md:hidden rounded-md bg-dark-surface-container border border-gold/40 px-2.5 py-2 text-[11px] space-y-0.5 leading-snug"></div>
     </section>
 
     <section class="space-y-1.5 md:space-y-2">
-      <div class="font-label text-[11px] md:text-label-sm uppercase tracking-wider text-dark-secondary">2. Choose Your Starting Crewmate (Slot 1)</div>
+      <div data-i18n="step2Crew" class="font-label text-[11px] md:text-label-sm uppercase tracking-wider text-dark-secondary">2. Choose Your Starting Crewmate (Slot 1)</div>
       <div class="grid grid-cols-3 lg:grid-cols-6 gap-2 md:gap-gutter-sm" id="starter-crew-grid"></div>
       <div id="mobile-crew-detail" class="md:hidden rounded-md bg-dark-surface-container border border-dark-secondary/40 px-2.5 py-2 text-[11px] space-y-0.5 leading-snug"></div>
     </section>
@@ -221,10 +225,10 @@ globalThis.tailwind.config = {
     </div>
 
     <footer class="hidden md:grid grid-cols-2 md:grid-cols-4 gap-gutter-md text-body-sm text-dark-on-surface-variant bg-dark-surface-container-low border border-dark-outline-variant rounded-lg p-gutter-md">
-      <div><strong class="text-gold block mb-gutter-xs">Attack or Guard</strong>Played cards attack; kept cards form your Guard against enemy Strikes.</div>
-      <div><strong class="text-dark-secondary block mb-gutter-xs">Crew Grows</strong>Complete Dreams on crewmates to Awaken them for the run.</div>
-      <div><strong class="text-dark-primary block mb-gutter-xs">Power Has a Price</strong>2nd Devil Fruit destroys the card; Fruits turn off in Storms &amp; Blackbeard.</div>
-      <div><strong class="text-dark-tertiary block mb-gutter-xs">Fame Brings Danger</strong>Higher Bounty unlocks stronger crewmates in Port Taverns.</div>
+      <div><strong data-i18n="footer1Title" class="text-gold block mb-gutter-xs">Attack or Guard</strong><span data-i18n="footer1Body">Played cards attack; kept cards form your Guard against enemy Strikes.</span></div>
+      <div><strong data-i18n="footer2Title" class="text-dark-secondary block mb-gutter-xs">Crew Grows</strong><span data-i18n="footer2Body">Complete Dreams on crewmates to Awaken them for the run.</span></div>
+      <div><strong data-i18n="footer3Title" class="text-dark-primary block mb-gutter-xs">Power Has a Price</strong><span data-i18n="footer3Body">2nd Devil Fruit destroys the card; Fruits turn off in Storms &amp; Blackbeard.</span></div>
+      <div><strong data-i18n="footer4Title" class="text-dark-tertiary block mb-gutter-xs">Fame Brings Danger</strong><span data-i18n="footer4Body">Higher Bounty unlocks stronger crewmates in Port Taverns.</span></div>
     </footer>
   </div>
 
@@ -276,24 +280,24 @@ globalThis.tailwind.config = {
     <!-- TOP HUD BAR -->
     <header class="flex items-center justify-between gap-1.5 sm:gap-gutter-md px-2 sm:px-gutter-md py-1.5 sm:py-gutter-sm rounded-lg bg-dark-surface-container-low border border-dark-outline-variant shadow-lg">
       <div class="flex items-center gap-1.5 sm:gap-gutter-sm min-w-0">
-        <span role="status" data-tip-title="Current Sea & Stage" data-tip="Your current boss in the 8-arc voyage to Laugh Tale." class="hidden lg:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40">
+        <span role="status" data-i18n-tip-title="tipStageTitle" data-i18n-tip="tipStageBody" data-tip-title="Current Sea & Stage" data-tip="Your current boss in the 8-arc voyage to Laugh Tale." class="hidden lg:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40">
           <span class="material-symbols-outlined text-body-sm" aria-hidden="true">explore</span>
           <span id="combat-stage-badge" class="font-label text-label-sm">East Blue · Fight</span>
         </span>
 
-        <span role="status" data-tip-title="Ship Hull" data-tip="Your ship's health. If your kept Guard is lower than the enemy's Strike, you lose 1 Hull. At 0 Hull, the run ends." class="inline-flex items-center gap-1 px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 shrink-0">
+        <span role="status" data-i18n-tip-title="tipHullTitle" data-i18n-tip="tipHullBody" data-tip-title="Ship Hull" data-tip="Your ship's health. If your kept Guard is lower than the enemy's Strike, you lose 1 Hull. At 0 Hull, the run ends." class="inline-flex items-center gap-1 px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 shrink-0">
           <span class="material-symbols-outlined text-[13px] sm:text-body-sm" aria-hidden="true">directions_boat</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm tabular-nums"><span class="hidden sm:inline">Hull: </span><strong id="combat-hull">5</strong>/<strong id="combat-max-hull">5</strong></span>
+          <span class="font-mono text-[11px] sm:text-mono-sm tabular-nums"><span data-i18n="hullLabel" class="hidden sm:inline">Hull:</span> <strong id="combat-hull">5</strong> / <strong id="combat-max-hull">5</strong></span>
         </span>
 
         <div class="flex items-center gap-2 sm:gap-gutter-md px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
-          <span class="hidden md:inline font-mono text-mono-sm text-on-gold-container tabular-nums" data-tip-title="Bounty" data-tip="Your total score from defeating bosses. Higher Bounty unlocks stronger crewmates in Port Taverns.">Bounty: <strong id="combat-bounty">0</strong> B</span>
+          <span class="hidden md:inline font-mono text-mono-sm text-on-gold-container tabular-nums" data-i18n-tip-title="tipBountyTitle" data-i18n-tip="tipBountyBody" data-tip-title="Bounty" data-tip="Your total score from defeating bosses. Higher Bounty unlocks stronger crewmates in Port Taverns."><span data-i18n="bountyLabel">Bounty:</span> <strong id="combat-bounty">0</strong> B</span>
           <span class="hidden md:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm text-gold tabular-nums" data-tip-title="Coins" data-tip="Spent in Port Shops between bosses to recruit crew, buy Devil Fruits, train combos, and repair Hull."><span class="hidden sm:inline">Coins: </span><strong id="combat-coins">35</strong><span class="sm:hidden">c</span></span>
+          <span class="font-mono text-[11px] sm:text-mono-sm text-gold tabular-nums" data-i18n-tip-title="tipCoinsTitle" data-i18n-tip="tipCoinsBody" data-tip-title="Coins" data-tip="Spent in Port Shops between bosses to recruit crew, buy Devil Fruits, train combos, and repair Hull."><span data-i18n="coinsLabel" class="hidden sm:inline">Coins:</span> <strong id="combat-coins">35</strong><span class="sm:hidden">c</span></span>
           <span class="hidden lg:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="hidden lg:inline font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Draw Pile" data-tip="Cards remaining in your 32-card deck waiting to be drawn.">Draw: <strong id="combat-deck-count">24</strong></span>
+          <span class="hidden lg:inline font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-i18n-tip-title="tipDrawTitle" data-i18n-tip="tipDrawBody" data-tip-title="Draw Pile" data-tip="Cards remaining in your 32-card deck waiting to be drawn."><span data-i18n="drawLabel">Draw:</span> <strong id="combat-deck-count">24</strong></span>
           <span class="hidden lg:inline text-dark-outline-variant" aria-hidden="true">|</span>
-          <span class="hidden lg:inline font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-tip-title="Discard Pile" data-tip="Cards already played or redrawn this fight. Shuffles back into Draw when empty.">Disc: <strong id="combat-discard-count">0</strong></span>
+          <span class="hidden lg:inline font-mono text-mono-sm text-dark-on-surface-variant tabular-nums" data-i18n-tip-title="tipDiscTitle" data-i18n-tip="tipDiscBody" data-tip-title="Discard Pile" data-tip="Cards already played or redrawn this fight. Shuffles back into Draw when empty."><span data-i18n="discLabel">Disc:</span> <strong id="combat-discard-count">0</strong></span>
         </div>
 
         <span id="combat-hazard-badge" hidden class="hidden md:inline px-gutter-md py-gutter-xs rounded-full bg-dark-error-container text-dark-on-error-container border border-dark-error/40 font-label text-label-sm"></span>
@@ -303,15 +307,15 @@ globalThis.tailwind.config = {
         <button id="combos-help-btn" type="button" aria-label="Combo Reference" class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-dark-surface-container-high text-gold border border-dark-outline-variant hover:border-gold font-display font-extrabold text-body-md sm:text-title-md transition-colors duration-state-change ease-state-change cursor-pointer">?</button>
         <div id="combos-popover" hidden class="fixed z-50 w-[min(24rem,calc(100vw-24px))] max-h-[75vh] overflow-y-auto rounded-md bg-dark-surface-container-lowest border-2 border-gold p-gutter-md shadow-2xl">
           <div id="combos-popover-header" class="flex items-center justify-between mb-2 pb-1.5 border-b border-dark-outline-variant/60 cursor-move select-none">
-            <span class="font-label text-label-sm text-gold uppercase tracking-wider">Combos (Highest → Lowest)</span>
+            <span data-i18n="combosHeader" class="font-label text-label-sm text-gold uppercase tracking-wider">Combos (Highest → Lowest)</span>
             <button id="combos-popover-close" type="button" class="text-xs text-dark-outline hover:text-dark-on-surface cursor-pointer px-1">✕</button>
           </div>
           <div id="combos-popover-list" class="space-y-1.5 text-body-sm"></div>
         </div>
 
-        <button id="combat-log-btn" type="button" data-tip-title="Voyage Log" data-tip="View recent combat actions, Dream progress, and damage events." class="hidden md:inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Log</button>
-        <button id="combat-settings-btn" type="button" aria-label="Settings" data-tip-title="Settings" data-tip="Adjust volume, view log, or restart." class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer"><span class="material-symbols-outlined text-[16px] sm:text-[18px]" aria-hidden="true">settings</span></button>
-        <button id="combat-restart-btn" type="button" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="hidden sm:inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Restart</button>
+        <button id="combat-log-btn" type="button" data-i18n="logBtn" data-i18n-tip-title="tipLogTitle" data-i18n-tip="tipLogBody" data-tip-title="Voyage Log" data-tip="View recent combat actions, Dream progress, and damage events." class="hidden md:inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Log</button>
+        <button id="combat-settings-btn" type="button" aria-label="Settings" data-i18n-tip-title="settingsBtnTipTitle" data-i18n-tip="settingsBtnTipBody" data-tip-title="Settings" data-tip="Adjust volume, animation speed, language, or replay tutorial." class="inline-flex items-center justify-center w-7 h-7 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer"><span class="material-symbols-outlined text-[16px] sm:text-[18px]" aria-hidden="true">settings</span></button>
+        <button id="combat-restart-btn" type="button" data-i18n="restartBtn" data-i18n-tip-title="tipRestartTitle" data-i18n-tip="tipRestartBody" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="hidden sm:inline-flex items-center justify-center gap-gutter-xs px-2.5 sm:px-gutter-md py-1 sm:py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Restart</button>
       </nav>
     </header>
 
@@ -323,7 +327,7 @@ globalThis.tailwind.config = {
         <!-- Centered Boss Health Bar -->
         <div class="w-full max-w-2xl mx-auto flex flex-col gap-1">
           <div class="flex items-baseline justify-between gap-gutter-sm">
-            <span class="font-label text-[11px] lg:text-label-lg text-dark-on-surface-variant uppercase tracking-wider">Enemy Resolve</span>
+            <span data-i18n="enemyResolve" class="font-label text-[11px] lg:text-label-lg text-dark-on-surface-variant uppercase tracking-wider">Enemy Resolve</span>
             <span class="font-mono text-mono-md lg:text-mono-lg text-dark-primary tabular-nums"><span id="enemy-resolve">300</span> / <span id="enemy-resolve-max">300</span></span>
           </div>
           <div class="w-full h-3 lg:h-5 rounded-full bg-dark-surface-dim border border-dark-outline-variant overflow-hidden p-0.5 lg:p-gutter-xs">
@@ -354,12 +358,12 @@ globalThis.tailwind.config = {
           <!-- Incoming Strike Intent -->
           <div class="lg:col-span-4 flex justify-end shrink-0">
             <div class="lg:min-w-36 flex flex-col items-center justify-center gap-0.5 px-2.5 lg:px-gutter-md py-1 lg:py-gutter-sm rounded-md bg-dark-surface-container-high border border-dark-primary/40">
-              <span class="font-label text-[10px] lg:text-label-sm text-dark-primary uppercase">Strike</span>
+              <span data-i18n="strikeLabel" class="font-label text-[10px] lg:text-label-sm text-dark-primary uppercase">Strike</span>
               <div class="flex items-center gap-0.5 lg:gap-gutter-xs">
                 <span class="material-symbols-outlined text-title-md lg:text-headline-md text-dark-primary" aria-hidden="true">bolt</span>
                 <span id="enemy-strike" class="font-headline text-title-md lg:text-headline-lg text-dark-on-surface tabular-nums">16</span>
               </div>
-              <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Blocked by Guard</span>
+              <span data-i18n="blockedByGuard" class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Blocked by Guard</span>
             </div>
           </div>
         </div>
@@ -368,7 +372,7 @@ globalThis.tailwind.config = {
       <!-- MOBILE INLINE CREW AVATAR STRIP (< lg: always visible at a glance; tap any slot to open full Crew details) -->
       <section id="mobile-crew-strip" aria-label="Crew Strip" class="lg:hidden flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-dark-surface-container-low border border-dark-outline-variant">
         <div id="mobile-crew-avatars" class="flex items-center gap-1.5 flex-1 min-w-0"></div>
-        <button id="mobile-crew-details-btn" type="button" class="px-2 py-1 rounded bg-dark-surface-container-high text-dark-secondary border border-dark-secondary/40 font-label text-[10px] uppercase tracking-wider shrink-0 cursor-pointer">Details</button>
+        <button id="mobile-crew-details-btn" type="button" data-i18n="detailsBtn" class="px-2 py-1 rounded bg-dark-surface-container-high text-dark-secondary border border-dark-secondary/40 font-label text-[10px] uppercase tracking-wider shrink-0 cursor-pointer">Details</button>
       </section>
 
       <!-- CREW JOKER SHELF (Details Drawer on Mobile < lg, Inline 5-Col Row on Desktop lg:) -->
@@ -376,11 +380,11 @@ globalThis.tailwind.config = {
         <section aria-label="Crew Slots" class="mobile-drawer-card flex flex-col gap-2 lg:gap-gutter-sm">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-gutter-sm">
-              <h2 class="font-title text-title-md text-dark-on-surface uppercase tracking-wider">Crew Slots</h2>
-              <span class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high text-gold border border-gold/30 tabular-nums"><span id="combat-crew-count">1</span> / 5 Active</span>
+              <h2 data-i18n="crewSlotsTitle" class="font-title text-title-md text-dark-on-surface uppercase tracking-wider">Crew Slots</h2>
+              <span class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high text-gold border border-gold/30 tabular-nums"><span id="combat-crew-count">1</span> / 5 <span data-i18n="crewActive">Active</span></span>
             </div>
-            <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Crew triggers score left to right during Attack &amp; Guard</span>
-            <button id="crew-drawer-close" type="button" class="lg:hidden px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Done</button>
+            <span data-i18n="crewOrderHint" class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Crew triggers score left to right during Attack &amp; Guard</span>
+            <button id="crew-drawer-close" type="button" data-i18n="doneBtn" class="lg:hidden px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Done</button>
           </div>
 
           <div id="combat-crew-slots" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 lg:gap-gutter-md items-stretch"></div>
@@ -392,16 +396,16 @@ globalThis.tailwind.config = {
         <!-- SKILLS CONTAINER (Always visible inline on both Mobile and Desktop!) -->
         <section id="abilities-panel" aria-label="Skills Container" class="rounded-lg bg-dark-surface-container-low border border-dashed border-dark-outline-variant px-2 lg:px-gutter-md py-1.5 lg:py-gutter-sm flex items-center justify-between gap-2 lg:gap-gutter-md overflow-x-auto no-scrollbar">
           <div class="flex items-center gap-1.5 lg:gap-gutter-sm shrink-0">
-            <span class="hidden sm:inline font-label text-label-sm lg:text-label-lg text-dark-on-surface uppercase tracking-wider">Skills</span>
+            <span data-i18n="skillsTitle" class="hidden sm:inline font-label text-label-sm lg:text-label-lg text-dark-on-surface uppercase tracking-wider">Skills</span>
             <button id="captain-power-btn" type="button" class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container text-on-gold-container border border-gold/40 hover:brightness-110 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"></button>
-            <span class="font-mono text-[11px] lg:text-mono-sm text-dark-secondary ml-0.5 lg:ml-1" data-tip-title="Haki Charges" data-tip="Start with 1 Haki charge. Gain +1 after every boss you defeat.">Haki <strong id="combat-haki">1</strong>:</span>
-            <button id="haki-arm-grd-btn" type="button" aria-label="Armament Haki Double Guard" data-tip-title="Armament Haki: Double Guard (1 Charge)" data-tip="Your cards ignore debuffs this turn and your Guard is doubled." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-tertiary/40 text-dark-tertiary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span></button>
-            <button id="haki-obs-btn" type="button" aria-label="Observation Haki" data-tip-title="Observation Haki (2 Charges)" data-tip="See the next 5 cards in the draw pile and reorder them." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
-            <button id="haki-conq-btn" type="button" aria-label="Conqueror's Haki" data-tip-title="Conqueror's Haki (3 Charges)" data-tip="Cancels the boss rule for this turn." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container border border-gold/50 text-on-gold-container hover:brightness-110 cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">flare</span></button>
+            <span class="font-mono text-[11px] lg:text-mono-sm text-dark-secondary ml-0.5 lg:ml-1" data-i18n-tip-title="tipHakiTitle" data-i18n-tip="tipHakiBody" data-tip-title="Haki Charges" data-tip="Start with 1 Haki charge. Gain +1 after every boss you defeat.">Haki <strong id="combat-haki">1</strong>:</span>
+            <button id="haki-arm-grd-btn" type="button" aria-label="Armament Haki Double Guard" data-i18n-tip-title="tipArmTitle" data-i18n-tip="tipArmBody" data-tip-title="Armament Haki: Double Guard (1 Charge)" data-tip="Your cards ignore debuffs this turn and your Guard is doubled." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-tertiary/40 text-dark-tertiary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">shield</span></button>
+            <button id="haki-obs-btn" type="button" aria-label="Observation Haki" data-i18n-tip-title="tipObsTitle" data-i18n-tip="tipObsBody" data-tip-title="Observation Haki (2 Charges)" data-tip="See the next 5 cards in the draw pile and reorder them." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span></button>
+            <button id="haki-conq-btn" type="button" aria-label="Conqueror's Haki" data-i18n-tip-title="tipConqTitle" data-i18n-tip="tipConqBody" data-tip-title="Conqueror's Haki (3 Charges)" data-tip="Cancels the boss rule for this turn." class="w-8 h-8 rounded-full inline-flex items-center justify-center bg-gold-container border border-gold/50 text-on-gold-container hover:brightness-110 cursor-pointer disabled:opacity-40"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">flare</span></button>
           </div>
           <div class="flex items-center gap-1.5 lg:gap-gutter-sm shrink-0">
             <div id="devil-fruit-bar" class="flex items-center gap-1.5"></div>
-            <div id="fruit-target-banner" hidden class="font-label text-[11px] lg:text-label-sm text-dark-primary animate-pulse whitespace-nowrap">Tap a card to feed Fruit</div>
+            <div id="fruit-target-banner" hidden data-i18n="feedFruitBanner" class="font-label text-[11px] lg:text-label-sm text-dark-primary animate-pulse whitespace-nowrap">Tap a card to feed Fruit</div>
           </div>
         </section>
 
@@ -425,22 +429,22 @@ globalThis.tailwind.config = {
             <!-- Power x Will = Damage -->
             <div class="rounded-md bg-dark-surface-dim border border-dark-outline-variant px-2 lg:px-gutter-md py-1.5 lg:py-gutter-sm flex flex-col gap-1 lg:gap-gutter-sm">
               <div class="hidden lg:flex items-center justify-between">
-                <span class="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Attack Output</span>
-                <span class="font-label text-label-sm text-gold">Power × Will</span>
+                <span data-i18n="attackOutput" class="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Attack Output</span>
+                <span data-i18n="powerXWill" class="font-label text-label-sm text-gold">Power × Will</span>
               </div>
               <div class="grid grid-cols-11 items-center gap-1 text-center">
                 <div class="col-span-3 flex flex-col items-center">
-                  <span class="text-[9px] lg:text-[10px] font-label uppercase text-dark-secondary">Power</span>
+                  <span data-i18n="powerLabel" class="text-[9px] lg:text-[10px] font-label uppercase text-dark-secondary">Power</span>
                   <span id="preview-power" class="w-full font-mono text-mono-md lg:text-mono-lg text-dark-secondary tabular-nums px-1.5 lg:px-2 py-0.5 lg:py-1 rounded bg-dark-secondary-container/40 border border-dark-secondary/30">0</span>
                 </div>
                 <span class="col-span-1 font-title text-body-md lg:text-title-md text-dark-outline pt-3 lg:pt-4">×</span>
                 <div class="relative col-span-3 flex flex-col items-center">
-                  <span class="text-[9px] lg:text-[10px] font-label uppercase text-dark-primary">Will</span>
+                  <span data-i18n="willLabel" class="text-[9px] lg:text-[10px] font-label uppercase text-dark-primary">Will</span>
                   <span id="preview-will" class="w-full font-mono text-mono-md lg:text-mono-lg text-dark-primary tabular-nums px-1.5 lg:px-2 py-0.5 lg:py-1 rounded bg-dark-primary-container/30 border border-dark-primary/30">0</span>
                 </div>
                 <span class="col-span-1 font-title text-body-md lg:text-title-md text-dark-outline pt-3 lg:pt-4">=</span>
                 <div class="col-span-3 flex flex-col items-center">
-                  <span class="text-[9px] lg:text-[10px] font-label uppercase text-gold">Damage</span>
+                  <span data-i18n="damageLabel" class="text-[9px] lg:text-[10px] font-label uppercase text-gold">Damage</span>
                   <span id="preview-damage" class="w-full font-headline text-title-md lg:text-headline-md text-gold tabular-nums px-1.5 lg:px-2 py-0.5 lg:py-1 rounded bg-gold-container/40 border border-gold/30">0</span>
                 </div>
               </div>
@@ -455,75 +459,75 @@ globalThis.tailwind.config = {
               <div class="flex items-center justify-between gap-1">
                 <div class="flex items-center gap-1">
                   <span class="material-symbols-outlined text-body-md lg:text-title-md text-dark-secondary" aria-hidden="true">shield</span>
-                  <span class="font-label text-[11px] lg:text-label-lg text-dark-on-surface">Guard</span>
+                  <span data-i18n="guardLabel" class="font-label text-[11px] lg:text-label-lg text-dark-on-surface">Guard</span>
                 </div>
-                <span class="font-mono text-[11px] lg:text-mono-md text-dark-secondary tabular-nums"><span id="preview-guard">0</span>/<span id="preview-strike-val">16</span></span>
+                <span class="font-mono text-[11px] lg:text-mono-md text-dark-secondary tabular-nums"><span id="preview-guard">0</span> / <span id="preview-strike-val">16</span></span>
               </div>
               <div class="flex items-center justify-between gap-1">
                 <span id="preview-dream-hint" class="font-label text-[10px] lg:text-label-sm text-dark-on-secondary-container truncate">Blocks Strike</span>
-                <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Kept</span>
+                <span data-i18n="keptLabel" class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Kept</span>
               </div>
             </div>
 
             <!-- Attacks & Maneuvers Remaining -->
             <div class="grid grid-cols-2 gap-1.5 lg:gap-gutter-sm">
               <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-1.5 lg:px-gutter-md py-1 flex flex-col items-center justify-center">
-                <span class="font-label text-[9px] lg:text-label-sm text-dark-on-surface-variant uppercase">Atk</span>
-                <span class="font-mono text-[12px] lg:text-mono-md text-dark-primary tabular-nums"><span id="attacks-left">4</span>/4</span>
+                <span data-i18n="atkShort" class="font-label text-[9px] lg:text-label-sm text-dark-on-surface-variant uppercase">Atk</span>
+                <span class="font-mono text-[12px] lg:text-mono-md text-dark-primary tabular-nums"><span id="attacks-left">4</span> / 4</span>
               </div>
               <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-1.5 lg:px-gutter-md py-1 flex flex-col items-center justify-center">
-                <span class="font-label text-[9px] lg:text-label-sm text-dark-on-surface-variant uppercase">Mnv</span>
-                <span class="font-mono text-[12px] lg:text-mono-md text-dark-secondary tabular-nums"><span id="maneuvers-left">3</span>/3</span>
+                <span data-i18n="mnvShort" class="font-label text-[9px] lg:text-label-sm text-dark-on-surface-variant uppercase">Mnv</span>
+                <span class="font-mono text-[12px] lg:text-mono-md text-dark-secondary tabular-nums"><span id="maneuvers-left">2</span> / 2</span>
               </div>
             </div>
           </div>
 
-          <button id="usopp-lie-btn" type="button" hidden data-tip-title="Usopp's Lie" data-tip="Change 1 card's number by up to ±2 (within 3–10) before attacking. 25% chance it fails unless Awakened." class="w-full py-1 rounded bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary font-label text-label-sm hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40">Usopp: Lie Value</button>
+          <button id="usopp-lie-btn" type="button" hidden data-i18n="usoppLieBtn" data-i18n-tip-title="tipUsoppTitle" data-i18n-tip="tipUsoppBody" data-tip-title="Usopp's Lie" data-tip="Change 1 card's number by up to ±2 (within 3–10) before attacking. 25% chance it fails unless Awakened." class="w-full py-1 rounded bg-dark-surface-container-high border border-dark-secondary/40 text-dark-secondary font-label text-label-sm hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40">Usopp: Lie Value</button>
         </aside>
 
         <!-- CENTER: Fanned Playing Card Hand (5:7 Aspect Ratio) -->
         <div class="order-2 lg:col-span-7 flex flex-col gap-1.5 lg:gap-gutter-sm">
           <div class="flex items-center justify-between gap-1.5 px-2 lg:px-gutter-md py-1.5 lg:py-gutter-sm rounded-md bg-dark-surface-container-low border border-dark-outline-variant">
             <div class="flex items-center gap-1.5 lg:gap-gutter-sm">
-              <span class="hidden sm:inline font-label text-label-sm lg:text-label-lg text-dark-on-surface">Hand (<span id="hand-count">8</span>)</span>
-              <span class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Click / Drag ↑: Play · Right-click / Drag ↓: Redraw</span>
-              <span class="lg:hidden font-body text-[11px] text-dark-on-surface-variant">Tap: Play · Swipe ↓: Redraw</span>
+              <span class="hidden sm:inline font-label text-label-sm lg:text-label-lg text-dark-on-surface"><span data-i18n="handLabel">Hand</span> (<span id="hand-count">8</span>)</span>
+              <span data-i18n="desktopHandHint" class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Click / Drag ↑: Play · Right-click / Drag ↓: Redraw</span>
+              <span data-i18n="mobileHandHint" class="lg:hidden font-body text-[11px] text-dark-on-surface-variant">Tap: Play · Swipe ↓: Redraw</span>
             </div>
             <div class="flex items-center gap-1 lg:gap-gutter-xs">
-              <button id="sort-rank-btn" type="button" data-tip-title="Sort by Value" data-tip="Sort your hand from highest value (10) to lowest (3)." class="inline-flex items-center justify-center px-2 lg:px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] lg:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Value</button>
-              <button id="sort-suit-btn" type="button" data-tip-title="Sort by Suit" data-tip="Group your hand by suit: Blades (♠), Fists (♣), Berries (♦), Hearts (♥)." class="inline-flex items-center justify-center px-2 lg:px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] lg:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Suit</button>
+              <button id="sort-rank-btn" type="button" data-i18n="sortValue" data-i18n-tip-title="tipSortValueTitle" data-i18n-tip="tipSortValueBody" data-tip-title="Sort by Value" data-tip="Sort your hand from highest value (10) to lowest (3)." class="inline-flex items-center justify-center px-2 lg:px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] lg:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Value</button>
+              <button id="sort-suit-btn" type="button" data-i18n="sortSuit" data-i18n-tip-title="tipSortSuitTitle" data-i18n-tip="tipSortSuitBody" data-tip-title="Sort by Suit" data-tip="Group your hand by suit: Blades (♠), Fists (♣), Berries (♦), Hearts (♥)." class="inline-flex items-center justify-center px-2 lg:px-gutter-md py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-[11px] lg:text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Sort Suit</button>
             </div>
           </div>
 
           <div id="hand-cards" class="relative flex items-end justify-center pt-4 sm:pt-6 lg:pt-gutter-lg pb-1 sm:pb-2 lg:pb-gutter-sm px-1 lg:px-gutter-md min-h-32 sm:min-h-44 lg:min-h-52 overflow-visible"></div>
 
           <div class="hidden lg:flex flex-wrap items-center justify-center gap-gutter-md text-body-sm">
-            <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-on-surface-variant"><img src="assets/cards/Blades.png" alt="Blades" class="w-3.5 h-3.5 object-contain">Blades</span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-on-surface-variant"><img src="assets/cards/Blades.png" alt="Blades" class="w-3.5 h-3.5 object-contain"><span id="legend-blades">Blades</span></span>
             <span class="text-dark-outline-variant" aria-hidden="true">·</span>
-            <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-tertiary"><img src="assets/cards/Fists.png" alt="Fists" class="w-3.5 h-3.5 object-contain">Fists</span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-tertiary"><img src="assets/cards/Fists.png" alt="Fists" class="w-3.5 h-3.5 object-contain"><span id="legend-fists">Fists</span></span>
             <span class="text-dark-outline-variant" aria-hidden="true">·</span>
-            <span class="inline-flex items-center gap-1 font-body text-body-sm text-gold"><img src="assets/cards/Berries.png" alt="Berries" class="w-3.5 h-3.5 object-contain">Berries</span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm text-gold"><img src="assets/cards/Berries.png" alt="Berries" class="w-3.5 h-3.5 object-contain"><span id="legend-berries">Berries</span></span>
             <span class="text-dark-outline-variant" aria-hidden="true">·</span>
-            <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-primary"><img src="assets/cards/hearts.png" alt="Hearts" class="w-3.5 h-3.5 object-contain">Hearts</span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-primary"><img src="assets/cards/hearts.png" alt="Hearts" class="w-3.5 h-3.5 object-contain"><span id="legend-hearts">Hearts</span></span>
           </div>
         </div>
 
         <!-- RIGHT: Primary Combat Actions (Thumb Row on Mobile, Stacked Column on Desktop) -->
         <div class="order-3 lg:col-span-2 grid grid-cols-2 lg:flex lg:flex-col gap-2 lg:gap-gutter-sm">
-          <button id="attack-btn" type="button" data-tip-title="Attack" data-tip="Play 1–5 selected cards to deal damage. Unselected cards stay in hand as Guard." class="w-full inline-flex flex-col items-center justify-center gap-0.5 lg:gap-gutter-xs px-3 lg:px-gutter-md py-2.5 lg:py-gutter-md rounded-lg bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg shadow-xl border border-dark-primary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          <button id="attack-btn" type="button" data-i18n-tip-title="tipAttackTitle" data-i18n-tip="tipAttackBody" data-tip-title="Attack" data-tip="Play 1–5 selected cards to deal damage. Unselected cards stay in hand as Guard." class="w-full inline-flex flex-col items-center justify-center gap-0.5 lg:gap-gutter-xs px-3 lg:px-gutter-md py-2.5 lg:py-gutter-md rounded-lg bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg shadow-xl border border-dark-primary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
             <div class="flex items-center gap-1.5 lg:gap-gutter-sm">
               <span class="material-symbols-outlined text-title-md lg:text-headline-md" aria-hidden="true">swords</span>
-              <span class="font-headline text-title-md lg:text-headline-md">Attack</span>
+              <span data-i18n="attackBtn" class="font-headline text-title-md lg:text-headline-md">Attack</span>
             </div>
-            <span class="hidden lg:inline font-body text-body-sm text-dark-on-primary-container">Play selected</span>
+            <span data-i18n="playSelected" class="hidden lg:inline font-body text-body-sm text-dark-on-primary-container">Play selected</span>
           </button>
 
-          <button id="maneuver-btn" type="button" data-tip-title="Maneuver" data-tip="Discard right-clicked cards and draw the same number. Your left-clicked Play cards stay selected!" class="w-full inline-flex flex-col items-center justify-center gap-0.5 lg:gap-gutter-xs px-3 lg:px-gutter-md py-2.5 lg:py-gutter-md rounded-lg bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-lg shadow-xl border border-dark-secondary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          <button id="maneuver-btn" type="button" data-i18n-tip-title="tipManeuverTitle" data-i18n-tip="tipManeuverBody" data-tip-title="Maneuver" data-tip="Discard right-clicked / swiped-down cards and draw replacements. Selected Play cards stay selected!" class="w-full inline-flex flex-col items-center justify-center gap-0.5 lg:gap-gutter-xs px-3 lg:px-gutter-md py-2.5 lg:py-gutter-md rounded-lg bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-lg shadow-xl border border-dark-secondary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
             <div class="flex items-center gap-1.5 lg:gap-gutter-sm">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">swap_horiz</span>
-              <span class="font-title text-label-lg lg:text-title-md">Maneuver</span>
+              <span data-i18n="maneuverBtn" class="font-title text-label-lg lg:text-title-md">Maneuver</span>
             </div>
-            <span class="font-body text-[11px] lg:text-body-sm text-dark-on-secondary-container/90">Redraw (<span id="redraw-count">0</span>)</span>
+            <span class="font-body text-[11px] lg:text-body-sm text-dark-on-secondary-container/90"><span data-i18n="redrawLabel">Redraw</span> (<span id="redraw-count">0</span>)</span>
           </button>
         </div>
 
@@ -536,16 +540,16 @@ globalThis.tailwind.config = {
   <div id="port-view" hidden class="min-h-screen max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
     <header class="flex flex-wrap items-center justify-between gap-gutter-md bg-dark-surface-container-low border border-dark-outline-variant rounded-lg px-gutter-lg py-gutter-md shadow-lg">
       <div>
-        <span class="font-label text-label-sm uppercase tracking-wider text-dark-secondary">Port Harbor</span>
+        <span data-i18n="portHarbor" class="font-label text-label-sm uppercase tracking-wider text-dark-secondary">Port Harbor</span>
         <h2 class="font-headline text-headline-md text-dark-on-surface" id="port-title">Port Shop</h2>
       </div>
       <div class="flex flex-wrap items-center gap-gutter-sm font-mono text-mono-sm">
-        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40">Hull: <strong id="port-hull">5</strong>/<strong id="port-max-hull">5</strong></span>
-        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-on-gold-container">Bounty: <strong id="port-bounty">0</strong> B</span>
-        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-gold">Coins: <strong id="port-coins">35</strong></span>
-        <button id="port-next-btn" type="button" class="px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm hover:brightness-110 cursor-pointer">Next Boss →</button>
-        <button id="port-settings-btn" type="button" aria-label="Settings" data-tip-title="Settings" data-tip="Adjust master audio volume." class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span></button>
-        <button id="port-restart-btn" type="button" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Restart</button>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40"><span data-i18n="hullLabel">Hull:</span> <strong id="port-hull">5</strong> / <strong id="port-max-hull">5</strong></span>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-on-gold-container"><span data-i18n="bountyLabel">Bounty:</span> <strong id="port-bounty">0</strong> B</span>
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-gold"><span data-i18n="coinsLabel">Coins:</span> <strong id="port-coins">35</strong></span>
+        <button id="port-next-btn" type="button" data-i18n="nextBossBtn" class="px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm hover:brightness-110 cursor-pointer">Next Boss →</button>
+        <button id="port-settings-btn" type="button" aria-label="Settings" data-i18n-tip-title="settingsBtnTipTitle" data-i18n-tip="settingsBtnTipBody" data-tip-title="Settings" data-tip="Adjust volume, animation speed, language, or replay tutorial." class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span></button>
+        <button id="port-restart-btn" type="button" data-i18n="restartBtn" data-i18n-tip-title="tipRestartTitle" data-i18n-tip="tipRestartBody" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Restart</button>
       </div>
     </header>
 
@@ -553,27 +557,27 @@ globalThis.tailwind.config = {
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
       <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-3 shadow-xl">
-        <h3 class="font-title text-title-md text-gold uppercase">Tavern (15 Coins Each)</h3>
+        <h3 data-i18n="tavernTitle" class="font-title text-title-md text-gold uppercase">Tavern (15 Coins Each)</h3>
         <div id="port-crew-stock" class="space-y-2.5"></div>
         <div class="pt-2 border-t border-dark-outline-variant">
-          <div class="font-label text-label-sm text-dark-on-surface-variant mb-1.5">Current Crew (Dismiss loses Dream progress)</div>
+          <div data-i18n="currentCrewDismiss" class="font-label text-label-sm text-dark-on-surface-variant mb-1.5">Current Crew (Dismiss loses Dream progress)</div>
           <div id="port-current-crew" class="space-y-1.5"></div>
         </div>
       </section>
 
       <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-4 shadow-xl">
         <div class="space-y-2">
-          <h3 class="font-title text-title-md text-dark-primary uppercase">Black Market (20 Coins)</h3>
+          <h3 data-i18n="blackMarketTitle" class="font-title text-title-md text-dark-primary uppercase">Black Market (20 Coins)</h3>
           <div id="port-fruit-stock"></div>
         </div>
         <div class="space-y-2 pt-2 border-t border-dark-outline-variant">
-          <h3 class="font-title text-title-md text-dark-secondary uppercase">Training (+5 PWR, +1 Will · 15c+)</h3>
+          <h3 data-i18n="trainingTitle" class="font-title text-title-md text-dark-secondary uppercase">Training (+5 PWR, +1 Will · 15c+)</h3>
           <div id="port-training-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
         </div>
       </section>
 
       <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-3 shadow-xl">
-        <h3 class="font-title text-title-md text-dark-tertiary uppercase">Shipyard</h3>
+        <h3 data-i18n="shipyardTitle" class="font-title text-title-md text-dark-tertiary uppercase">Shipyard</h3>
         <div id="port-shipyard" class="space-y-2.5"></div>
       </section>
     </div>
@@ -582,17 +586,17 @@ globalThis.tailwind.config = {
   <!-- MAKE A SCENE / LIE LOW MODAL -->
   <div id="boss-prep-modal" hidden class="fixed inset-0 bg-dark-scrim/80 z-50 flex items-center justify-center p-4">
     <div class="w-full max-w-lg bg-dark-surface-container border-2 border-gold rounded-lg p-gutter-lg space-y-4 shadow-2xl">
-      <div class="font-label text-label-sm uppercase tracking-wider text-dark-primary">Approaching Arc Boss</div>
+      <div data-i18n="approachingBoss" class="font-label text-label-sm uppercase tracking-wider text-dark-primary">Approaching Arc Boss</div>
       <h3 class="font-headline text-headline-md text-dark-on-surface" id="prep-boss-name">Buggy the Clown</h3>
       <p class="font-body text-body-md text-dark-on-surface-variant" id="prep-boss-desc"></p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
         <button id="prep-lie-low-btn" type="button" class="p-3.5 rounded-md bg-dark-surface-container-low border border-dark-outline-variant hover:border-dark-secondary text-left cursor-pointer">
-          <div class="font-title text-title-md text-dark-secondary">Lie Low</div>
-          <div class="font-body text-body-sm text-dark-on-surface-variant mt-1">Fight the boss at normal Resolve, Strike, and rewards.</div>
+          <div data-i18n="lieLowTitle" class="font-title text-title-md text-dark-secondary">Lie Low</div>
+          <div data-i18n="lieLowDesc" class="font-body text-body-sm text-dark-on-surface-variant mt-1">Fight the boss at normal Resolve, Strike, and rewards.</div>
         </button>
         <button id="prep-make-scene-btn" type="button" class="p-3.5 rounded-md bg-dark-error-container/40 border border-dark-primary/60 hover:border-gold text-left cursor-pointer">
-          <div class="font-title text-title-md text-gold">Make a Scene!</div>
-          <div class="font-body text-body-sm text-dark-on-surface-variant mt-1">Boss gets +25% Resolve &amp; +4 Strike. Bounty &amp; coin rewards DOUBLE!</div>
+          <div data-i18n="makeSceneTitle" class="font-title text-title-md text-gold">Make a Scene!</div>
+          <div data-i18n="makeSceneDesc" class="font-body text-body-sm text-dark-on-surface-variant mt-1">Boss gets +25% Resolve &amp; +4 Strike. Bounty &amp; coin rewards DOUBLE!</div>
         </button>
       </div>
     </div>
@@ -602,10 +606,10 @@ globalThis.tailwind.config = {
   <div id="observation-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="w-full max-w-2xl bg-dark-surface-container border-2 border-dark-secondary rounded-lg p-4 sm:p-gutter-lg space-y-4 shadow-2xl">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="font-headline text-title-md sm:text-headline-md text-dark-secondary">Observation Haki — Next 5 Cards</h3>
-        <button id="obs-done-btn" type="button" class="px-4 py-1.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-sm border border-dark-secondary/40 hover:brightness-110 cursor-pointer">Confirm Order</button>
+        <h3 data-i18n="obsTitle" class="font-headline text-title-md sm:text-headline-md text-dark-secondary">Observation Haki — Next 5 Cards</h3>
+        <button id="obs-done-btn" type="button" data-i18n="obsConfirm" class="px-4 py-1.5 rounded bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-sm border border-dark-secondary/40 hover:brightness-110 cursor-pointer">Confirm Order</button>
       </div>
-      <p class="font-body text-body-sm text-dark-on-surface-variant">Drag and drop cards horizontally to reorder your draw pile. Leftmost card (#1) is drawn first.</p>
+      <p data-i18n="obsDesc" class="font-body text-body-sm text-dark-on-surface-variant">Drag and drop cards horizontally to reorder your draw pile. Leftmost card (#1) is drawn first.</p>
       <div id="obs-cards-list" class="flex items-end justify-center gap-2 sm:gap-3 py-3 px-1"></div>
     </div>
   </div>
@@ -615,12 +619,12 @@ globalThis.tailwind.config = {
     <div class="w-full max-w-2xl bg-dark-surface-container border-2 border-gold rounded-lg p-4 sm:p-gutter-lg space-y-3 shadow-2xl">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="font-headline text-title-md sm:text-headline-md text-gold">Usopp's Lie — Pick Fake Card</h3>
+          <h3 data-i18n="usoppModalTitle" class="font-headline text-title-md sm:text-headline-md text-gold">Usopp's Lie — Pick Fake Card</h3>
           <p id="usopp-lie-subtitle" class="font-body text-body-sm text-dark-on-surface-variant">Choose what number this card will pretend to be.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="usopp-lie-clear-btn" type="button" class="px-3 py-1 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm border border-dark-error/40 cursor-pointer">Clear Lie</button>
-          <button id="usopp-lie-cancel-btn" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Cancel</button>
+          <button id="usopp-lie-clear-btn" type="button" data-i18n="clearLieBtn" class="px-3 py-1 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm border border-dark-error/40 cursor-pointer">Clear Lie</button>
+          <button id="usopp-lie-cancel-btn" type="button" data-i18n="cancelBtn" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Cancel</button>
         </div>
       </div>
       <div id="usopp-lie-cards" class="flex flex-wrap items-center justify-center gap-2.5 py-2"></div>
@@ -632,7 +636,7 @@ globalThis.tailwind.config = {
     <div class="w-full max-w-lg bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-lg space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 id="info-modal-title" class="font-headline text-headline-md text-gold">Action Combos</h3>
-        <button id="info-modal-close" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high font-label text-label-sm cursor-pointer">Close</button>
+        <button id="info-modal-close" type="button" data-i18n="closeBtn" class="px-3 py-1 rounded bg-dark-surface-container-high font-label text-label-sm cursor-pointer">Close</button>
       </div>
       <div id="info-modal-body" class="text-body-sm space-y-2"></div>
     </div>
@@ -640,43 +644,52 @@ globalThis.tailwind.config = {
 
   <!-- SETTINGS MODAL -->
   <div id="settings-modal" hidden class="fixed inset-0 bg-dark-scrim/75 z-50 flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-dark-surface-container border-2 border-gold rounded-lg p-gutter-lg space-y-4 shadow-2xl">
+    <div class="w-full max-w-sm bg-dark-surface-container border-2 border-gold rounded-lg p-gutter-lg space-y-3.5 shadow-2xl">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-title-md text-gold" aria-hidden="true">settings</span>
-          <h3 class="font-headline text-headline-md text-gold">Settings</h3>
+          <h3 data-i18n="settingsTitle" class="font-headline text-headline-md text-gold">Settings</h3>
         </div>
-        <button id="settings-close-btn" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Close</button>
+        <button id="settings-close-btn" type="button" data-i18n="closeBtn" class="px-3 py-1 rounded bg-dark-surface-container-high font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Close</button>
       </div>
 
-      <div class="space-y-2 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md">
+      <div class="space-y-2 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-3">
         <div class="flex items-center justify-between">
-          <label for="settings-volume-slider" class="font-label text-label-lg text-dark-on-surface">Master Volume</label>
+          <label for="settings-volume-slider" data-i18n="masterVolume" class="font-label text-label-lg text-dark-on-surface">Master Volume</label>
           <span id="settings-volume-value" class="font-mono text-mono-md text-gold tabular-nums">50%</span>
         </div>
         <input id="settings-volume-slider" type="range" min="0" max="100" step="1" value="50" class="w-full accent-gold cursor-pointer">
         <div class="flex items-center justify-between pt-1">
-          <span class="font-body text-body-sm text-dark-on-surface-variant">Saved automatically</span>
+          <span data-i18n="savedAuto" class="font-body text-body-sm text-dark-on-surface-variant">Saved automatically</span>
           <button id="settings-mute-btn" type="button" class="px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Mute</button>
         </div>
       </div>
 
-      <div class="space-y-2 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md">
+      <div class="space-y-2 rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-3">
         <div class="flex items-center justify-between">
-          <label for="settings-speed-slider" class="font-label text-label-lg text-dark-on-surface">Animation Speed</label>
+          <label for="settings-speed-slider" data-i18n="animSpeed" class="font-label text-label-lg text-dark-on-surface">Animation Speed</label>
           <span id="settings-speed-value" class="font-mono text-mono-md text-dark-secondary tabular-nums">1.0×</span>
         </div>
         <input id="settings-speed-slider" type="range" min="0" max="4" step="1" value="2" class="w-full accent-dark-secondary cursor-pointer">
         <div class="flex items-center justify-between text-[11px] text-dark-on-surface-variant">
-          <span>0.5× Slow</span>
-          <span>1.0× Normal</span>
-          <span>3.0× Turbo</span>
+          <span data-i18n="speedSlow">0.5× Slow</span>
+          <span data-i18n="speedNormal">1.0× Normal</span>
+          <span data-i18n="speedTurbo">3.0× Turbo</span>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button id="settings-log-btn" type="button" class="px-3 py-2 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Voyage Log</button>
-        <button id="settings-restart-btn" type="button" class="px-3 py-2 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm border border-dark-error/40 hover:brightness-110 cursor-pointer">Restart Run</button>
+      <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
+        <span data-i18n="languageLabel" class="font-label text-label-lg text-dark-on-surface">Language</span>
+        <div class="inline-flex rounded bg-dark-surface-container border border-dark-outline-variant p-0.5 text-label-sm font-label" role="group" aria-label="Language">
+          <button id="settings-lang-en" type="button" class="px-2.5 py-1 rounded cursor-pointer">EN</button>
+          <button id="settings-lang-pt" type="button" class="px-2.5 py-1 rounded cursor-pointer">PT-BR</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 pt-1">
+        <button id="settings-tutorial-btn" type="button" data-i18n="tutorialBtn" class="px-2.5 py-2 rounded bg-gold-container text-on-gold-container font-label text-label-sm border border-gold/50 hover:brightness-110 cursor-pointer">Tutorial</button>
+        <button id="settings-log-btn" type="button" data-i18n="logBtn" class="px-2.5 py-2 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Log</button>
+        <button id="settings-restart-btn" type="button" data-i18n="restartBtn" class="px-2.5 py-2 rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm border border-dark-error/40 hover:brightness-110 cursor-pointer">Restart</button>
       </div>
     </div>
   </div>
@@ -688,18 +701,37 @@ globalThis.tailwind.config = {
       <p id="end-desc" class="font-body text-body-md text-dark-on-surface leading-snug"></p>
       <div class="grid grid-cols-2 gap-2.5 pt-1">
         <div class="rounded-md bg-dark-surface-container-low border border-dark-outline-variant p-2.5">
-          <div class="font-label text-[10px] uppercase tracking-wider text-dark-on-surface-variant">Final Bounty</div>
+          <div data-i18n="finalBountyLabel" class="font-label text-[10px] uppercase tracking-wider text-dark-on-surface-variant">Final Bounty</div>
           <div id="end-run-bounty" class="font-mono text-mono-md text-gold tabular-nums mt-0.5">0 ฿</div>
         </div>
         <div class="rounded-md bg-gold-container/40 border border-gold/50 p-2.5">
           <div class="flex items-center justify-center gap-1">
-            <span class="font-label text-[10px] uppercase tracking-wider text-on-gold-container">Highest Ever</span>
-            <span id="end-new-record" hidden class="px-1 py-0.5 rounded bg-gold text-on-gold font-label text-[9px] font-bold">NEW!</span>
+            <span data-i18n="highestEverLabel" class="font-label text-[10px] uppercase tracking-wider text-on-gold-container">Highest Ever</span>
+            <span id="end-new-record" hidden data-i18n="newRecordBadge" class="px-1 py-0.5 rounded bg-gold text-on-gold font-label text-[9px] font-bold">NEW!</span>
           </div>
           <div id="end-best-bounty" class="font-mono text-mono-md text-on-gold-container tabular-nums mt-0.5">0 ฿</div>
         </div>
       </div>
-      <button id="end-restart-btn" type="button" class="w-full px-6 py-2.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg uppercase tracking-wider hover:brightness-110 cursor-pointer">New Voyage</button>
+      <button id="end-restart-btn" type="button" data-i18n="newVoyageBtn" class="w-full px-6 py-2.5 rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg uppercase tracking-wider hover:brightness-110 cursor-pointer">New Voyage</button>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE SPOTLIGHT TUTORIAL -->
+  <div id="tutorial-overlay" hidden class="fixed inset-0 z-[88]">
+    <div id="tutorial-spotlight" class="pointer-events-none fixed z-[90] rounded-lg border-2 border-gold transition-all duration-200" style="box-shadow: 0 0 0 9999px rgba(5, 8, 16, 0.74);"></div>
+    <div id="tutorial-card" class="fixed z-[95] w-[min(23rem,calc(100vw-24px))] rounded-lg bg-dark-surface-container border-2 border-gold p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <span id="tutorial-step-badge" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-gold-container text-on-gold-container border border-gold/40">Step 1 / 7</span>
+        <button id="tutorial-skip-btn" type="button" data-i18n="tutSkip" class="font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface cursor-pointer">Skip Tutorial</button>
+      </div>
+      <div class="space-y-1">
+        <h3 id="tutorial-title" class="font-headline text-title-md text-gold">Defeat the Boss</h3>
+        <p id="tutorial-body" class="font-body text-body-sm text-dark-on-surface leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="tutorial-prev-btn" type="button" data-i18n="tutBack" class="px-3 py-1.5 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer disabled:opacity-40">Back</button>
+        <button id="tutorial-next-btn" type="button" class="px-4 py-1.5 rounded bg-gold text-on-gold font-label text-label-sm font-bold hover:brightness-110 cursor-pointer">Next →</button>
+      </div>
     </div>
   </div>
 
@@ -710,6 +742,6 @@ globalThis.tailwind.config = {
     <div id="game-tooltip-crew" hidden class="space-y-2"></div>
   </div>
 
-  <script type="module" src="src/main.js?v=47"></script>
+  <script type="module" src="src/main.js?v=51"></script>
 </body>
 </html>
