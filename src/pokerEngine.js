@@ -372,6 +372,7 @@ export function resolveAttack(playedCards, context = {}) {
     conquerorActive = false,
     guardBlocked = false,
     lastHandTypeId = null,
+    coins = 0,
     lieOverrides = {},
     isPreview = false,
     rng = Math.random,
@@ -538,12 +539,19 @@ export function resolveAttack(playedCards, context = {}) {
             prev.will += addW;
             crewSlotEffects.set(s, prev);
           } else if (member.id === 'nami' && card.effectiveSuit === 'berries') {
-            const addCoins = member.awakened ? 2 : 1;
+            const addCoins = member.awakened ? 3 : 2;
+            const coinStep = member.awakened ? 25 : 50;
+            const addW = Math.floor(Math.max(0, coins) / coinStep);
             coinsEarned += addCoins;
             namiCoinsAdded += addCoins;
-            crewTriggers.push({ slotIdx: s, willAdded: 0, coinsAdded: addCoins, label: `+${addCoins} Coin${addCoins > 1 ? 's' : ''}` });
+            crewTriggers.push({ slotIdx: s, willAdded: 0, coinsAdded: addCoins, label: `+${addCoins}c` });
             const prev = crewSlotEffects.get(s) || { will: 0, coins: 0 };
             prev.coins += addCoins;
+            if (addW > 0) {
+              will += addW;
+              prev.will += addW;
+              crewTriggers.push({ slotIdx: s, willAdded: addW, coinsAdded: 0, label: `+${addW} Will` });
+            }
             crewSlotEffects.set(s, prev);
           }
         }
@@ -605,7 +613,12 @@ export function resolveAttack(playedCards, context = {}) {
       slotIdx,
       will: ef.will,
       coins: ef.coins,
-      label: ef.will > 0 ? `+${ef.will} Will` : `+${ef.coins} Coin${ef.coins > 1 ? 's' : ''}`,
+      label:
+        ef.will > 0 && ef.coins > 0
+          ? `+${ef.will} Will · +${ef.coins}c`
+          : ef.will > 0
+          ? `+${ef.will} Will`
+          : `+${ef.coins} Coin${ef.coins > 1 ? 's' : ''}`,
     }));
 
   // 3. Armament +50 Power

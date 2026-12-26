@@ -589,9 +589,9 @@ const PT_CREW = {
   },
   nami: {
     role: 'Navegadora',
-    effectText: 'Cada ♦ Berry no combo dá +1 Moeda.',
-    dreamText: 'Ganhe 20 Moedas com cartas ♦ Berries',
-    awakenedText: 'Cada ♦ Berry no combo dá +2 Moedas.',
+    effectText: 'Cada ♦ Berry no combo dá +2 Moedas e +1 Vontade a cada 50 Moedas que você tiver.',
+    dreamText: 'Ganhe 50 Moedas com cartas ♦ Berries',
+    awakenedText: 'Cada ♦ Berry no combo dá +3 Moedas e +1 Vontade a cada 25 Moedas que você tiver.',
   },
   usopp: {
     role: 'Atirador',

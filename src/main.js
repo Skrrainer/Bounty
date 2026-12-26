@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=61';
+} from './gameData.js?v=62';
 import {
   computeGuard,
   createStandardDeck,
@@ -21,7 +21,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=61';
+} from './pokerEngine.js?v=62';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -35,7 +35,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=61';
+} from './i18n.js?v=62';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -1035,6 +1035,7 @@ function renderCombat() {
           armamentMode: c.armamentMode,
           conquerorActive: c.conquerorActive,
           guardBlocked: blocked,
+          coins: state.coins,
           lieOverrides: hasActiveUsopp ? c.lieOverrides : {},
           isPreview: true,
         })
@@ -2136,6 +2137,7 @@ async function executeAttack() {
     armamentMode: c.armamentMode,
     conquerorActive: c.conquerorActive,
     guardBlocked: preGuardBlocked,
+    coins: state.coins,
     lieOverrides: c.lieOverrides,
     isPreview: false,
   });

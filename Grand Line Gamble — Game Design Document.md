@@ -1,0 +1,231 @@
+# Grand Line Gamble — Game Design Document
+
+**Genre:** One Piece Roguelike Poker-Style Deckbuilder  
+**Platform:** Web Browser (Desktop & Mobile — optimized for Samsung Galaxy Z Fold 7 closed & open layouts)  
+**Languages:** English (`EN`) & Brazilian Portuguese (`PT-BR`, keeping One Piece proper nouns untranslated)  
+**Live Build:** https://skrrainer.github.io/Bounty/
+
+---
+
+## 1. High Concept & Core Loop
+
+**Grand Line Gamble** is a tactical roguelike deckbuilder where every hand forces a single sharp tradeoff: **split your 8 cards between attacking the boss and defending your ship**.
+
+- **Played cards (1–5)** form a poker-style combo that deals `Power × Will` damage to the boss's **Resolve**.
+- **Kept cards (unplayed)** automatically form your **Guard** against the boss's **Strike**. If `Guard < Strike` and the boss survives your attack, your ship loses **1 Hull** (`0 Hull = Defeat`).
+- **Crewmates** grow over the run by pursuing their personal **Dreams**, unlocking permanent **Awakened** upgrades.
+
+### Run Flow (27-Boss Chronological Gauntlet)
+```
+Captain & Starting Crew Selection
+        ↓
+Boss Fight (#1 Alvida → #27 Gunko)
+  • Defeat boss within 4 Attacks (6 vs. Akainu)
+  • Gain Bounty (total damage dealt), Coins, +1 Haki Charge
+  • Post-win triggers (Chopper Hull repair, Sanji permanent card cooking)
+        ↓
+Port Shop (after every boss)
+  • Tavern (Recruit Crew, up to 5 slots)
+  • Black Market (Devil Fruit + Poneglyphs if Robin is in crew)
+  • Combo Training (3 random combos available per Port)
+  • Shipyard (Repair Hull / Raise Max Hull to 6)
+        ↓
+Boss Prep Choice
+  • Lie Low — normal Resolve, Strike, and rewards
+  • Make a Scene! — Boss gets +25% Resolve & +4 Strike, Bounty & Coin rewards DOUBLE
+        ↓
+Next Boss (repeat until #27 Gunko is defeated → Pirate King!)
+```
+
+---
+
+## 2. Starting Resources & Ship Stats
+
+| Resource | Starting Value | Notes |
+|---|---|---|
+| **Deck** | 32 cards | 4 Suits × Values `3–10` (1 copy of each) |
+| **Hand Size** | 8 cards | Reduced to 7 cards against Caesar Clown |
+| **Ship Hull** | `5 / 5` | Upgradeable once per run to `6 / 6` at the Shipyard (`25c`) |
+| **Coins** | `35c` | Spent at Port Shops between bosses |
+| **Haki Charges** | `1` | Gain `+1` after every boss defeated |
+| **Bounty** | `0 ฿` | Total score; unlocks stronger Crewmates in Port Taverns |
+| **Attacks per Boss** | `4` | `6` against Akainu |
+| **Maneuvers (Redraws)** | `2 / round` | Refreshes every round (`1` on Round 1 vs. Kuro) |
+
+---
+
+## 3. Deck, Suits & Card Properties
+
+### Suits (4 Suits × 8 Cards = 32 Cards)
+| Suit | Symbol | Color | Cards | Key Synergies & Counters |
+|---|---|---|---|---|
+| **Blades** | `♠` | Blue (`#0284C7`) | 8 (`3–10`) | Zoro (`+2/+4 Will`, `2× Power`, `10%` counter); Sanji (All-Blue = 5 `♠`); Moria (`♠` gives 0 Guard) |
+| **Fists** | `♣` | Green (`#047857`) | 8 (`3–10`) | Neutral combat suit |
+| **Berries** | `♦` | Gold (`#B45309`) | 8 (`3–10`) | Nami (`+2/+3c` & `+1 Will` per `50/25c`); Arlong (`♦` gives 0 Power & 0 Guard) |
+| **Hearts** | `♥` | Crimson (`#D91B45`) | 8 (`3–10`) | Ace (`+2/+4 Will`, `2× Power`); Crocodile (no `♥` played = `-1` Maneuver next round) |
+
+### Card Values (`3–10`)
+- Each card's numeric value equals both its **Base Power** (when scored) and its **Base Guard** (when kept in hand).
+- **Permanent `bonusPower`** (from Sanji or Flame-Flame Fruit) adds to both Power and Guard for the rest of the run.
+- **Total starting deck Power/Guard:** `208` (`52` per suit, average card value `6.5`).
+
+### Debuffs & Card States
+- **Seastone Bind:** Card still counts toward forming combos, but contributes **0 Power** and **0 Guard**, disables all Crew triggers for that attack, and loses its Devil Fruit effect (ignored while Armament Haki is active).
+- **Marked (Doflamingo / Gunko):** Cannot be redrawn via Maneuver; your attack must include all marked cards.
+- **Buggy Chop (`×2`):** Counts as two cards of its rank for combos for the rest of that fight.
+- **Usopp's Lie (`N*`):** Temporarily pretends to be another value within `±4` (clamped `3–10`) for that turn.
+
+---
+
+## 4. Combat Mechanics & Controls
+
+### Damage Formula
+1. **Base Combo Power & Will** come from the highest valid combo formed by your `1–5` played cards (plus any Port Training levels: `+5 Power` and `+1 Will` per level).
+2. **Scoring Cards (Right-to-Left animation):** Each card that participates in the combo adds its `value + bonusPower` to Power and triggers per-card Crewmates (Zoro, Ace, Nami). Brook retriggers the leftmost scoring card (and rightmost when Awakened).
+3. **Multiplicative Crewmates (Slot 1 → Slot 5):** Franky, Jinbe, Hancock, and Awakened Sanji multiply total Will in slot order.
+4. **Captain / Boss Will Modifiers:** Luffy Gear 2nd (`×2 Will`), Gunko (`×0.75 Will`).
+5. **Final Damage:** `floor(Power × Will)` modified by active Boss Damage Rules (Buggy, Don Krieg, Blueno, Cracker, Katakuri, Gaban, Hody).
+
+> Only cards that actually form the combo (**Score** cards) add Power and trigger Crewmates. Uninvolved played cards are marked **Extra** (useful for triggering Franky's 5-card requirement or clearing cards).
+
+### Defense (Guard vs. Strike)
+- Every unplayed card left in hand adds `value + bonusPower` to **Guard** (plus Chopper's `+6 / +12`, minus Magellan's `-4`, doubled by Armament Haki).
+- Each round, the boss rolls a Strike within `baseStrike ± 4` (modified by Bellamy's `+3` stacking or Hody's `+5` on Attacks 3–4).
+- If the boss is defeated on your attack, their Strike is **prevented**.
+- If the boss survives and `Guard ≥ Strike`, the Strike is **blocked** (triggering Jinbe, Chopper Dream, and Zoro's `10%` per kept `♠` counterattack). Otherwise, you lose **1 Hull**.
+
+### Controls (Desktop & Mobile)
+- **Play Toggle:** Click / Tap or **Swipe ↑** on a card.
+- **Redraw Toggle:** Right-click or **Swipe ↓** on a card.
+- **Reorder Hand:** Hold or drag a card horizontally to reposition it (neighboring cards shake to indicate drop target; automatically turns off the Sort filter, enabling precise Brook leftmost/rightmost setups).
+- **Tooltips:** Hover on desktop; **380ms long-press** on mobile (suppresses tap so you can inspect without accidentally clicking).
+
+---
+
+## 5. Action Combos (Probability-Ranked)
+
+| Rank | Combo | Requirement | Base Power | Base Will |
+|---|---|---|---|---|
+| 11 | **Five of a Kind** | 5 cards of the same value *(requires Buggy Chop or Chop-Chop Fruit)* | 90 | 9 |
+| 10 | **Overdrive** | 5 consecutive values of the same suit | 85 | 8 |
+| 9 | **Monochrome** | 5 cards of the same suit | 65 | 6 |
+| 8 | **Core** | 4 cards of the same value | 60 | 6 |
+| 7 | **Full Crew** | Triad + Match (3 of one value + 2 of another) | 40 | 4 |
+| 6 | **Escalation** | 5 consecutive values | 30 | 4 |
+| 5 | **Triad** | 3 cards of the same value | 25 | 3 |
+| 4 | **Double Match** | 2 different Matches (4 cards) | 20 | 3 |
+| 3 | **All-Hands** | 4 cards, 1 of each suit | 15 | 2 |
+| 2 | **Match** | 2 cards of the same value | 10 | 2 |
+| 1 | **Solo** | Highest single card scores | 5 | 1 |
+
+---
+
+## 6. Captains (3)
+
+| Captain | Active Skill (1/fight) | Passive / Notes |
+|---|---|---|
+| **Monkey D. Luffy** | **Gear 2nd:** Double your Will (`×2`) on your next attack **for free**. | Immune to Enel's El Thor lightning. |
+| **Trafalgar Law** | **Room:** Pick 1 card in hand and swap it with **any card remaining in your Draw Pile** via a popup window. | Deck cards are shown sorted by suit & value (never revealing draw order). |
+| **Buggy the Clown** | **Chop:** Pick 1 card in hand to count as **TWO** cards of its value for combos (alone it makes a Match; 4+1 makes Five of a Kind). | Effect lasts until the end of the fight. |
+
+---
+
+## 7. Crewmates & Dreams (11)
+
+Players start with **1 Starter Crewmate** (Slot 1) and can recruit up to **5 total Crewmates** at Port Taverns (`15c` each). Crewmates can be freely reordered between Slots `1–5` during combat (crucial for dodging Rob Lucci's Slot Silence).
+
+### Starters (6 — `0 ฿` min Bounty)
+| Crewmate | Role | Base Skill | Dream | Awakened Skill |
+|---|---|---|---|---|
+| **Roronoa Zoro** | Swordsman | Each scoring `♠` gives `+2 Will`. When blocking a Strike, each kept `♠` counters for `10%` of attack damage. | Beat **3 bosses** with a combo using `2+ ♠` | Each scoring `♠` counts its **Power twice** and gives **`+4 Will`**. |
+| **Nami** | Navigator | Each scoring `♦` gives **`+2 Coins`** and **`+1 Will` per `50 Coins`** held. | Earn **50 Coins** from `♦` Berries | Each scoring `♦` gives **`+3 Coins`** and **`+1 Will` per `25 Coins`** held. |
+| **Usopp** | Sniper | Shift 1 card's number by `±1` to `±4` (within `3–10`). Hidden until played; fail chance scales by distance (`20% / 35% / 55% / 75%`). If caught, that card breaks & drops while remaining cards still score. | Win a fight on your **very last attack** | Much lower fail chance (**`0% / 10% / 20% / 30%`**). |
+| **Sanji** | Cook | After every win, 1 card from your winning attack permanently gains **`+5 Power`**. | **All-Blue:** Play an attack with 5 blue `♠` cards | **All-Blue attacks double Will (`×2`)**; after every win, 2 winning cards permanently gain **`+10 Power`**. |
+| **Tony Tony Chopper** | Doctor | Gives **`+6 Guard`** every turn. After a win, repairs `+1 Hull` if a Strike hit you. | Block **6** enemy Strikes | Gives **`+12 Guard`** every turn. Repairs `+1 Hull` after **EVERY** win. |
+| **Nico Robin** | Archaeologist | Reveals upcoming Boss rules early. | Collect **3 Poneglyphs** (only appear in Port while Robin is in crew) | **Boss rules are turned OFF** on your **2nd and 4th attacks**. |
+
+### Port Tavern Recruits (5 — Bounty-Gated)
+| Crewmate | Role | Min Bounty | Base Skill | Dream | Awakened Skill |
+|---|---|---|---|---|---|
+| **Franky** | Shipwright | `500 ฿` | Play 5 cards in an attack → **`×1.5 Will`**. | Play **4** attacks using 5 cards | Play 5 cards in an attack → **`×2 Will`**. |
+| **Brook** | Musician | `500 ฿` | Leftmost scoring card activates **twice** (power + crew procs). | Activate **10** extra card hits | Both **leftmost AND rightmost** scoring cards activate twice. |
+| **Jinbe** | Helmsman | `1,000 ฿` | If kept Guard blocks enemy Strike → **`×1.5 Will`**. | Block **5** enemy Strikes | If kept Guard blocks enemy Strike → **`×2 Will`**. |
+| **Boa Hancock** | Empress | `1,000 ฿` | Triad, Full Crew, Core, or Five of a Kind → **`×1.5 Will`**. | Play **4** Triad+ combos | Triad+ combos → **`×2.25 Will`**. |
+| **Portgas D. Ace** | Fire Fist | `1,500 ฿` | Each scoring `♥` gives **`+2 Will`**. | Use **20** scoring `♥` Hearts | Each scoring `♥` counts its **Power twice** and gives **`+4 Will`**. |
+
+---
+
+## 8. Haki & Devil Fruits
+
+### Haki (Start with 1 Charge, +1 per Boss Defeated)
+1. **Armament Haki (`1 Charge`):** Ignore all card debuffs this turn and **double your Guard (`×2`)**.
+2. **Observation Haki (`2 Charges`):** Inspect the next **5 cards** in your Draw Pile and **drag-and-drop** them horizontally to set their exact draw order.
+3. **Conqueror's Haki (`3 Charges`):** **Cancels the Boss Rule** for this turn.
+
+### Devil Fruits (`20c` at Black Market)
+Feed a Devil Fruit to any card in hand during combat for a **permanent** deck upgrade. **Warning:** Feeding a **2nd Devil Fruit** to a card permanently **destroys** it! All Devil Fruit effects turn OFF in Storms and against Saint Jaygarcia Saturn.
+
+- **Gum-Gum Fruit:** Lets a 5-card Escalation skip 1 missing number (e.g., `4-5-6-8-9`).
+- **Flame-Flame Fruit:** Destroys the card after it scores and permanently transfers its Power (`value + bonusPower`) to an adjacent card.
+- **Chop-Chop Fruit:** Splits a card (`6+`) into two permanent cards of `floor(value / 2)` of the same suit.
+- **Op-Op Fruit:** Wild suit — click the card's corner suit icon anytime to cycle its suit.
+
+---
+
+## 9. Port Shop Economy
+
+Visited after every boss victory (`26 Ports` total across a full run):
+- **Tavern (`15c`):** Offers 2 random unowned Crewmates whose `minBounty` you've unlocked. You may dismiss existing crew to free slots (loses Dream progress).
+- **Black Market (`20c`):** Offers 1 random Devil Fruit, plus an **Ancient Poneglyph (`20c`)** if **Robin** is in your crew and you have `< 3`.
+- **Training (`15c`, +`5c` per level on that combo):** Offers **3 random combos** per Port. Each upgrade permanently adds **`+5 Power` and `+1 Will`** to that combo.
+- **Shipyard:** Repair `+1 Hull` (`5c`) or Raise Max Hull to `6` + heal `+1` (`25c`, once per run).
+
+---
+
+## 10. Full 27-Boss Chronological Gauntlet
+
+| # | Boss | Arc | Resolve | Base Strike | Coins | Unique Boss Rule |
+|---|---|---|---|---|---|---|
+| 1 | **Alvida** | East Blue | 600 | 12 | 15c | **Slip-Slip Skin:** Odd cards (3, 5, 7, 9) give `-2` Power each. |
+| 2 | **Captain Morgan** | East Blue | 850 | 14 | 15c | **Axe-Hand Authority:** Binds 1 random card at fight start. |
+| 3 | **Buggy the Clown** | East Blue | 1,150 | 15 | 15c | **Chop-Chop Trick:** Solo & Match deal 30% less damage. |
+| 4 | **Captain Kuro** | East Blue | 1,450 | 16 | 16c | **Shakushi:** Round 1 starts with 1 Maneuver instead of 2. |
+| 5 | **Don Krieg** | East Blue | 1,800 | 17 | 16c | **Wootz Steel Armor:** Flat `-50` final damage on every attack. |
+| 6 | **Arlong** | East Blue | 2,200 | 18 | 17c | **Berry Greed:** `♦` Berries add 0 Power and 0 Guard. |
+| 7 | **Mr. 3** | Little Garden | 2,800 | 18 | 17c | **Candle Lock:** Binds 1 random card at the start of every round. |
+| 8 | **Wapol** | Drum Island | 3,500 | 19 | 18c | **Munch-Munch:** Eats your highest kept card before his 2nd Strike (gone for fight). |
+| 9 | **Sir Crocodile** | Alabasta | 4,300 | 20 | 18c | **Desert Drain:** Attacking without `♥` costs 1 Maneuver next round. |
+| 10 | **Bellamy** | Jaya | 5,300 | 21 | 18c | **Spring Hopper:** Gains `+3` Strike after every attack he survives. |
+| 11 | **Enel** | Skypiea | 6,500 | 22 | 19c | **El Thor:** Destroys 1 random kept card before each Strike (Luffy immune). |
+| 12 | **Foxy** | Long Ring Long Land | 8,000 | 22 | 19c | **Slow-Slow Beam:** Max 4 cards per attack (no 5-card combos). |
+| 13 | **Blueno** | Water 7 | 9,800 | 23 | 20c | **Iron Body:** Attacks under 50 Power deal 40% less damage. |
+| 14 | **Rob Lucci** | Enies Lobby | 12,000 | 24 | 20c | **Rokushiki Silence:** On Attack `N`, Slot `N` is silenced. |
+| 15 | **Gecko Moria** | Thriller Bark | 14,500 | 25 | 20c | **Shadow Cut:** `♠` Blades add 0 Guard when kept in hand. |
+| 16 | **Magellan** | Impel Down | 17,000 | 26 | 20c | **Venom Demon:** Lowers your Guard by `-4` every turn. |
+| 17 | **Akainu** | Marineford | 20,000 | 27 | 22c | **Magma Purge:** Maneuvered cards are permanently removed for the run (`6` Attacks). |
+| 18 | **Hody Jones** | Fish-Man Island | 25,000 | 27 | 22c | **Energy Steroid:** `+5` Strike on Attacks 3 & 4, takes `+15%` damage on Attack 4. |
+| 19 | **Caesar Clown** | Punk Hazard | 31,000 | 28 | 22c | **Gas-Gas Suffocation:** Hand size reduced to 7 cards instead of 8. |
+| 20 | **Donquixote Doflamingo** | Dressrosa | 38,000 | 29 | 22c | **Parasite Strings:** Marks 2 held cards (cannot redraw; must play both). |
+| 21 | **Charlotte Cracker** | Whole Cake Island | 46,000 | 29 | 23c | **Biscuit Soldiers:** Your 1st attack deals 50% less damage. |
+| 22 | **Charlotte Katakuri** | Whole Cake Island | 55,000 | 30 | 23c | **Future Sight:** Playing the same combo type twice in a row deals 50% less damage. |
+| 23 | **Kaido** | Wano | 70,000 | 31 | 24c | **Dragon Scales:** Regains 10% of max Resolve after every attack he survives. |
+| 24 | **Rob Lucci (Awakened)** | Egghead | 85,000 | 32 | 24c | **Awakened Leopard:** Silences BOTH Slot `N` and Slot `N+1` on Attack `N`. |
+| 25 | **Saint Jaygarcia Saturn** | Egghead | 105,000 | 33 | 25c | **Abyssal Gaze:** All Devil Fruits OFF + 1 card Bound at fight start. |
+| 26 | **Scopper Gaban** | Elbaf | 125,000 | 34 | 25c | **Mountain Eater:** Attacks using 1 or 2 cards deal 50% less damage. |
+| 27 | **Gunko** | Elbaf | 150,000 | 35 | 25c | **Arrow-Arrow Fate:** Marks 1 mandatory card AND reduces all Will by 25% (`×0.75`). |
+
+---
+
+## 11. UX, Persistence & Technical Architecture
+
+- **Auto-Save & Records:** Full run state auto-saves to `localStorage` (`grand_line_gamble_save_v1`) and resumes automatically on reload; `Restart` clears the save. Highest Bounty ever is persisted (`grand_line_gamble_best_bounty`).
+- **Settings Menu:** Master Volume slider (defaults to `50%`) + Mute toggle, Animation Speed (`0.5×`, `0.75×`, `1.0×`, `2.0×`, `3.0×`), Language (`EN` / `PT-BR`), Replay Tutorial, Voyage Log, and Restart.
+- **First-Time Onboarding:** Interactive 7-step Spotlight Tutorial on the first fight + first Port Shop welcome banner.
+- **Core Source Files:**
+  - `index.html` — Responsive Tailwind UI, modals (Combos, Observation Haki, Usopp Lie, Law Room Deck Swap, Settings, Tutorial, Boss Prep, End Run).
+  - `src/gameData.js` — Suits, values, 11 combos, 3 Captains, 11 Crewmates, 4 Devil Fruits, Port prices, and all 27 Bosses.
+  - `src/pokerEngine.js` — Pure game-logic engine (deck creation, combo evaluation, Guard calculation, full attack resolution, boss rules).
+  - `src/main.js` — State management, combat loop, animations (right-to-left scoring, redraw/play sweep, drag-to-reorder), mobile layout & touch gestures, Port shop, persistence.
+  - `src/i18n.js` — Complete `EN` and `PT-BR` string tables & translation helpers.
+  - `src/audioManager.js` — Sound effect loader, master volume/mute persistence, and fallback handling (including `lie_break`).
+  - `tests/pokerEngine.test.mjs` — Automated Node test suite (`npm test`).

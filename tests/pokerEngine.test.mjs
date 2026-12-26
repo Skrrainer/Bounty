@@ -242,4 +242,13 @@ test('New boss rules: Alvida, Don Krieg, Moria, Magellan, Katakuri, Awakened Luc
   const sanjiAwk = resolveAttack(allBlue, { crew: [{ ...CREW_CATALOG.sanji, awakened: true }] });
   assert.equal(sanjiBase.will, 6); // Monochrome base Will
   assert.equal(sanjiAwk.will, 12); // Doubled to 12 by Awakened Sanji
+
+  // Nami Greedy Scaling: +2c & +1 Will per 50 coins (+3c & +1 Will per 25 coins when Awakened)
+  const berryMatch = [card(8, 'berries'), card(8, 'hearts')];
+  const namiBase = resolveAttack(berryMatch, { crew: [{ ...CREW_CATALOG.nami, awakened: false }], coins: 100 });
+  const namiAwk = resolveAttack(berryMatch, { crew: [{ ...CREW_CATALOG.nami, awakened: true }], coins: 100 });
+  assert.equal(namiBase.coinsEarned, 2);
+  assert.equal(namiBase.will, 4); // 2 base + 2 (100 / 50)
+  assert.equal(namiAwk.coinsEarned, 3);
+  assert.equal(namiAwk.will, 6); // 2 base + 4 (100 / 25)
 });
