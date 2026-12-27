@@ -1616,10 +1616,13 @@ function renderCombat() {
     const suitLabel = tSuitName(suitKey);
     const fruitObjs = cardFruits.map((fid) => DEVIL_FRUITS[fid] ? tFruit(DEVIL_FRUITS[fid]) : null).filter(Boolean);
     const fruitObj = fruitObjs[0] || null;
-    const fruitBadgeHtml =
-      fruitObjs.length > 0
-        ? `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[44px] sm:max-w-[58px]" data-tip-title="${fruitObjs.map((f) => f.name).join(' + ')}" data-tip="${fruitObjs.map((f) => `${f.name}: ${f.cardEffect}`).join(' · ')}">${cardFruits.map((fid) => DEVIL_FRUITS[fid]?.short || fid).join('+')}</span>`
-        : '';
+    const fruitBadgeHtml = [...fruitObjs]
+      .reverse()
+      .map(
+        (f) =>
+          `<span class="text-[8px] sm:text-[9px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[54px] sm:max-w-[66px] leading-tight" data-tip-title="${f.name}" data-tip="${f.cardEffect}">${f.short}</span>`
+      )
+      .join('');
     const debuffObj = card.debuff ? tDebuff(DEBUFF_TYPES[card.debuff]) : null;
     const previewComboName = preview?.handType ? tHand(preview.handType).name : '';
 
@@ -1902,6 +1905,8 @@ function onCardRightClick(card) {
 function feedFruitToCard(card) {
   const c = state.combat;
   const fruitId = state.fruits[c.activeFruitIdx];
+  const existingFruits = getCardFruits(card);
+  const maxFruits = state.captainId === 'blackbeard' ? 2 : 1;
 
   if (fruitId === 'chop_chop') {
     if (card.rank < 6) {
@@ -1913,20 +1918,33 @@ function feedFruitToCard(card) {
     state.fruits.splice(c.activeFruitIdx, 1);
     c.mode = null;
     c.activeFruitIdx = null;
+    state.fruitsFedInRun = (state.fruitsFedInRun || 0) + 1;
+    if (state.fruitsFedInRun >= 3) unlockCaptain('blackbeard');
+
+    if (existingFruits.length >= maxFruits) {
+      audio.play('defeat');
+      c.hand = c.hand.filter((x) => x.uid !== card.uid);
+      state.deck = state.deck.filter((x) => x.uid !== card.uid);
+      c.selectedUids = c.selectedUids.filter((id) => id !== card.uid);
+      c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
+      addLog(`Fed too many Devil Fruits (${existingFruits.length + 1}) to ${rankLabel(card.rank)} — card was DESTROYED!`);
+      renderCombat();
+      return;
+    }
+
+    const updatedFruits = [...existingFruits, 'chop_chop'];
     const half = Math.max(3, Math.floor(rankPower(card.rank) / 2));
-    const c1 = { ...card, uid: nextUid('chop'), rank: half, devilFruit: null };
-    const c2 = { ...card, uid: nextUid('chop'), rank: half, devilFruit: null };
+    const c1 = { ...card, uid: nextUid('chop'), rank: half, devilFruit: updatedFruits[0], devilFruits: [...updatedFruits] };
+    const c2 = { ...card, uid: nextUid('chop'), rank: half, devilFruit: updatedFruits[0], devilFruits: [...updatedFruits] };
     const hIdx = c.hand.findIndex((x) => x.uid === card.uid);
     if (hIdx >= 0) c.hand.splice(hIdx, 1, c1, c2);
     const dIdx = state.deck.findIndex((x) => x.uid === card.uid);
-    if (dIdx >= 0) state.deck.splice(dIdx, 1, { ...c1 }, { ...c2 });
+    if (dIdx >= 0) state.deck.splice(dIdx, 1, { ...c1, devilFruits: [...updatedFruits] }, { ...c2, devilFruits: [...updatedFruits] });
     c.selectedUids = c.selectedUids.filter((id) => id !== card.uid);
     c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
     applyHandSort(c.hand);
     audio.play('guard_break');
     addLog(`Chop-Chop Fruit: Split ${rankLabel(card.rank)}${SUITS[card.suit].symbol} into two permanent ${rankLabel(half)}${SUITS[card.suit].symbol}s!`);
-    state.fruitsFedInRun = (state.fruitsFedInRun || 0) + 1;
-    if (state.fruitsFedInRun >= 3) unlockCaptain('blackbeard');
     renderCombat();
     return;
   }
@@ -1936,9 +1954,6 @@ function feedFruitToCard(card) {
   c.activeFruitIdx = null;
   state.fruitsFedInRun = (state.fruitsFedInRun || 0) + 1;
   if (state.fruitsFedInRun >= 3) unlockCaptain('blackbeard');
-
-  const existingFruits = getCardFruits(card);
-  const maxFruits = state.captainId === 'blackbeard' ? 2 : 1;
 
   if (existingFruits.length >= maxFruits) {
     audio.play('defeat');
@@ -3446,22 +3461,27 @@ function openObservationModal() {
     const heartCls = isNarrow ? 'w-7 h-7' : 'w-11 h-11';
 
     const buildCardInner = (card) => {
-      const suitKey = card.devilFruit === 'op_op' && card.chosenSuit ? card.chosenSuit : card.suit;
+      const obsFruits = getCardFruits(card).map((fid) => DEVIL_FRUITS[fid] ? tFruit(DEVIL_FRUITS[fid]) : null).filter(Boolean);
+      const suitKey = getCardFruits(card).includes('op_op') && card.chosenSuit ? card.chosenSuit : card.suit;
       const s = SUITS[suitKey];
+      const obsFruitBadges = [...obsFruits]
+        .reverse()
+        .map((f) => `<span class="text-[8px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[48px] leading-tight">${f.short}</span>`)
+        .join('');
       return `
         <header class="relative z-10 flex items-start justify-between w-full">
           <div class="flex flex-col items-center gap-0.5 leading-none">
             <span class="font-headline ${rankCls} leading-none ${s.color} tabular-nums">${rankLabel(card.rank)}</span>
             <img src="${s.icon}" alt="${s.name}" class="${cornerCls} object-contain pointer-events-none select-none">
           </div>
-          ${card.devilFruit ? `<span class="text-[8px] font-bold px-1 py-0.5 rounded bg-gold-container text-on-gold-container truncate max-w-[44px]">${DEVIL_FRUITS[card.devilFruit].short}</span>` : ''}
         </header>
         <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
           <img src="${s.icon}" alt="${s.name}" class="${suitKey === 'hearts' ? heartCls : centerCls} object-contain select-none">
           ${card.bonusPower > 0 ? `<span class="font-mono text-[9px] px-1 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-bold">+${card.bonusPower}</span>` : ''}
         </div>
-        <footer class="relative z-10 flex items-center justify-end w-full">
-          <img src="${s.icon}" alt="${s.name}" class="${cornerCls} object-contain pointer-events-none select-none">
+        <footer class="relative z-10 flex items-end justify-between w-full gap-0.5">
+          <div class="flex flex-col items-start gap-0.5 min-w-0">${obsFruitBadges}</div>
+          <img src="${s.icon}" alt="${s.name}" class="${cornerCls} object-contain pointer-events-none select-none shrink-0">
         </footer>
       `;
     };
