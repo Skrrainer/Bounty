@@ -195,7 +195,7 @@ export const CREW_CATALOG = {
     cost: 15,
     minBounty: 0,
     starter: true,
-    effectText: 'Reveals upcoming Boss rules early.',
+    effectText: 'Boss rules are turned OFF on your 4th attack.',
     dreamText: 'Collect 3 Poneglyphs',
     dreamTarget: 3,
     awakenedText: 'Boss rules are turned OFF on your 2nd and 4th attacks.',

@@ -359,7 +359,7 @@ export function computeGuard(keptCards, options = {}) {
 export function isBossRuleActiveForAttack(bossRule, attackNumber, crew = [], conquerorActive = false) {
   if (!bossRule || conquerorActive) return false;
   const robin = crew.find((m) => m.id === 'robin');
-  if (robin?.awakened && (attackNumber === 2 || attackNumber === 4)) {
+  if (robin && (attackNumber === 4 || (robin.awakened && attackNumber === 2))) {
     return false;
   }
   return true;
@@ -517,6 +517,7 @@ export function resolveAttack(playedCards, context = {}) {
   const healScoredUids = [];
   let azureDragonScored = false;
   let pressWillMult = 1;
+  const pressScoredUids = [];
   const maxPlayedRank = Math.max(...effectiveCards.map((c) => c.effectiveRank), 0);
   const keptSuitCounts = new Map();
   for (const kc of keptCards) {
@@ -602,6 +603,7 @@ export function resolveAttack(playedCards, context = {}) {
     }
     if (hasFruit('press_press') && card.effectiveRank === maxPlayedRank) {
       pressWillMult = Math.round(pressWillMult * 1.35 * 100) / 100;
+      pressScoredUids.push(card.uid);
       breakdown.push(`Press-Press: ×1.35 Will`);
     }
     const isDualFruitActive = !globalFruitsOff && (!card.debuff || armamentActive) && getCardFruits(card).length >= 2;
@@ -910,6 +912,8 @@ export function resolveAttack(playedCards, context = {}) {
     glintScoredUids,
     healScoredUids,
     azureDragonScored,
+    pressWillMult,
+    pressScoredUids,
     isBladeAttack,
     scoringHeartCount,
     scoringRumbleCount,

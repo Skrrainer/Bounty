@@ -398,4 +398,13 @@ test('8 new Tavern Crewmates: Yamato, Carrot, Bonney, Sabo, Kuma, Mihawk, Raylei
 
   const mihawkRes = resolveAttack(pair, { crew: [{ ...CREW_CATALOG.mihawk, awakened: false }] });
   assert.equal(mihawkRes.will, 9); // (2 base + 2 + 2) * 1.5 = 9
+
+  // Robin: unawakened disables Boss Rule on Attack 4; Awakened disables on Attacks 2 & 4
+  const rule = ARCS[0].boss.rule;
+  const robinBase = [{ ...CREW_CATALOG.robin, awakened: false }];
+  const robinAwk = [{ ...CREW_CATALOG.robin, awakened: true }];
+  assert.equal(resolveAttack(pair, { bossRule: rule, attackNumber: 2, crew: robinBase }).bossRuleActive, true);
+  assert.equal(resolveAttack(pair, { bossRule: rule, attackNumber: 4, crew: robinBase }).bossRuleActive, false);
+  assert.equal(resolveAttack(pair, { bossRule: rule, attackNumber: 2, crew: robinAwk }).bossRuleActive, false);
+  assert.equal(resolveAttack(pair, { bossRule: rule, attackNumber: 4, crew: robinAwk }).bossRuleActive, false);
 });

@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=82';
+} from './gameData.js?v=86';
 import {
   computeGuard,
   createStandardDeck,
@@ -22,7 +22,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=82';
+} from './pokerEngine.js?v=86';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -36,7 +36,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=82';
+} from './i18n.js?v=85';
 
 const $ = (id) => document.getElementById(id);
 const FRUIT_ICONS = {
@@ -1442,6 +1442,7 @@ function renderCombat() {
     if (c.whitebeardQuake) parts.push(`<span class="text-gold font-mono">Quake Punch ↻ ×2</span>`);
     if (c.kidDamnedPunk && keptCards.length > 0) parts.push(`<span class="text-gold font-mono">Damned Punk +${keptCards.length * 6} PWR</span>`);
     if (c.rogerDivine) parts.push(`<span class="text-gold font-mono">Divine Departure (+3 Will)</span>`);
+    if (preview.pressWillMult > 1) parts.push(`<span class="text-dark-tertiary font-mono font-bold">Press ×${preview.pressWillMult} Will</span>`);
     if (extraCount > 0) parts.push(`<span class="text-dark-on-surface-variant">${t('extraCountTag', { n: extraCount })}</span>`);
     const boundBadge = preview.anyBoundInAttack
       ? ` <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-dark-primary-container text-dark-on-primary-container text-[10px] font-bold">${t('boundBadge')}</span>`
@@ -2330,6 +2331,19 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
     await flyNumberTo(slotEl, willEl, cm.label, 'bg-dark-primary-container text-dark-on-primary-container', 140);
     const prevWill = runningWill;
     runningWill = Math.round(runningWill * cm.mult * 10) / 10;
+    pulseEl(willEl);
+    await animateCount(willEl, prevWill, runningWill, 75);
+    await sleep(30);
+  }
+
+  // PHASE 3c: Press-Press Fruit (×1.35 Will when scoring & highest rank) -> flies from card into #preview-will
+  for (const pUid of res.pressScoredUids || []) {
+    const cardEl = handEl?.querySelector(`[data-uid="${pUid}"]`);
+    if (cardEl) pulseEl(cardEl);
+    tickSound();
+    await flyNumberTo(cardEl || pwrEl, willEl, '⬇ ×1.35 Will', 'bg-dark-tertiary-container text-dark-on-tertiary-container', 140);
+    const prevWill = runningWill;
+    runningWill = Math.round(runningWill * 1.35 * 10) / 10;
     pulseEl(willEl);
     await animateCount(willEl, prevWill, runningWill, 75);
     await sleep(30);

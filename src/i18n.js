@@ -678,7 +678,7 @@ const PT_CREW = {
   },
   robin: {
     role: 'Arqueóloga',
-    effectText: 'Revela regras de Chefes futuros antecipadamente.',
+    effectText: 'Regras de Chefe ficam DESATIVADAS no seu 4º ataque.',
     dreamText: 'Colete 3 Poneglyphs',
     awakenedText: 'Regras de Chefe ficam DESATIVADAS no seu 2º e 4º ataques.',
   },
