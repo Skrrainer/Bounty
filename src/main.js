@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=73';
+} from './gameData.js?v=75';
 import {
   computeGuard,
   createStandardDeck,
@@ -22,7 +22,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=73';
+} from './pokerEngine.js?v=75';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -36,7 +36,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=73';
+} from './i18n.js?v=75';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -877,7 +877,8 @@ function startCombat(encounter) {
     currentStrike: rollNextStrike(encounter.enemy.baseStrike),
     maxAttacks: encounter.enemy.attacks || 4,
     attacksLeft: encounter.enemy.attacks || 4,
-    maneuversLeft: encounter.enemy.rule?.id === 'kuro_rule' ? 1 : 2,
+    maneuversLeft: (encounter.enemy.rule?.id === 'kuro_rule' ? 1 : 2) + (state.crew.some((m) => m.id === 'carrot' && m.awakened) ? 1 : 0),
+    maneuversUsedThisRound: 0,
     drawPile,
     hand,
     discardPile: [],
@@ -1123,6 +1124,10 @@ function renderCombat() {
           conquerorActive: c.conquerorActive,
           guardBlocked: guardRes.guard >= effectiveStrike,
           isFullHull: state.hull >= state.maxHull,
+          maneuversUsedThisRound: c.maneuversUsedThisRound || 0,
+          bossesDefeated: state.arcIndex,
+          hakiTokens: state.hakiTokens,
+          guardValue: guardRes.guard,
           coins: state.coins,
           keptCards,
           lieOverrides: hasActiveUsopp ? c.lieOverrides : {},
@@ -1151,6 +1156,10 @@ function renderCombat() {
           conquerorActive: c.conquerorActive,
           guardBlocked: blocked,
           isFullHull: state.hull >= state.maxHull,
+          maneuversUsedThisRound: c.maneuversUsedThisRound || 0,
+          bossesDefeated: state.arcIndex,
+          hakiTokens: state.hakiTokens,
+          guardValue: guardRes.guard,
           coins: state.coins,
           keptCards,
           lieOverrides: hasActiveUsopp ? c.lieOverrides : {},
@@ -1173,9 +1182,10 @@ function renderCombat() {
     for (const cc of preview.crewContributions || []) {
       const existing = activeCrewBuffs.get(cc.slotIdx);
       const pills = existing?.pills ? [...existing.pills] : [];
+      if (cc.pwr > 0) pills.push(`+${cc.pwr} PWR`);
       if (cc.will > 0) pills.push(`+${cc.will} ${t('willLabel')}`);
       if (cc.coins > 0) pills.push(`+${cc.coins}c`);
-      const shortVal = cc.will > 0 ? `+${cc.will}W` : `+${cc.coins}c`;
+      const shortVal = cc.will > 0 ? `+${cc.will}W` : cc.pwr > 0 ? `+${cc.pwr}P` : `+${cc.coins}c`;
       activeCrewBuffs.set(cc.slotIdx, { full: pills.join(' · ') || cc.label, pills, short: shortVal });
     }
     for (const cm of preview.crewMultipliers || []) {
@@ -2357,6 +2367,10 @@ async function executeAttack() {
     conquerorActive: c.conquerorActive,
     guardBlocked: preGuardBlocked,
     isFullHull: state.hull >= state.maxHull,
+    maneuversUsedThisRound: c.maneuversUsedThisRound || 0,
+    bossesDefeated: state.arcIndex,
+    hakiTokens: state.hakiTokens,
+    guardValue: preGuardRes.guard,
     coins: state.coins,
     keptCards: keptBeforeAttack,
     lieOverrides: c.lieOverrides,
@@ -2448,6 +2462,12 @@ async function executeAttack() {
   if (['TRIAD', 'FULL_CREW', 'CORE', 'FIVE_OF_A_KIND'].includes(res.handType.id)) {
     advanceDream('hancock', 1, silencedArr);
   }
+  if (res.handType.id === 'ESCALATION' || res.handType.id === 'OVERDRIVE') {
+    advanceDream('yamato', 1, silencedArr);
+  }
+  if (res.scoringSuitCount >= 3) advanceDream('sabo', 1, silencedArr);
+  if (preGuardRes.guard >= 30) advanceDream('kuma', 1, silencedArr);
+  if (res.scoringHighCount > 0) advanceDream('mihawk', res.scoringHighCount, silencedArr);
 
   // Flame-Flame transfers & burns, Horm-Horm growth, Glint-Glint maneuver, Heal-Heal repair
   for (const tr of res.flameTransfers) {
@@ -2597,6 +2617,7 @@ async function executeAttack() {
   c.conquerorActive = false;
   c.lieOverrides = {};
   c.maneuversLeft = (crocodileDrained ? 1 : 2) + glintBonusManeuvers;
+  c.maneuversUsedThisRound = 0;
 
   if (c.attacksLeft <= 0) {
     onCombatLoss();
@@ -2675,6 +2696,8 @@ async function executeManeuver() {
   const existingUids = new Set(c.hand.map((x) => x.uid));
   c.redrawUids = [];
   c.maneuversLeft -= 1;
+  c.maneuversUsedThisRound = (c.maneuversUsedThisRound || 0) + 1;
+  advanceDream('carrot', 1);
   drawUpToEight();
   const newUids = c.hand.filter((x) => !existingUids.has(x.uid)).map((x) => x.uid);
 
@@ -2700,6 +2723,15 @@ function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
   if (c.attacksLeft === 0) advanceDream('usopp', 1, lastSilenced);
   if (c.isBoss && lastRes.isBladeAttack && !wonByZoroCounter) {
     advanceDream('zoro', 1, lastSilenced);
+  }
+  if (c.isBoss) {
+    advanceDream('bonney', 1, lastSilenced);
+    if (lastRes.bossRuleActive) advanceDream('garp', 1, lastSilenced);
+    const ray = state.crew.find((m) => m.id === 'rayleigh');
+    if (ray?.awakened && state.arcIndex % 2 === 1) {
+      state.hakiTokens += 1;
+      addLog('Rayleigh Awakened: +1 bonus Haki Charge!');
+    }
   }
 
   state.postFightNotes = [];
@@ -2813,7 +2845,7 @@ function enterPortPhase() {
   const fIds = Object.keys(DEVIL_FRUITS);
 
   state.portStock = {
-    tavern: shuffle(tavernCandidates).slice(0, 2),
+    tavern: shuffle(tavernCandidates).slice(0, 3),
     fruits: shuffle(fIds).slice(0, 2),
     poneglyph: state.poneglyphs < 3,
     training: shuffle(Object.keys(HAND_TYPES)).slice(0, 3),
@@ -3048,6 +3080,7 @@ function openObservationModal() {
   if (!c || state.hakiTokens < 2 || c.drawPile.length === 0) return;
   state.hakiTokens -= 2;
   state.hakiSpentInRun = (state.hakiSpentInRun || 0) + 2;
+  advanceDream('rayleigh', 2);
   if (state.hakiSpentInRun >= 6) unlockCaptain('shanks');
   audio.play('synergy_bond');
 
@@ -3395,6 +3428,7 @@ function wireEvents() {
     if (!c || state.hakiTokens < 1 || c.armamentActive) return;
     state.hakiTokens -= 1;
     state.hakiSpentInRun = (state.hakiSpentInRun || 0) + 1;
+    advanceDream('rayleigh', 1);
     if (state.hakiSpentInRun >= 6) unlockCaptain('shanks');
     c.armamentActive = true;
     c.armamentMode = 'guard';
@@ -3409,6 +3443,7 @@ function wireEvents() {
     if (!c || state.hakiTokens < 3 || c.conquerorActive || !c.enemy.rule) return;
     state.hakiTokens -= 3;
     state.hakiSpentInRun = (state.hakiSpentInRun || 0) + 3;
+    advanceDream('rayleigh', 3);
     if (state.hakiSpentInRun >= 6) unlockCaptain('shanks');
     c.conquerorActive = true;
     $('skills-drawer-shell')?.removeAttribute('data-mobile-open');

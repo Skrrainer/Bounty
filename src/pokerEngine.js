@@ -396,6 +396,10 @@ export function resolveAttack(playedCards, context = {}) {
     conquerorActive = false,
     guardBlocked = false,
     isFullHull = false,
+    maneuversUsedThisRound = 0,
+    bossesDefeated = 0,
+    hakiTokens = 0,
+    guardValue = 0,
     lastHandTypeId = null,
     coins = 0,
     keptCards = [],
@@ -467,6 +471,8 @@ export function resolveAttack(playedCards, context = {}) {
       isBladeAttack: false,
       scoringHeartCount: 0,
       scoringRumbleCount: 0,
+      scoringHighCount: 0,
+      scoringSuitCount: 0,
       retriggerCount: 0,
       scoredAllFourSuits: false,
       isAllBlue: false,
@@ -524,6 +530,7 @@ export function resolveAttack(playedCards, context = {}) {
   let scoringBladeCount = 0;
   let scoringHeartCount = 0;
   let scoringRumbleCount = 0;
+  let scoringHighCount = 0;
   let retriggerCount = 0;
   let zoroWillAdded = 0;
   let aceWillAdded = 0;
@@ -626,6 +633,7 @@ export function resolveAttack(playedCards, context = {}) {
       } else if (card.effectiveSuit === 'fists') {
         if (proc === 0) scoringRumbleCount += 1;
       }
+      if (proc === 0 && card.effectiveRank >= 9) scoringHighCount += 1;
 
       if (!anyBoundInAttack) {
         for (let s = 0; s < crew.length; s++) {
@@ -656,6 +664,13 @@ export function resolveAttack(playedCards, context = {}) {
             chopperWillAdded += addW;
             crewTriggers.push({ slotIdx: s, willAdded: addW, coinsAdded: 0, label: `+${addW} Will` });
             const prev = crewSlotEffects.get(s) || { will: 0, coins: 0 };
+            prev.will += addW;
+            crewSlotEffects.set(s, prev);
+          } else if (member.id === 'mihawk' && card.effectiveRank >= 9) {
+            const addW = member.awakened ? 3 : 2;
+            will += addW;
+            crewTriggers.push({ slotIdx: s, willAdded: addW, coinsAdded: 0, label: `+${addW} Will` });
+            const prev = crewSlotEffects.get(s) || { will: 0, coins: 0, pwr: 0 };
             prev.will += addW;
             crewSlotEffects.set(s, prev);
           } else if (member.id === 'nami' && card.effectiveSuit === 'berries') {
@@ -711,9 +726,54 @@ export function resolveAttack(playedCards, context = {}) {
     activePlayedCards.length === 5 &&
     effectiveCards.every((c) => c.effectiveSuit === 'blades');
 
+  const scoringSuitsSet = new Set(
+    scoringIndices
+      .filter((i) => !(effectiveCards[i].debuff === 'seastone_bind' && !armamentActive))
+      .map((i) => effectiveCards[i].effectiveSuit)
+  );
+  const scoringSuitCount = scoringSuitsSet.size;
+
+  // Flat Power/Will crewmates (Carrot, Bonney, Kuma, Rayleigh, Garp, Awakened Yamato)
+  if (!anyBoundInAttack) {
+    for (let s = 0; s < crew.length; s++) {
+      if (silencedSlots.has(s)) continue;
+      const member = crew[s];
+      let addPwr = 0;
+      let addW = 0;
+      if (member.id === 'carrot' && maneuversUsedThisRound > 0) {
+        addW = maneuversUsedThisRound * (member.awakened ? 2 : 1);
+        addPwr = maneuversUsedThisRound * (member.awakened ? 15 : 10);
+      } else if (member.id === 'bonney' && bossesDefeated > 0) {
+        addW = member.awakened ? Math.min(7, Math.floor(bossesDefeated / 3)) : Math.min(4, Math.floor(bossesDefeated / 5));
+        if (member.awakened) addPwr = bossesDefeated * 2;
+      } else if (member.id === 'kuma' && guardValue > 0) {
+        addPwr = Math.floor(guardValue * (member.awakened ? 1 : 0.5));
+        if (member.awakened) addW = Math.floor(guardValue / 15);
+      } else if (member.id === 'rayleigh' && hakiTokens > 0) {
+        addW = Math.min(6, hakiTokens) * (member.awakened ? 2 : 1);
+      } else if (member.id === 'garp') {
+        addPwr = member.awakened ? 60 : 30;
+        if (bossRuleActive && !member.awakened) addW = 3;
+      } else if (member.id === 'yamato' && member.awakened && (handType.id === 'ESCALATION' || handType.id === 'OVERDRIVE')) {
+        addPwr = 30;
+      }
+      if (addPwr > 0 || addW > 0) {
+        power += addPwr;
+        will += addW;
+        const prev = crewSlotEffects.get(s) || { will: 0, coins: 0, pwr: 0 };
+        prev.will += addW;
+        prev.pwr = (prev.pwr || 0) + addPwr;
+        crewSlotEffects.set(s, prev);
+        if (addPwr > 0) breakdown.push(`${member.name.split(' ').slice(-1)[0]}: +${addPwr} PWR`);
+        if (addW > 0) breakdown.push(`${member.name.split(' ').slice(-1)[0]}: +${addW} Will`);
+      }
+    }
+  }
+
   // Multiplicative Will crewmates trigger left to right (Slot 1 -> Slot 5)
   if (!anyBoundInAttack) {
     const isHancockHand = ['TRIAD', 'FULL_CREW', 'CORE', 'FIVE_OF_A_KIND'].includes(handType.id);
+    const isYamatoHand = handType.id === 'ESCALATION' || handType.id === 'OVERDRIVE';
     for (let s = 0; s < crew.length; s++) {
       if (silencedSlots.has(s)) continue;
       const member = crew[s];
@@ -726,6 +786,14 @@ export function resolveAttack(playedCards, context = {}) {
         mult = member.awakened ? 2.25 : 1.5;
       } else if (member.id === 'sanji' && member.awakened && isAllBlue) {
         mult = 2;
+      } else if (member.id === 'yamato' && isYamatoHand) {
+        mult = member.awakened ? 2.5 : 1.75;
+      } else if (member.id === 'sabo' && scoringSuitCount >= 3) {
+        mult = handType.id === 'ALL_HANDS' ? (member.awakened ? 2.5 : 1.75) : (member.awakened ? 2 : 1.5);
+      } else if (member.id === 'mihawk' && activePlayedCards.length <= 3) {
+        mult = member.awakened ? 2.25 : 1.5;
+      } else if (member.id === 'garp' && member.awakened && bossRuleActive) {
+        mult = 1.75;
       }
       if (mult > 1) {
         will = Math.round(will * mult * 10) / 10;
@@ -737,17 +805,19 @@ export function resolveAttack(playedCards, context = {}) {
 
   const crewContributions = [...crewSlotEffects.entries()]
     .sort((a, b) => a[0] - b[0])
-    .map(([slotIdx, ef]) => ({
-      slotIdx,
-      will: ef.will,
-      coins: ef.coins,
-      label:
-        ef.will > 0 && ef.coins > 0
-          ? `+${ef.will} Will · +${ef.coins}c`
-          : ef.will > 0
-          ? `+${ef.will} Will`
-          : `+${ef.coins} Coin${ef.coins > 1 ? 's' : ''}`,
-    }));
+    .map(([slotIdx, ef]) => {
+      const parts = [];
+      if (ef.pwr > 0) parts.push(`+${ef.pwr} PWR`);
+      if (ef.will > 0) parts.push(`+${ef.will} Will`);
+      if (ef.coins > 0) parts.push(`+${ef.coins}c`);
+      return {
+        slotIdx,
+        pwr: ef.pwr || 0,
+        will: ef.will,
+        coins: ef.coins,
+        label: parts.join(' · ') || '',
+      };
+    });
 
   // 3. Armament & Captain Power/Will bonuses
   if (armamentActive && armamentMode === 'power') {
@@ -812,12 +882,7 @@ export function resolveAttack(playedCards, context = {}) {
   const damage = Math.floor(rawDamage);
   const isBladeAttack = scoringBladeCount >= 2;
   const scoringSet = new Set(scoringIndices);
-  const scoringSuits = new Set(
-    scoringIndices
-      .filter((i) => !(effectiveCards[i].debuff === 'seastone_bind' && !armamentActive))
-      .map((i) => effectiveCards[i].effectiveSuit)
-  );
-  const scoredAllFourSuits = SUIT_ORDER.every((s) => scoringSuits.has(s));
+  const scoredAllFourSuits = SUIT_ORDER.every((s) => scoringSuitsSet.has(s));
 
   return {
     handType,
@@ -844,6 +909,8 @@ export function resolveAttack(playedCards, context = {}) {
     isBladeAttack,
     scoringHeartCount,
     scoringRumbleCount,
+    scoringHighCount,
+    scoringSuitCount,
     retriggerCount,
     scoredAllFourSuits,
     isAllBlue,

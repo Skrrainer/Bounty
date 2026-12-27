@@ -151,14 +151,23 @@ Players start with **1 Starter Crewmate** (Slot 1) and can recruit up to **5 tot
 | **Tony Tony Chopper** | Doctor | Gives **`+6 Guard`** every turn. Every **3 scoring `♣` Rumbles** heals `+1 Hull`; at **Full Hull**, each scoring `♣` Rumble **Overheals** into **`+2 Will`**. | Score **12** `♣` Rumbles | Gives **`+12 Guard`** every turn. Every **2 scoring `♣` Rumbles** heals `+1 Hull`; at **Full Hull**, each scoring `♣` Rumble **Overheals** into **`+4 Will` & `2× Power`**. |
 | **Nico Robin** | Archaeologist | Reveals upcoming Boss rules early. | Collect **3 Poneglyphs** (only appear in Port while Robin is in crew) | **Boss rules are turned OFF** on your **2nd and 4th attacks**. |
 
-### Port Tavern Recruits (5 — Bounty-Gated)
+### Port Tavern Recruits (14 — Bounty-Gated, 3 offered per Port)
 | Crewmate | Role | Min Bounty | Base Skill | Dream | Awakened Skill |
 |---|---|---|---|---|---|
 | **Franky** | Shipwright | `500 ฿` | Play 5 cards in an attack → **`×1.5 Will`**. | Play **4** attacks using 5 cards | Play 5 cards in an attack → **`×2 Will`**. |
 | **Brook** | Musician | `500 ฿` | Leftmost scoring card activates **twice** (power + crew procs). | Activate **10** extra card hits | Both **leftmost AND rightmost** scoring cards activate twice. |
+| **Yamato** | Oni Princess | `500 ฿` | Escalation & Overdrive → **`×1.75 Will`**. | Play **4** Escalations/Overdrives | Escalation & Overdrive → **`×2.5 Will` & `+30 Power`**. |
+| **Carrot** | Mink Lookout | `500 ฿` | Each Maneuver used this round → **`+1 Will` & `+10 Power`**. | Use **15** Maneuvers | Each Maneuver → **`+2 Will` & `+15 Power`** (+1 Round 1 Maneuver). |
+| **Jewelry Bonney** | Distorted Future | `1,000 ฿` | **`+1 Will`** per **5** bosses defeated (max `+4`). | Defeat **5** bosses with Bonney | **`+1 Will`** per **3** bosses defeated (max `+7`) + **`+2 Power`** per boss defeated. |
 | **Jinbe** | Helmsman | `1,000 ฿` | If kept Guard blocks enemy Strike → **`×1.5 Will`**. | Block **5** enemy Strikes | If kept Guard blocks enemy Strike → **`×2 Will`**. |
 | **Boa Hancock** | Empress | `1,000 ฿` | Triad, Full Crew, Core, or Five of a Kind → **`×1.5 Will`**. | Play **4** Triad+ combos | Triad+ combos → **`×2.25 Will`**. |
+| **Sabo** | Revolutionary | `1,000 ฿` | 3+ scoring suits → **`×1.5 Will`** (**`×1.75`** All-Hands). | Play **5** attacks with 3+ suits | 3+ scoring suits → **`×2 Will`** (**`×2.5`** All-Hands). |
+| **Bartholomew Kuma** | Tyrant | `1,000 ฿` | Adds **50% of kept Guard** as bonus Power. | Reach **30+ Guard** in 5 attacks | Adds **100% of kept Guard** as bonus Power + **`+1 Will` per 15 Guard**. |
 | **Portgas D. Ace** | Fire Fist | `1,500 ฿` | Each scoring `♥` gives **`+2 Will`**. | Use **20** scoring `♥` Hearts | Each scoring `♥` counts its **Power twice** and gives **`+4 Will`**. |
+| **Sanji** | Cook | `1,500 ฿` | After every win, 1 winning card gains **`+5 Power`**. | **All-Blue:** 5 blue `♠` cards | **All-Blue `×2 Will`**; 2 winning cards gain **`+10 Power`**. |
+| **Dracule Mihawk** | Hawk Eyes | `1,500 ฿` | Scoring `9`/`10` → **`+2 Will`**; 1–3 card attacks → **`×1.5 Will`**. | Score **15** `9`s or `10`s | Scoring `9`/`10` → **`+3 Will`**; 1–3 card attacks → **`×2.25 Will`**. |
+| **Silvers Rayleigh** | Dark King | `1,500 ฿` | **`+1 Will`** per Haki Charge held (max `+6`). | Spend **6** Haki Charges | **`+2 Will`** per Haki Charge (max `+12`) + **`+1 Haki`** every 2 bosses. |
+| **Monkey D. Garp** | Hero of the Marines | `1,500 ฿` | **`+30 Power`** every attack + **`+3 Will`** when Boss Rule active. | Defeat **4** bosses with Rule active | **`+60 Power`** every attack + **`×1.75 Will`** when Boss Rule active. |
 
 ---
 
@@ -195,7 +204,7 @@ Feed a Devil Fruit to any card in hand during combat for a **permanent** deck up
 ## 9. Port Shop Economy
 
 Visited after every boss victory (`26 Ports` total across a full run):
-- **Tavern (`15c`):** Offers 2 random unowned Crewmates whose `minBounty` you've unlocked. You may dismiss existing crew to free slots (loses Dream progress).
+- **Tavern (`15c`):** Offers **3 random** unowned Crewmates whose `minBounty` you've unlocked. You may dismiss existing crew to free slots (loses Dream progress).
 - **Black Market (`20c`):** Offers 1 random Devil Fruit, plus an **Ancient Poneglyph (`20c`)** if **Robin** is in your crew and you have `< 3`.
 - **Training (`15c`, +`5c` per level on that combo):** Offers **3 random combos** per Port. Each upgrade permanently adds **`+5 Power` and `+1 Will`** to that combo.
 - **Shipyard:** Repair `+1 Hull` (`10c`) or Raise Max Hull to `6` + heal `+1` (`25c`, once per run).
@@ -229,7 +238,7 @@ Visited after every boss victory (`26 Ports` total across a full run):
 | 21 | **Charlotte Cracker** | Whole Cake Island | 28,000 | 35 | 23c | **Biscuit Soldiers:** Your 1st attack deals 50% less damage. |
 | 22 | **Charlotte Katakuri** | Whole Cake Island | 31,000 | 36 | 23c | **Future Sight:** Playing the same combo type twice in a row deals 50% less damage. |
 | 23 | **Kaido** | Wano | 34,000 | 38 | 24c | **Dragon Scales:** Regains 10% of max Resolve after every attack he survives. |
-| 24 | **Rob Lucci (Awakened)** | Egghead | 38,000 | 39 | 24c | **Awakened Leopard:** Silences BOTH Slot `N` and Slot `N+1` on Attack `N`. |
+| 24 | **Rob Lucci (Awakened)** | Egghead | 31,000 | 39 | 24c | **Awakened Leopard:** Silences BOTH Slot `N` and Slot `N+1` on Attack `N`. |
 | 25 | **Saint Jaygarcia Saturn** | Egghead | 42,000 | 40 | 25c | **Abyssal Gaze:** All Devil Fruits OFF + 1 card Bound at fight start. |
 | 26 | **Scopper Gaban** | Elbaf | 48,000 | 42 | 25c | **Mountain Eater:** Attacks using 1 or 2 cards deal 50% less damage. |
 | 27 | **Gunko** | Elbaf | 55,000 | 44 | 25c | **Arrow-Arrow Fate:** Marks 1 mandatory card AND reduces all Will by 25% (`×0.75`). |

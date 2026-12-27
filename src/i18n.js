@@ -678,6 +678,54 @@ const PT_CREW = {
     dreamText: 'Jogue 4 combos de Trinca ou superior',
     awakenedText: 'Multiplica sua Vontade total por ×2.25 em Trinca, Tripulação Cheia, Quadra ou Quina.',
   },
+  yamato: {
+    role: 'Princesa Oni',
+    effectText: 'Combos de Sequência e Overdrive multiplicam sua Vontade total por ×1.75.',
+    dreamText: 'Jogue 4 Sequências ou Overdrives',
+    awakenedText: 'Sequência e Overdrive multiplicam sua Vontade por ×2.5 e dão +30 de Poder.',
+  },
+  carrot: {
+    role: 'Vigia Mink',
+    effectText: 'Cada Manobra usada nesta rodada dá +1 Vontade e +10 Poder ao seu ataque.',
+    dreamText: 'Use 15 Manobras',
+    awakenedText: 'Cada Manobra usada nesta rodada dá +2 Vontade e +15 Poder (comece a Rodada 1 com +1 Manobra extra).',
+  },
+  bonney: {
+    role: 'Futuro Distorcido',
+    effectText: 'Ganha +1 Vontade a cada 5 chefes derrotados nesta partida (máx. +4 Vontade).',
+    dreamText: 'Derrote 5 chefes com Bonney na tripulação',
+    awakenedText: 'Ganha +1 Vontade a cada 3 chefes derrotados (máx. +7 Vontade) e +2 de Poder por chefe derrotado.',
+  },
+  sabo: {
+    role: 'Revolucionário',
+    effectText: 'Se suas cartas pontuando tiverem 3+ naipes diferentes, multiplica Vontade por ×1.5 (×1.75 em Todos os Naipes).',
+    dreamText: 'Jogue 5 ataques com 3+ naipes pontuando',
+    awakenedText: '3+ naipes diferentes pontuando multiplicam Vontade por ×2 (×2.5 em Todos os Naipes).',
+  },
+  kuma: {
+    role: 'Tirano',
+    effectText: 'Adiciona 50% da sua Guarda na mão como Poder bônus no ataque.',
+    dreamText: 'Alcance 30+ de Guarda em 5 ataques',
+    awakenedText: 'Adiciona 100% da sua Guarda como Poder bônus e +1 Vontade a cada 15 de Guarda.',
+  },
+  mihawk: {
+    role: 'Olhos de Falcão',
+    effectText: 'Cartas 9 ou 10 pontuando dão +2 Vontade; ataques com 1–3 cartas multiplicam Vontade por ×1.5.',
+    dreamText: 'Use 15 cartas 9 ou 10 em combos',
+    awakenedText: 'Cartas 9 ou 10 pontuando dão +3 Vontade; ataques com 1–3 cartas multiplicam Vontade por ×2.25.',
+  },
+  rayleigh: {
+    role: 'Rei das Trevas',
+    effectText: 'Ganha +1 Vontade por cada Carga de Haki acumulada (máx. +6 Vontade).',
+    dreamText: 'Gaste 6 Cargas de Haki',
+    awakenedText: 'Ganha +2 Vontade por Carga de Haki (máx. +12) e +1 Haki bônus a cada 2 chefes.',
+  },
+  garp: {
+    role: 'Herói da Marinha',
+    effectText: 'Dá +30 de Poder em todo ataque, mais +3 Vontade sempre que a Regra do Chefe estiver ativa.',
+    dreamText: 'Derrote 4 chefes com a Regra do Chefe ativa',
+    awakenedText: 'Dá +60 de Poder em todo ataque, mais ×1.75 Vontade sempre que a Regra do Chefe estiver ativa.',
+  },
 };
 
 const PT_FRUITS = {

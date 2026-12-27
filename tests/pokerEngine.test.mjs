@@ -349,3 +349,43 @@ test('8 skill-only Captains: Whitebeard, Blackbeard, Kid, and Roger active skill
   assert.equal(chAwk.will, 6);  // 2 base + 4 Overheal
   assert.equal(chAwk.power, 37); // 10 base + 9*2 + 9
 });
+
+test('8 new Tavern Crewmates: Yamato, Carrot, Bonney, Sabo, Kuma, Mihawk, Rayleigh, Garp', () => {
+  assert.equal(Object.keys(CREW_CATALOG).length, 19);
+
+  // Yamato: Escalation ×1.75 (×2.5 & +30 PWR Awakened)
+  const esc = [card(4, 'blades'), card(5, 'hearts'), card(6, 'fists'), card(7, 'berries'), card(8, 'blades')];
+  const yamBase = resolveAttack(esc, { crew: [{ ...CREW_CATALOG.yamato, awakened: false }] });
+  const yamAwk = resolveAttack(esc, { crew: [{ ...CREW_CATALOG.yamato, awakened: true }] });
+  assert.equal(yamBase.will, 7); // 4 * 1.75
+  assert.equal(yamAwk.will, 10); // 4 * 2.5
+  assert.equal(yamAwk.power, 90); // 30 + 30 + 30
+
+  // Carrot (2 maneuvers -> +2 Will, +20 PWR), Bonney (10 bosses -> +2 Will), Kuma (30 Guard), Rayleigh (4 Haki), Garp (Boss Rule active)
+  const pair = [card(10, 'blades'), card(10, 'hearts')];
+  const multi = resolveAttack(pair, {
+    crew: [
+      { ...CREW_CATALOG.carrot, awakened: false },   // +2 Will, +20 PWR (2 mnvs)
+      { ...CREW_CATALOG.bonney, awakened: false },   // +2 Will (10/5)
+      { ...CREW_CATALOG.kuma, awakened: false },     // +15 PWR (50% of 30)
+      { ...CREW_CATALOG.rayleigh, awakened: false }, // +4 Will (4 Haki)
+      { ...CREW_CATALOG.garp, awakened: false },     // +30 PWR, +3 Will (Boss Rule active)
+    ],
+    bossRule: ARCS[0].boss.rule,
+    attackNumber: 1,
+    maneuversUsedThisRound: 2,
+    bossesDefeated: 10,
+    guardValue: 30,
+    hakiTokens: 4,
+  });
+  assert.equal(multi.power, 95); // 10 + 10 + 10 + 20 + 15 + 30
+  assert.equal(multi.will, 13);  // 2 + 2 + 2 + 4 + 3
+
+  // Sabo (All-Hands ×1.75) & Mihawk (1-3 cards ×1.5 + +2 Will per 9/10)
+  const allHands = [card(3, 'blades'), card(5, 'fists'), card(7, 'berries'), card(10, 'hearts')];
+  const saboRes = resolveAttack(allHands, { crew: [{ ...CREW_CATALOG.sabo, awakened: false }] });
+  assert.equal(saboRes.will, 3.5); // 2 * 1.75
+
+  const mihawkRes = resolveAttack(pair, { crew: [{ ...CREW_CATALOG.mihawk, awakened: false }] });
+  assert.equal(mihawkRes.will, 9); // (2 base + 2 + 2) * 1.5 = 9
+});
