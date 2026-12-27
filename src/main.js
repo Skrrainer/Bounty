@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=75';
+} from './gameData.js?v=77';
 import {
   computeGuard,
   createStandardDeck,
@@ -22,7 +22,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=75';
+} from './pokerEngine.js?v=77';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -36,7 +36,7 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=75';
+} from './i18n.js?v=77';
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = 'grand_line_gamble_save_v1';
@@ -1549,7 +1549,39 @@ function renderCombat() {
       ? `Activates ${cardTriggerCount}× (${retriggerSources.join(' + ')})`
       : t('tipBrookBody');
     const isKidKeptBuff = Boolean(c.kidDamnedPunk && !isSelected);
-    const totalPwr = rankPower(lieRank || baseShownRank) + (card.bonusPower || 0);
+    const effRank = lieRank || baseShownRank;
+    const baseRawPwr = rankPower(effRank);
+    let hoverPwr = baseRawPwr + (card.bonusPower || 0);
+    const cardIsBound = Boolean(card.debuff && !c.armamentActive);
+    if (cardIsBound || (bossRuleActive && c.enemy.rule?.id === 'arlong_rule' && suitKey === 'berries')) {
+      hoverPwr = 0;
+    } else {
+      if (!globalFruitsOff && cardFruits.length >= 2) hoverPwr += 15;
+      if (!globalFruitsOff && cardFruits.includes('magnet_magnet')) {
+        const sameSuitKept = keptCards.filter((kc) => {
+          const ks = getCardFruits(kc).includes('op_op') && !globalFruitsOff && (!kc.debuff || c.armamentActive) && kc.chosenSuit ? kc.chosenSuit : kc.suit;
+          return ks === suitKey && kc.uid !== card.uid;
+        }).length;
+        hoverPwr += sameSuitKept * 4;
+      }
+      if (bossRuleActive && c.enemy.rule?.id === 'alvida_rule' && effRank % 2 === 1) {
+        hoverPwr = Math.max(1, hoverPwr - 2);
+      }
+      const hasDoubleSuitCrew = state.crew.some((m, sIdx) => {
+        if (silencedSlots.has(sIdx) || !m.awakened) return false;
+        if (m.id === 'zoro' && suitKey === 'blades') return true;
+        if (m.id === 'ace' && suitKey === 'hearts') return true;
+        if (m.id === 'chopper' && suitKey === 'fists' && state.hull >= state.maxHull) return true;
+        return false;
+      });
+      if (hasDoubleSuitCrew && !preview?.anyBoundInAttack) hoverPwr *= 2;
+    }
+    const hoverPwrCls =
+      hoverPwr < baseRawPwr
+        ? 'border-dark-error text-dark-error'
+        : hoverPwr > baseRawPwr
+        ? 'border-gold text-gold'
+        : 'border-dark-secondary/70 text-dark-secondary';
 
     const offset = idx - mid;
     const angle = offset * angleStep;
@@ -1591,7 +1623,7 @@ function renderCombat() {
     const previewComboName = preview?.handType ? tHand(preview.handType).name : '';
 
     el.innerHTML = `
-      <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-100 absolute -top-7 left-1/2 -translate-x-1/2 z-50 px-2 py-0.5 rounded-full bg-dark-surface-container-lowest border ${card.bonusPower > 0 ? 'border-gold text-gold' : 'border-dark-secondary/70 text-dark-secondary'} font-mono text-[11px] font-bold shadow-xl whitespace-nowrap">+${card.debuff && !c.armamentActive ? 0 : totalPwr}</span>
+      <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-100 absolute -top-7 left-1/2 -translate-x-1/2 z-50 px-2 py-0.5 rounded-full bg-dark-surface-container-lowest border ${hoverPwrCls} font-mono text-[11px] font-bold shadow-xl whitespace-nowrap">+${hoverPwr}</span>
       <header class="relative z-10 flex items-start justify-between w-full">
         <div class="flex flex-col items-center gap-0.5 leading-none">
           ${cloneActive

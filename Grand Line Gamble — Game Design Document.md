@@ -154,20 +154,20 @@ Players start with **1 Starter Crewmate** (Slot 1) and can recruit up to **5 tot
 ### Port Tavern Recruits (14 — Bounty-Gated, 3 offered per Port)
 | Crewmate | Role | Min Bounty | Base Skill | Dream | Awakened Skill |
 |---|---|---|---|---|---|
-| **Franky** | Shipwright | `500 ฿` | Play 5 cards in an attack → **`×1.5 Will`**. | Play **4** attacks using 5 cards | Play 5 cards in an attack → **`×2 Will`**. |
-| **Brook** | Musician | `500 ฿` | Leftmost scoring card activates **twice** (power + crew procs). | Activate **10** extra card hits | Both **leftmost AND rightmost** scoring cards activate twice. |
-| **Yamato** | Oni Princess | `500 ฿` | Escalation & Overdrive → **`×1.75 Will`**. | Play **4** Escalations/Overdrives | Escalation & Overdrive → **`×2.5 Will` & `+30 Power`**. |
-| **Carrot** | Mink Lookout | `500 ฿` | Each Maneuver used this round → **`+1 Will` & `+10 Power`**. | Use **15** Maneuvers | Each Maneuver → **`+2 Will` & `+15 Power`** (+1 Round 1 Maneuver). |
-| **Jewelry Bonney** | Distorted Future | `1,000 ฿` | **`+1 Will`** per **5** bosses defeated (max `+4`). | Defeat **5** bosses with Bonney | **`+1 Will`** per **3** bosses defeated (max `+7`) + **`+2 Power`** per boss defeated. |
-| **Jinbe** | Helmsman | `1,000 ฿` | If kept Guard blocks enemy Strike → **`×1.5 Will`**. | Block **5** enemy Strikes | If kept Guard blocks enemy Strike → **`×2 Will`**. |
-| **Boa Hancock** | Empress | `1,000 ฿` | Triad, Full Crew, Core, or Five of a Kind → **`×1.5 Will`**. | Play **4** Triad+ combos | Triad+ combos → **`×2.25 Will`**. |
-| **Sabo** | Revolutionary | `1,000 ฿` | 3+ scoring suits → **`×1.5 Will`** (**`×1.75`** All-Hands). | Play **5** attacks with 3+ suits | 3+ scoring suits → **`×2 Will`** (**`×2.5`** All-Hands). |
-| **Bartholomew Kuma** | Tyrant | `1,000 ฿` | Adds **50% of kept Guard** as bonus Power. | Reach **30+ Guard** in 5 attacks | Adds **100% of kept Guard** as bonus Power + **`+1 Will` per 15 Guard**. |
-| **Portgas D. Ace** | Fire Fist | `1,500 ฿` | Each scoring `♥` gives **`+2 Will`**. | Use **20** scoring `♥` Hearts | Each scoring `♥` counts its **Power twice** and gives **`+4 Will`**. |
-| **Sanji** | Cook | `1,500 ฿` | After every win, 1 winning card gains **`+5 Power`**. | **All-Blue:** 5 blue `♠` cards | **All-Blue `×2 Will`**; 2 winning cards gain **`+10 Power`**. |
-| **Dracule Mihawk** | Hawk Eyes | `1,500 ฿` | Scoring `9`/`10` → **`+2 Will`**; 1–3 card attacks → **`×1.5 Will`**. | Score **15** `9`s or `10`s | Scoring `9`/`10` → **`+3 Will`**; 1–3 card attacks → **`×2.25 Will`**. |
-| **Silvers Rayleigh** | Dark King | `1,500 ฿` | **`+1 Will`** per Haki Charge held (max `+6`). | Spend **6** Haki Charges | **`+2 Will`** per Haki Charge (max `+12`) + **`+1 Haki`** every 2 bosses. |
-| **Monkey D. Garp** | Hero of the Marines | `1,500 ฿` | **`+30 Power`** every attack + **`+3 Will`** when Boss Rule active. | Defeat **4** bosses with Rule active | **`+60 Power`** every attack + **`×1.75 Will`** when Boss Rule active. |
+| **Franky** | Shipwright | `3,000 ฿` | Play 5 cards in an attack → **`×1.5 Will`**. | Play **4** attacks using 5 cards | Play 5 cards in an attack → **`×2 Will`**. |
+| **Brook** | Musician | `3,000 ฿` | Leftmost scoring card activates **twice** (power + crew procs). | Activate **10** extra card hits | Both **leftmost AND rightmost** scoring cards activate twice. |
+| **Yamato** | Oni Princess | `3,000 ฿` | Escalation & Overdrive → **`×1.75 Will`**. | Play **4** Escalations/Overdrives | Escalation & Overdrive → **`×2.5 Will` & `+30 Power`**. |
+| **Carrot** | Mink Lookout | `3,000 ฿` | Each Maneuver used this round → **`+1 Will` & `+10 Power`**. | Use **15** Maneuvers | Each Maneuver → **`+2 Will` & `+15 Power`** (+1 Round 1 Maneuver). |
+| **Jewelry Bonney** | Distorted Future | `15,000 ฿` | **`+1 Will`** per **5** bosses defeated (max `+4`). | Defeat **5** bosses with Bonney | **`+1 Will`** per **3** bosses defeated (max `+7`) + **`+2 Power`** per boss defeated. |
+| **Jinbe** | Helmsman | `15,000 ฿` | If kept Guard blocks enemy Strike → **`×1.5 Will`**. | Block **5** enemy Strikes | If kept Guard blocks enemy Strike → **`×2 Will`**. |
+| **Boa Hancock** | Empress | `15,000 ฿` | Triad, Full Crew, Core, or Five of a Kind → **`×1.5 Will`**. | Play **4** Triad+ combos | Triad+ combos → **`×2.25 Will`**. |
+| **Sabo** | Revolutionary | `15,000 ฿` | 3+ scoring suits → **`×1.5 Will`** (**`×1.75`** All-Hands). | Play **5** attacks with 3+ suits | 3+ scoring suits → **`×2 Will`** (**`×2.5`** All-Hands). |
+| **Bartholomew Kuma** | Tyrant | `15,000 ฿` | Adds **50% of kept Guard** as bonus Power. | Reach **30+ Guard** in 5 attacks | Adds **100% of kept Guard** as bonus Power + **`+1 Will` per 15 Guard**. |
+| **Portgas D. Ace** | Fire Fist | `50,000 ฿` | Each scoring `♥` gives **`+2 Will`**. | Use **20** scoring `♥` Hearts | Each scoring `♥` counts its **Power twice** and gives **`+4 Will`**. |
+| **Sanji** | Cook | `50,000 ฿` | After every win, 1 winning card gains **`+5 Power`**. | **All-Blue:** 5 blue `♠` cards | **All-Blue `×2 Will`**; 2 winning cards gain **`+10 Power`**. |
+| **Dracule Mihawk** | Hawk Eyes | `50,000 ฿` | Scoring `9`/`10` → **`+2 Will`**; 1–3 card attacks → **`×1.5 Will`**. | Score **15** `9`s or `10`s | Scoring `9`/`10` → **`+3 Will`**; 1–3 card attacks → **`×2.25 Will`**. |
+| **Silvers Rayleigh** | Dark King | `50,000 ฿` | **`+1 Will`** per Haki Charge held (max `+6`). | Spend **6** Haki Charges | **`+2 Will`** per Haki Charge (max `+12`) + **`+1 Haki`** every 2 bosses. |
+| **Monkey D. Garp** | Hero of the Marines | `50,000 ฿` | **`+30 Power`** every attack + **`+3 Will`** when Boss Rule active. | Defeat **4** bosses with Rule active | **`+60 Power`** every attack + **`×1.75 Will`** when Boss Rule active. |
 
 ---
 
