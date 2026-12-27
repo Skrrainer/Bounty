@@ -234,20 +234,20 @@ export function evaluatePokerHand(cards, options = {}) {
     };
   }
 
-  // 4. Full Crew: Triad + Match (0.67%)
-  if (topCount === 3 && secondCount >= 2) {
-    return {
-      handType: HAND_TYPES.FULL_CREW,
-      scoringIndices: [...groups[0].indices, ...groups[1].indices].sort((a, b) => a - b),
-      effectiveCards,
-    };
-  }
-
-  // 5. Escalation: 4 or 5 consecutive values
+  // 4. Escalation: 5 consecutive values
   if (escalationIndices) {
     return {
       handType: HAND_TYPES.ESCALATION,
       scoringIndices: escalationIndices,
+      effectiveCards,
+    };
+  }
+
+  // 5. Full Crew: Triad + Match
+  if (topCount === 3 && secondCount >= 2) {
+    return {
+      handType: HAND_TYPES.FULL_CREW,
+      scoringIndices: [...groups[0].indices, ...groups[1].indices].sort((a, b) => a - b),
       effectiveCards,
     };
   }

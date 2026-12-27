@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=86';
+} from './gameData.js?v=87';
 import {
   computeGuard,
   createStandardDeck,
@@ -22,7 +22,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=86';
+} from './pokerEngine.js?v=87';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,

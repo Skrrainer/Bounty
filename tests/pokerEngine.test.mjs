@@ -369,7 +369,7 @@ test('8 new Tavern Crewmates: Yamato, Carrot, Bonney, Sabo, Kuma, Mihawk, Raylei
   const yamAwk = resolveAttack(esc, { crew: [{ ...CREW_CATALOG.yamato, awakened: true }] });
   assert.equal(yamBase.will, 7); // 4 * 1.75
   assert.equal(yamAwk.will, 10); // 4 * 2.5
-  assert.equal(yamAwk.power, 90); // 30 + 30 + 30
+  assert.equal(yamAwk.power, 100); // 40 + 30 + 30
 
   // Carrot (2 maneuvers -> +2 Will, +16 PWR), Bonney (10 bosses -> +2 Will), Kuma (30 Guard), Rayleigh (4 Haki), Garp (Boss Rule active)
   const pair = [card(10, 'blades'), card(10, 'hearts')];
