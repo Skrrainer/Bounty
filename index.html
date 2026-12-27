@@ -537,50 +537,118 @@ globalThis.tailwind.config = {
   </div>
 
   <!-- 4. PORT SHOP VIEW -->
-  <div id="port-view" hidden class="min-h-screen max-w-7xl mx-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
-    <header class="flex flex-wrap items-center justify-between gap-gutter-md bg-dark-surface-container-low border border-dark-outline-variant rounded-lg px-gutter-lg py-gutter-md shadow-lg">
-      <div>
-        <span data-i18n="portHarbor" class="font-label text-label-sm uppercase tracking-wider text-dark-secondary">Port Harbor</span>
-        <h2 class="font-headline text-headline-md text-dark-on-surface" id="port-title">Port Shop</h2>
+  <div id="port-view" hidden class="min-h-screen flex flex-col max-w-7xl mx-auto px-gutter-lg py-gutter-md gap-gutter-md">
+    <!-- TOP HUD BAR -->
+    <header class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded-lg bg-dark-surface-container-low border border-dark-outline-variant shadow-lg">
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <span role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40">
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">anchor</span>
+          <span class="font-label text-label-sm"><span data-i18n="portHarbor">Port Harbor</span> · <span id="port-title">Port Shop</span></span>
+        </span>
+
+        <span role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40">
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">directions_boat</span>
+          <span class="font-mono text-mono-sm tabular-nums"><span data-i18n="hullLabel">Hull:</span> <strong id="port-hull">5</strong>/<strong id="port-max-hull">5</strong></span>
+        </span>
+
+        <div class="flex items-center gap-gutter-md px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
+          <span class="font-mono text-mono-sm text-on-gold-container tabular-nums"><span data-i18n="bountyLabel">Bounty:</span> <strong id="port-bounty">0</strong> B</span>
+          <span class="text-dark-outline-variant" aria-hidden="true">|</span>
+          <span class="inline-flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-body-sm text-gold" aria-hidden="true">paid</span>
+            <span class="font-mono text-mono-md text-gold tabular-nums"><strong id="port-coins">35</strong>c</span>
+          </span>
+        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-gutter-sm font-mono text-mono-sm">
-        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40"><span data-i18n="hullLabel">Hull:</span> <strong id="port-hull">5</strong> / <strong id="port-max-hull">5</strong></span>
-        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-on-gold-container"><span data-i18n="bountyLabel">Bounty:</span> <strong id="port-bounty">0</strong> B</span>
-        <span class="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant text-gold"><span data-i18n="coinsLabel">Coins:</span> <strong id="port-coins">35</strong></span>
-        <button id="port-next-btn" type="button" data-i18n="nextBossBtn" class="px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm hover:brightness-110 cursor-pointer">Next Boss →</button>
-        <button id="port-settings-btn" type="button" aria-label="Settings" data-i18n-tip-title="settingsBtnTipTitle" data-i18n-tip="settingsBtnTipBody" data-tip-title="Settings" data-tip="Adjust volume, animation speed, language, or replay tutorial." class="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span></button>
-        <button id="port-restart-btn" type="button" data-i18n="restartBtn" data-i18n-tip-title="tipRestartTitle" data-i18n-tip="tipRestartBody" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright cursor-pointer">Restart</button>
-      </div>
+
+      <nav class="flex items-center gap-gutter-sm" aria-label="Port navigation">
+        <button id="port-next-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-md bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg shadow-lg border border-dark-primary/40 hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer">
+          <span data-i18n="nextBossBtn">Next Boss</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+        </button>
+
+        <button id="port-settings-btn" type="button" aria-label="Settings" data-i18n-tip-title="settingsBtnTipTitle" data-i18n-tip="settingsBtnTipBody" data-tip-title="Settings" data-tip="Adjust volume, animation speed, language, or replay tutorial." class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container-high text-dark-on-surface border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+        </button>
+
+        <button id="port-restart-btn" type="button" data-i18n="restartBtn" data-i18n-tip-title="tipRestartTitle" data-i18n-tip="tipRestartBody" data-tip-title="Restart Run" data-tip="Clear saved run and return to Captain Selection." class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant hover:bg-dark-surface-bright transition-colors duration-state-change ease-state-change cursor-pointer">Restart</button>
+      </nav>
     </header>
 
     <div id="port-postfight-banner" hidden class="rounded-md bg-gold-container/50 border border-gold/50 px-gutter-md py-gutter-sm text-body-sm text-on-gold-container font-label"></div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-md">
-      <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-3 shadow-xl">
-        <h3 data-i18n="tavernTitle" class="font-title text-title-md text-gold uppercase">Tavern (15 Coins Each)</h3>
-        <div id="port-crew-stock" class="space-y-2.5"></div>
-        <div class="pt-2 border-t border-dark-outline-variant">
-          <div data-i18n="currentCrewDismiss" class="font-label text-label-sm text-dark-on-surface-variant mb-1.5">Current Crew (Dismiss loses Dream progress)</div>
-          <div id="port-current-crew" class="space-y-1.5"></div>
+    <main class="flex-1 flex flex-col gap-gutter-md">
+      <!-- CURRENT CREW ROSTER SHELF -->
+      <section aria-label="Current Crew" class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant px-gutter-md py-gutter-sm flex flex-col gap-gutter-sm">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <h2 data-i18n="currentCrewTitle" class="font-title text-title-md text-dark-on-surface uppercase tracking-wider">Current Crew</h2>
+            <span id="port-crew-active-badge" class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high text-gold border border-gold/30 tabular-nums">1 / 5 Active</span>
+          </div>
+          <span data-i18n="dismissResetsDream" class="font-body text-body-sm text-dark-on-surface-variant">Dismissing a crewmate resets their Dream progress</span>
         </div>
+
+        <div id="port-current-crew" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-gutter-sm items-stretch"></div>
       </section>
 
-      <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-4 shadow-xl">
-        <div class="space-y-2">
-          <h3 data-i18n="blackMarketTitle" class="font-title text-title-md text-dark-primary uppercase">Black Market (20 Coins)</h3>
-          <div id="port-fruit-stock"></div>
-        </div>
-        <div class="space-y-2 pt-2 border-t border-dark-outline-variant">
-          <h3 data-i18n="trainingTitle" class="font-title text-title-md text-dark-secondary uppercase">Training (+5 PWR, +1 Will · 15c+)</h3>
-          <div id="port-training-list" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
-        </div>
-      </section>
+      <!-- MAIN SHOWCASE: TAVERN CREW CARDS (7 cols) + BLACK MARKET DEVIL FRUITS (5 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+        <!-- TAVERN -->
+        <section aria-label="Tavern Crew" class="lg:col-span-7 rounded-lg bg-dark-surface-container border border-gold/30 p-gutter-md shadow-xl flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-headline-md text-gold" aria-hidden="true">groups</span>
+              <h1 data-i18n="tavernRecruitTitle" class="font-headline text-headline-md text-dark-on-surface">Tavern · Recruit Crew</h1>
+            </div>
+            <span id="port-tavern-price-badge" class="font-mono text-mono-sm px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40 tabular-nums">15c Each</span>
+          </header>
 
-      <section class="bg-dark-surface-container border border-dark-outline-variant rounded-lg p-gutter-md space-y-3 shadow-xl">
-        <h3 data-i18n="shipyardTitle" class="font-title text-title-md text-dark-tertiary uppercase">Shipyard</h3>
-        <div id="port-shipyard" class="space-y-2.5"></div>
-      </section>
-    </div>
+          <div id="port-crew-stock" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-stretch flex-1"></div>
+        </section>
+
+        <!-- BLACK MARKET -->
+        <section aria-label="Black Market Devil Fruits" class="lg:col-span-5 rounded-lg bg-dark-surface-container border border-dark-primary/40 p-gutter-md shadow-xl flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-headline-md text-dark-primary" aria-hidden="true">nutrition</span>
+              <h2 data-i18n="blackMarketShort" class="font-headline text-headline-md text-dark-on-surface">Black Market</h2>
+            </div>
+            <span id="port-fruit-price-badge" class="font-mono text-mono-sm px-gutter-md py-gutter-xs rounded-full bg-dark-primary-container text-dark-on-primary-container tabular-nums">20c Devil Fruits</span>
+          </header>
+
+          <div id="port-fruit-stock" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md items-stretch flex-1"></div>
+        </section>
+      </div>
+
+      <!-- LOWER DOCK: TRAINING COMBO UPGRADES (8 cols) + SHIPYARD (4 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md items-stretch">
+        <!-- TRAINING -->
+        <section aria-label="Training Combo Upgrades" class="lg:col-span-8 rounded-lg bg-dark-surface-container border border-dark-secondary/30 p-gutter-md shadow-xl flex flex-col gap-gutter-sm">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-dark-secondary" aria-hidden="true">auto_graph</span>
+              <h2 data-i18n="trainingComboTitle" class="font-title text-title-md text-dark-on-surface uppercase tracking-wider">Training · Combo Upgrades</h2>
+            </div>
+            <span data-i18n="trainingPerLevel" class="font-mono text-mono-sm text-dark-secondary">+5 PWR, +1 Will per level</span>
+          </header>
+
+          <div id="port-training-list" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md items-stretch flex-1"></div>
+        </section>
+
+        <!-- SHIPYARD -->
+        <section aria-label="Shipyard" class="lg:col-span-4 rounded-lg bg-dark-surface-container border border-dark-outline-variant p-gutter-md shadow-xl flex flex-col justify-between gap-gutter-sm">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-dark-tertiary" aria-hidden="true">construction</span>
+              <h2 data-i18n="shipyardTitle" class="font-title text-title-md text-dark-on-surface uppercase tracking-wider">Shipyard</h2>
+            </div>
+            <span id="port-shipyard-hull-badge" class="font-mono text-mono-sm text-dark-secondary tabular-nums">Hull 5/5</span>
+          </header>
+
+          <div id="port-shipyard" class="flex flex-col gap-gutter-sm"></div>
+        </section>
+      </div>
+    </main>
   </div>
 
   <!-- MAKE A SCENE / LIE LOW MODAL -->
@@ -756,6 +824,6 @@ globalThis.tailwind.config = {
     <div id="game-tooltip-crew" hidden class="space-y-2"></div>
   </div>
 
-  <script type="module" src="src/main.js?v=77"></script>
+  <script type="module" src="src/main.js?v=84"></script>
 </body>
 </html>

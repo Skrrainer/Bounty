@@ -286,10 +286,10 @@ export const CREW_CATALOG = {
     cost: 15,
     minBounty: 3000,
     starter: false,
-    effectText: 'Each Maneuver you used this round adds +1 Will & +10 Power to your attack.',
+    effectText: 'Each Maneuver you used this round adds +1 Will & +8 Power to your attack.',
     dreamText: 'Use 15 Maneuvers',
     dreamTarget: 15,
-    awakenedText: 'Each Maneuver used this round adds +2 Will & +15 Power (start Round 1 with +1 extra Maneuver).',
+    awakenedText: 'Each Maneuver used this round adds +2 Will & +12 Power (start Round 1 with +1 extra Maneuver).',
   },
   bonney: {
     id: 'bonney',
@@ -302,7 +302,7 @@ export const CREW_CATALOG = {
     effectText: 'Gains +1 Will for every 5 bosses defeated in this run (max +4 Will).',
     dreamText: 'Defeat 5 bosses with Bonney in your crew',
     dreamTarget: 5,
-    awakenedText: 'Gains +1 Will for every 3 bosses defeated (max +7 Will) and +2 Power per boss defeated.',
+    awakenedText: 'Gains +1 Will for every 4 bosses defeated (max +5 Will) and +1 Power per boss defeated.',
   },
   sabo: {
     id: 'sabo',

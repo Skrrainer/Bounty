@@ -11,7 +11,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=77';
+} from './gameData.js?v=82';
 import {
   computeGuard,
   createStandardDeck,
@@ -22,7 +22,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=77';
+} from './pokerEngine.js?v=82';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -36,9 +36,28 @@ import {
   tHand,
   tRule,
   tSuitName,
-} from './i18n.js?v=77';
+} from './i18n.js?v=82';
 
 const $ = (id) => document.getElementById(id);
+const FRUIT_ICONS = {
+  gum_gum: 'gesture',
+  flame_flame: 'local_fire_department',
+  chop_chop: 'content_cut',
+  op_op: 'medical_services',
+  clone_clone: 'content_copy',
+  tremor_tremor: 'vibration',
+  rumble_rumble: 'bolt',
+  barrier_barrier: 'shield',
+  gold_gold: 'payments',
+  glint_glint: 'wb_sunny',
+  mochi_mochi: 'bubble_chart',
+  ice_ice: 'ac_unit',
+  horm_horm: 'science',
+  press_press: 'south',
+  heal_heal: 'healing',
+  magnet_magnet: 'attractions',
+  azure_dragon: 'cyclone',
+};
 const SAVE_KEY = 'grand_line_gamble_save_v1';
 const ANIM_SPEED_KEY = 'grand_line_gamble_anim_speed';
 const BEST_BOUNTY_KEY = 'grand_line_gamble_best_bounty';
@@ -1314,25 +1333,6 @@ function renderCombat() {
   $('haki-conq-btn').disabled = state.hakiTokens < 3 || c.conquerorActive || !c.enemy.rule;
 
   // Devil Fruits (icon-only circles)
-  const fruitIcons = {
-    gum_gum: 'gesture',
-    flame_flame: 'local_fire_department',
-    chop_chop: 'content_cut',
-    op_op: 'medical_services',
-    clone_clone: 'content_copy',
-    tremor_tremor: 'vibration',
-    rumble_rumble: 'bolt',
-    barrier_barrier: 'shield',
-    gold_gold: 'payments',
-    glint_glint: 'wb_sunny',
-    mochi_mochi: 'bubble_chart',
-    ice_ice: 'ac_unit',
-    horm_horm: 'science',
-    press_press: 'south',
-    heal_heal: 'healing',
-    magnet_magnet: 'attractions',
-    azure_dragon: 'cyclone',
-  };
   const fruitBar = $('devil-fruit-bar');
   fruitBar.innerHTML = '';
   $('fruit-target-banner').hidden = c.mode !== 'feed_fruit';
@@ -1342,7 +1342,7 @@ function renderCombat() {
     btn.type = 'button';
     btn.ariaLabel = f.name;
     btn.className = `w-8 h-8 rounded-full inline-flex items-center justify-center border cursor-pointer ${f.badge}`;
-    btn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">${fruitIcons[fId] || 'eco'}</span>`;
+    btn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">${FRUIT_ICONS[fId] || 'eco'}</span>`;
     btn.dataset.tipTitle = f.name;
     btn.dataset.tip = `${f.cardEffect} ${t('feedFruitTipSuffix')}`;
     btn.addEventListener('click', () => {
@@ -1631,7 +1631,6 @@ function renderCombat() {
             : `<span class="font-headline ${rankTextCls} leading-none ${suitInfo.color} tabular-nums">${displayRank}</span>`}
           <button data-suit-cycle="1" type="button" class="inline-flex items-center justify-center ${opOpActive ? 'p-0.5 rounded bg-dark-secondary/20 border border-dark-secondary cursor-pointer' : ''}" data-tip-title="${suitLabel}" data-tip="${opOpActive ? t('tipOpOpSuit') : t('suitSuffix', { name: suitLabel })}"><img src="${suitInfo.icon}" alt="${suitLabel}" class="${cornerIconCls} object-contain pointer-events-none select-none"></button>
         </div>
-        ${fruitBadgeHtml}
       </header>
       <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
         <img src="${suitInfo.icon}" alt="${suitLabel}" class="${suitKey === 'hearts' ? heartCenterIconCls : centerIconCls} object-contain select-none">
@@ -1642,15 +1641,18 @@ function renderCombat() {
         ${debuffObj ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-primary-container text-dark-on-primary-container" data-tip-title="${debuffObj.name}" data-tip="${debuffObj.desc}">${t('boundBadge')}</span>` : ''}
         ${isMarked ? `<span class="pointer-events-auto font-label text-[10px] px-1 rounded bg-dark-error-container text-dark-on-error-container" data-tip-title="${t('tipMarkedTitle')}" data-tip="${t('tipMarkedBody')}">${t('markedBadge')}</span>` : ''}
       </div>
-      <footer class="relative z-10 flex items-center justify-between w-full">
-        ${isScoring
-          ? `<span class="font-label text-[10px] font-bold uppercase px-1 rounded bg-gold text-on-gold">${t('scoreBadge')}</span>`
-          : isSelected
-          ? `<span class="font-label text-[10px] font-bold uppercase text-card-muted" data-tip-title="${t('tipExtraTitle')}" data-tip="${t('tipExtraBody', { combo: previewComboName })}">${t('extraBadge')}</span>`
-          : isRedraw
-          ? `<span class="font-label text-[10px] font-bold uppercase text-suit-blades">${t('redrawBadge')}</span>`
-          : `<span></span>`}
-        <img src="${suitInfo.icon}" alt="${suitLabel}" class="${cornerIconCls} object-contain pointer-events-none select-none">
+      <footer class="relative z-10 flex items-end justify-between w-full gap-0.5">
+        <div class="flex flex-col items-start gap-0.5 min-w-0">
+          ${fruitBadgeHtml}
+          ${isScoring
+            ? `<span class="font-label text-[10px] font-bold uppercase px-1 rounded bg-gold text-on-gold leading-tight">${t('scoreBadge')}</span>`
+            : isSelected
+            ? `<span class="font-label text-[10px] font-bold uppercase text-card-muted leading-tight" data-tip-title="${t('tipExtraTitle')}" data-tip="${t('tipExtraBody', { combo: previewComboName })}">${t('extraBadge')}</span>`
+            : isRedraw
+            ? `<span class="font-label text-[10px] font-bold uppercase text-suit-blades leading-tight">${t('redrawBadge')}</span>`
+            : ''}
+        </div>
+        <img src="${suitInfo.icon}" alt="${suitLabel}" class="${cornerIconCls} object-contain pointer-events-none select-none shrink-0">
       </footer>
     `;
 
@@ -2166,9 +2168,31 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
     .map((x) => x.step);
 
   // PHASE 1: Card Power from RIGHT TO LEFT -> flies into #preview-power
+  const keptCardsForAnim = (state.combat?.hand || []).filter((hc) => !(state.combat?.selectedUids || []).includes(hc.uid));
   for (let i = 0; i < rtlSteps.length; i++) {
     const step = rtlSteps[i];
     const cardEl = handEl?.querySelector(`[data-uid="${step.uid}"]`);
+    const handCardObj = (state.combat?.hand || []).find((hc) => hc.uid === step.uid);
+    // Magnet-Magnet: visually pull +4 from matching-suit kept cards into this card
+    if (
+      cardEl &&
+      handCardObj &&
+      !step.isRetrigger &&
+      getCardFruits(handCardObj).includes('magnet_magnet') &&
+      state.combat?.enemy?.rule?.id !== 'yami_darkness'
+    ) {
+      const magSuit = handCardObj.overrideSuit || handCardObj.suit;
+      const matchingKept = keptCardsForAnim.filter((kc) => (kc.overrideSuit || kc.suit) === magSuit);
+      if (matchingKept.length > 0) {
+        const pullFlights = matchingKept.map((kc) => {
+          const kcEl = handEl?.querySelector(`[data-uid="${kc.uid}"]`);
+          if (kcEl) pulseEl(kcEl);
+          return flyNumberTo(kcEl, cardEl, '🧲 +4', 'bg-slate-400 text-slate-950', 110);
+        });
+        audio.play('relic_trigger', 1.15, 0.35);
+        await Promise.all(pullFlights);
+      }
+    }
     if (cardEl) scoreCardAnim(cardEl);
     if (step.isRetrigger && step.brookSlotIdx >= 0) {
       pulseEl(crewGrid?.children?.[step.brookSlotIdx]);
@@ -2185,6 +2209,22 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
     runningPwr += step.powerAdded;
     pulseEl(pwrEl);
     await animateCount(pwrEl, prevPwr, runningPwr, 65);
+    await sleep(25);
+  }
+
+  // Eustass Kid Damned Punk: kept cards fire +6 PWR each into #preview-power
+  if (state.combat?.kidDamnedPunk && keptCardsForAnim.length > 0) {
+    const kidFlights = keptCardsForAnim.map((kc) => {
+      const kcEl = handEl?.querySelector(`[data-uid="${kc.uid}"]`);
+      if (kcEl) pulseEl(kcEl);
+      return flyNumberTo(kcEl, pwrEl, '⚡ +6', 'bg-red-500 text-white', 120);
+    });
+    tickSound();
+    await Promise.all(kidFlights);
+    const prevPwr = runningPwr;
+    runningPwr += keptCardsForAnim.length * 6;
+    pulseEl(pwrEl);
+    await animateCount(pwrEl, prevPwr, runningPwr, 75);
     await sleep(25);
   }
 
@@ -2256,6 +2296,30 @@ async function playAttackSequence(res, hadArmamentPwr, hadGear2nd) {
       }
       await sleep(30);
     }
+  }
+
+  // PHASE 3a: Flat Crewmates (Carrot, Bonney, Kuma, Rayleigh, Garp, Awakened Yamato)
+  for (const fc of res.flatCrewSteps || []) {
+    const slotEl = crewGrid?.children?.[fc.slotIdx];
+    if (slotEl) pulseEl(slotEl);
+    tickSound();
+    const flights = [];
+    if (fc.pwrAdded > 0) flights.push(flyNumberTo(slotEl, pwrEl, `+${fc.pwrAdded} PWR`, 'bg-dark-secondary text-dark-on-secondary', 120));
+    if (fc.willAdded > 0) flights.push(flyNumberTo(slotEl, willEl, `+${fc.willAdded} Will`, 'bg-gold text-on-gold', 120));
+    await Promise.all(flights);
+    if (fc.pwrAdded > 0) {
+      const prevP = runningPwr;
+      runningPwr += fc.pwrAdded;
+      pulseEl(pwrEl);
+      await animateCount(pwrEl, prevP, runningPwr, 60);
+    }
+    if (fc.willAdded > 0) {
+      const prevW = runningWill;
+      runningWill += fc.willAdded;
+      pulseEl(willEl);
+      await animateCount(willEl, prevW, runningWill, 60);
+    }
+    await sleep(25);
   }
 
   // PHASE 3b: Multiplicative Crewmates (Slot 1 -> Slot 5) -> flies ×Will into #preview-will
@@ -2410,6 +2474,12 @@ async function executeAttack() {
   });
   const finalStrikeNow = Math.max(1, effectiveStrikeNow - (res.strikeReduction || 0));
   if (res.strikeReduction > 0) {
+    const iceCard = selected.find((x) => getCardFruits(x).includes('ice_ice'));
+    const iceEl = iceCard ? $('hand-cards')?.querySelector(`[data-uid="${iceCard.uid}"]`) : null;
+    if (iceEl && $('enemy-strike')) {
+      await flyNumberTo(iceEl, $('enemy-strike'), `❄️ -${res.strikeReduction}`, 'bg-dark-secondary text-dark-on-secondary', 180);
+      pulseEl($('enemy-strike'));
+    }
     addLog(`Ice-Ice Fruit: Froze ${c.enemy.name}, lowering Strike by -${res.strikeReduction} (${finalStrikeNow})!`);
   }
   c.lastHandTypeId = res.handType.id;
@@ -2487,6 +2557,13 @@ async function executeAttack() {
       while (state.chopperHealCharge >= need && state.hull < state.maxHull) {
         state.chopperHealCharge -= need;
         state.hull = Math.min(state.maxHull, state.hull + 1);
+        const chSlot = $('combat-crew-slots')?.children?.[chIdx];
+        if (chSlot && $('combat-hull')) {
+          pulseEl(chSlot);
+          await flyNumberTo(chSlot, $('combat-hull'), '💚 +1 Hull', 'bg-dark-secondary text-dark-on-secondary', 180);
+          $('combat-hull').textContent = state.hull;
+          pulseEl($('combat-hull'));
+        }
         addLog(`Chopper healed +1 Hull with ♣ Rumbles (${state.hull}/${state.maxHull})!`);
       }
     }
@@ -2501,18 +2578,68 @@ async function executeAttack() {
   if (preGuardRes.guard >= 30) advanceDream('kuma', 1, silencedArr);
   if (res.scoringHighCount > 0) advanceDream('mihawk', res.scoringHighCount, silencedArr);
 
-  // Flame-Flame transfers & burns, Horm-Horm growth, Glint-Glint maneuver, Heal-Heal repair
+  // Flame-Flame transfers & burns (with visible fire transfer + ash disintegration animation!)
+  const handElForFruits = $('hand-cards');
   for (const tr of res.flameTransfers) {
+    const srcCard = c.hand.find((x) => x.uid === tr.sourceUid);
     const ht = c.hand.find((x) => x.uid === tr.targetUid);
     const dt = state.deck.find((x) => x.uid === tr.targetUid);
     if (ht) ht.bonusPower += tr.amount;
     if (dt) dt.bonusPower += tr.amount;
+
+    const srcEl = handElForFruits?.querySelector(`[data-uid="${tr.sourceUid}"]`);
+    const tgtEl = handElForFruits?.querySelector(`[data-uid="${tr.targetUid}"]`);
+    if (srcEl) {
+      srcEl.classList.add('border-dark-error', 'ring-2', 'ring-dark-primary-container');
+    }
+    if (srcEl && tgtEl) {
+      await flyNumberTo(
+        srcEl,
+        tgtEl,
+        `🔥 +${tr.amount} PWR`,
+        'bg-dark-primary-container text-dark-on-primary-container border border-gold',
+        260
+      );
+      audio.play('relic_trigger', 1.05, 0.55);
+      tgtEl.classList.add('border-gold', 'ring-2', 'ring-gold');
+      pulseEl(tgtEl);
+      floatNumberOn(tgtEl, `+${tr.amount} PERM PWR`, 'bg-gold text-on-gold border border-dark-background');
+      await sleep(320);
+    }
+    if (srcCard && ht) {
+      addLog(`Flame-Flame: Burned ${rankLabel(srcCard.rank)}${SUITS[srcCard.suit].symbol} → transferred +${tr.amount} permanent Power to ${rankLabel(ht.rank)}${SUITS[ht.suit].symbol}!`);
+    }
+  }
+  if (res.burnedCardUids.length > 0) {
+    const burnMs = scaledMs(340);
+    audio.play('guard_break', 0.9, 0.6);
+    for (const burnUid of res.burnedCardUids) {
+      const bEl = handElForFruits?.querySelector(`[data-uid="${burnUid}"]`);
+      if (bEl) {
+        bEl.classList.add('border-dark-error', 'ring-2', 'ring-dark-error');
+        floatNumberOn(bEl, '🔥 BURNED!', 'bg-dark-primary-container text-dark-on-primary-container border border-gold');
+        const w = bEl.parentElement;
+        if (w) {
+          w.style.transition = `transform ${burnMs}ms ease-in, opacity ${burnMs}ms ease-in, filter ${burnMs}ms ease-in`;
+          w.style.filter = 'brightness(0.35) saturate(2.5)';
+          w.style.transform = `${w.style.transform} translateY(-18px) scale(0.55) rotate(-10deg)`;
+          w.style.opacity = '0';
+        }
+      }
+      state.deck = state.deck.filter((x) => x.uid !== burnUid);
+    }
+    await sleep(380);
   }
   for (const hUid of res.hormGrowthUids || []) {
     const hc = c.hand.find((x) => x.uid === hUid);
     const dc = state.deck.find((x) => x.uid === hUid);
     if (hc) hc.bonusPower += 2;
     if (dc) dc.bonusPower += 2;
+    const hEl = handElForFruits?.querySelector(`[data-uid="${hUid}"]`);
+    if (hEl) {
+      pulseEl(hEl);
+      floatNumberOn(hEl, '+2 PERM PWR', 'bg-gold text-on-gold');
+    }
     if (hc) addLog(`Horm-Horm Fruit: ${rankLabel(hc.rank)}${SUITS[hc.suit].symbol} permanently gained +2 Power!`);
   }
   c.glintUsedUids = c.glintUsedUids || [];
@@ -2521,6 +2648,11 @@ async function executeAttack() {
     if (!c.glintUsedUids.includes(gUid)) {
       c.glintUsedUids.push(gUid);
       glintBonusManeuvers += 1;
+      const gEl = handElForFruits?.querySelector(`[data-uid="${gUid}"]`);
+      if (gEl) {
+        pulseEl(gEl);
+        floatNumberOn(gEl, '✨ +1 Maneuver', 'bg-gold text-on-gold');
+      }
       addLog('Glint-Glint Fruit: +1 bonus Maneuver next round!');
     }
   }
@@ -2530,22 +2662,78 @@ async function executeAttack() {
       c.healFruitUsedUids.push(hlUid);
       if (state.hull < state.maxHull) {
         state.hull = Math.min(state.maxHull, state.hull + 1);
+        const hlEl = handElForFruits?.querySelector(`[data-uid="${hlUid}"]`);
+        if (hlEl && $('combat-hull')) {
+          pulseEl(hlEl);
+          await flyNumberTo(hlEl, $('combat-hull'), '💚 +1 Hull', 'bg-dark-secondary text-dark-on-secondary', 200);
+          $('combat-hull').textContent = state.hull;
+          pulseEl($('combat-hull'));
+        }
         addLog(`Heal-Heal Fruit: Repaired +1 Ship Hull (${state.hull}/${state.maxHull})!`);
       }
     }
   }
-  for (const burnUid of res.burnedCardUids) {
-    state.deck = state.deck.filter((x) => x.uid !== burnUid);
+
+  // Mochi-Mochi visual sticky pulse
+  const stickySet = new Set(res.mochiStickyUids || []);
+  for (const sUid of stickySet) {
+    const sEl = handElForFruits?.querySelector(`[data-uid="${sUid}"]`);
+    if (sEl) {
+      pulseEl(sEl);
+      floatNumberOn(sEl, '🍡 STICKY!', 'bg-dark-primary-container text-dark-on-primary-container');
+    }
   }
 
-  // Animate non-sticky played cards sweeping out to the right
-  const stickySet = new Set(res.mochiStickyUids || []);
-  const outPlayed = selected.filter((x) => !stickySet.has(x.uid));
+  // If this attack defeated the boss, animate Sanji cooking & Azure Dragon Haki right on the cards BEFORE leaving combat!
+  let sanjiCookedNotes = [];
+  if (c.resolve <= 0) {
+    const sanjiIdx = state.crew.findIndex((m) => m.id === 'sanji');
+    if (sanjiIdx >= 0 && selected.length > 0) {
+      const sanji = state.crew[sanjiIdx];
+      const count = sanji.awakened ? 2 : 1;
+      const pwrGain = sanji.awakened ? 10 : 5;
+      const eligible = selected.filter((x) => !res.burnedCardUids.includes(x.uid));
+      const picks = shuffle(eligible).slice(0, count);
+      const sanjiSlot = $('combat-crew-slots')?.children?.[sanjiIdx];
+      const fedLabels = [];
+      for (const p of picks) {
+        const deckCard = state.deck.find((d) => d.uid === p.uid);
+        if (!deckCard) continue;
+        deckCard.bonusPower += pwrGain;
+        const pEl = handElForFruits?.querySelector(`[data-uid="${p.uid}"]`);
+        if (sanjiSlot) pulseEl(sanjiSlot);
+        if (sanjiSlot && pEl) {
+          await flyNumberTo(sanjiSlot, pEl, `🍳 +${pwrGain} PWR`, 'bg-gold text-on-gold border border-dark-background', 240);
+          audio.play('relic_trigger', 1.1, 0.55);
+          pEl.classList.add('border-gold', 'ring-2', 'ring-gold');
+          pulseEl(pEl);
+          floatNumberOn(pEl, `+${pwrGain} PERM PWR`, 'bg-gold text-on-gold');
+        }
+        fedLabels.push(`${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol}`);
+        addLog(`Sanji cooked for ${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol} (+${pwrGain} Power for the run)!`);
+      }
+      if (fedLabels.length > 0) {
+        sanjiCookedNotes.push(`Sanji cooked! ${fedLabels.join(' & ')} permanently gained +${pwrGain} Power for the run.`);
+        await sleep(420);
+      }
+    }
+    if (res.azureDragonScored) {
+      const azCard = selected.find((x) => getCardFruits(x).includes('azure_dragon'));
+      const azEl = azCard ? handElForFruits?.querySelector(`[data-uid="${azCard.uid}"]`) : null;
+      if (azEl && $('combat-haki')) {
+        await flyNumberTo(azEl, $('combat-haki'), '🐉 +1 Haki', 'bg-dark-secondary text-dark-on-secondary', 220);
+        pulseEl($('combat-haki'));
+      }
+    }
+  }
+
+  // Animate non-sticky, non-burned played cards sweeping out to the right
+  const burnedSet = new Set(res.burnedCardUids);
+  const outPlayed = selected.filter((x) => !stickySet.has(x.uid) && !burnedSet.has(x.uid));
   await animateCardsOut(outPlayed.map((x) => x.uid));
 
   // Move non-burned, non-sticky played cards to discard (Mochi-Mochi sticks to hand!)
   const playedSet = new Set(selected.map((x) => x.uid));
-  const burnedSet = new Set(res.burnedCardUids);
   const keptCards = c.hand.filter((x) => !playedSet.has(x.uid) || (stickySet.has(x.uid) && !burnedSet.has(x.uid)));
   c.discardPile.push(...c.hand.filter((x) => playedSet.has(x.uid) && !burnedSet.has(x.uid) && !stickySet.has(x.uid)));
   c.hand = keptCards;
@@ -2553,7 +2741,7 @@ async function executeAttack() {
 
   // Check if attack defeated enemy (prevents strike)
   if (c.resolve <= 0) {
-    onCombatVictory(res, selected, false);
+    onCombatVictory(res, selected, false, sanjiCookedNotes);
     return;
   }
 
@@ -2561,7 +2749,11 @@ async function executeAttack() {
   if (res.bossRuleActive && c.enemy.rule?.id === 'kaido_rule') {
     const heal = Math.floor(c.maxResolve * 0.1);
     c.resolve = Math.min(c.maxResolve, c.resolve + heal);
+    $('enemy-resolve').textContent = c.resolve;
+    $('enemy-resolve-bar').style.width = `${Math.max(0, Math.min(100, (c.resolve / c.maxResolve) * 100))}%`;
+    if (enemyStage) floatNumberOn(enemyStage, `🐉 +${heal} Resolve`, 'bg-dark-secondary text-dark-on-secondary');
     addLog(`Kaido Dragon Scales: Regained ${heal} Resolve!`);
+    await sleep(260);
   }
 
   // Wapol rule: eats highest-value kept card before his 2nd Strike (Barrier-Barrier is immune!)
@@ -2571,9 +2763,26 @@ async function executeAttack() {
     if (edible.length > 0) {
       let best = edible[0];
       for (const card of edible) if (card.rank > best.rank) best = card;
+      const wEl = handElForFruits?.querySelector(`[data-uid="${best.uid}"]`);
+      if (wEl) {
+        audio.play('guard_break', 0.85, 0.65);
+        wEl.classList.add('border-dark-error', 'ring-2', 'ring-dark-error');
+        floatNumberOn(wEl, '🍖 EATEN!', 'bg-dark-primary-container text-dark-on-primary-container border border-gold');
+        const wrap = wEl.parentElement;
+        if (wrap) {
+          const ms = scaledMs(340);
+          wrap.style.transition = `transform ${ms}ms ease-in, opacity ${ms}ms ease-in`;
+          wrap.style.transform = `${wrap.style.transform} translateY(-28px) scale(0.5)`;
+          wrap.style.opacity = '0';
+        }
+        await sleep(380);
+      }
       c.hand = c.hand.filter((x) => x.uid !== best.uid);
       addLog(`Wapol Munch-Munch: Ate your highest kept card (${rankLabel(best.rank)}${SUITS[best.suit].symbol}) for this fight!`);
     } else {
+      const bCard = c.hand[0];
+      const bEl = bCard ? handElForFruits?.querySelector(`[data-uid="${bCard.uid}"]`) : null;
+      if (bEl) { pulseEl(bEl); floatNumberOn(bEl, '🛡 BLOCKED!', 'bg-dark-secondary text-dark-on-secondary'); await sleep(260); }
       addLog('Barrier-Barrier Fruit blocked Wapol from eating your card!');
     }
   }
@@ -2583,10 +2792,28 @@ async function executeAttack() {
     const vulnerable = c.hand.filter((x) => !(getCardFruits(x).includes('barrier_barrier') && !globalFruitsOffNow && (!x.debuff || c.armamentActive)));
     if (vulnerable.length > 0) {
       const lost = vulnerable[Math.floor(Math.random() * vulnerable.length)];
+      const eEl = handElForFruits?.querySelector(`[data-uid="${lost.uid}"]`);
+      if (eEl) {
+        audio.play('guard_break', 1.15, 0.65);
+        eEl.classList.add('border-gold', 'ring-2', 'ring-gold');
+        floatNumberOn(eEl, '⚡ EL THOR!', 'bg-gold text-on-gold border border-dark-background');
+        const wrap = eEl.parentElement;
+        if (wrap) {
+          const ms = scaledMs(340);
+          wrap.style.transition = `transform ${ms}ms ease-in, opacity ${ms}ms ease-in, filter ${ms}ms ease-in`;
+          wrap.style.filter = 'brightness(2) saturate(2)';
+          wrap.style.transform = `${wrap.style.transform} translateY(20px) scale(0.5)`;
+          wrap.style.opacity = '0';
+        }
+        await sleep(380);
+      }
       c.hand = c.hand.filter((x) => x.uid !== lost.uid);
       addLog(`Enel El Thor: Destroyed kept ${rankLabel(lost.rank)}${SUITS[lost.suit].symbol} for this fight!`);
     } else {
-      addLog('Barrier-Barrier Fruit blocked Enel\'s El Thor!');
+      const bCard = c.hand[0];
+      const bEl = bCard ? handElForFruits?.querySelector(`[data-uid="${bCard.uid}"]`) : null;
+      if (bEl) { pulseEl(bEl); floatNumberOn(bEl, '🛡 BLOCKED!', 'bg-dark-secondary text-dark-on-secondary'); await sleep(260); }
+      addLog("Barrier-Barrier Fruit blocked Enel's El Thor!");
     }
   }
 
@@ -2696,25 +2923,45 @@ async function executeManeuver() {
   const redrawSet = new Set(validRedraws);
   const discarded = c.hand.filter((x) => redrawSet.has(x.uid));
 
-  // Stage 1: Pop up discarded cards, then flow them off to the right
-  await animateCardsOut(discarded.map((x) => x.uid));
-
   const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const ruleActiveM = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
   const akainuActive = ruleActiveM && c.enemy.rule?.id === 'akainu_rule';
   const fruitsOffM = Boolean(c.isStormFight || (ruleActiveM && (c.enemy.rule?.id === 'saturn_rule' || c.enemy.rule?.id === 'blackbeard_rule')));
 
-  // Rumble-Rumble Fruit: gains +3 permanent Power whenever maneuvered away
+  // Visual cues BEFORE cards leave hand: Rumble-Rumble (+3 PERM PWR) & Akainu Magma Purge (🔥 PURGED!)
+  const handElM = $('hand-cards');
+  let showedPreAnim = false;
   if (!fruitsOffM) {
     for (const d of discarded) {
       if (getCardFruits(d).includes('rumble_rumble') && (!d.debuff || c.armamentActive)) {
         d.bonusPower = (d.bonusPower || 0) + 3;
         const deckCard = state.deck.find((x) => x.uid === d.uid);
         if (deckCard) deckCard.bonusPower = (deckCard.bonusPower || 0) + 3;
+        const dEl = handElM?.querySelector(`[data-uid="${d.uid}"]`);
+        if (dEl) {
+          audio.play('relic_trigger', 1.15, 0.5);
+          pulseEl(dEl);
+          floatNumberOn(dEl, '⚡ +3 PERM PWR', 'bg-gold text-on-gold');
+          showedPreAnim = true;
+        }
         addLog(`Rumble-Rumble Fruit: ${rankLabel(d.rank)}${SUITS[d.suit].symbol} permanently gained +3 Power!`);
       }
     }
   }
+  if (akainuActive) {
+    for (const d of discarded) {
+      const dEl = handElM?.querySelector(`[data-uid="${d.uid}"]`);
+      if (dEl) {
+        dEl.classList.add('border-dark-error', 'ring-2', 'ring-dark-error');
+        floatNumberOn(dEl, '🌋 PURGED!', 'bg-dark-primary-container text-dark-on-primary-container border border-gold');
+        showedPreAnim = true;
+      }
+    }
+  }
+  if (showedPreAnim) await sleep(280);
+
+  // Stage 1: Pop up discarded cards, then flow them off to the right
+  await animateCardsOut(discarded.map((x) => x.uid));
 
   if (akainuActive) {
     const uids = new Set(discarded.map((d) => d.uid));
@@ -2741,7 +2988,7 @@ async function executeManeuver() {
   renderCombat();
 }
 
-function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
+function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter, preCookedNotes = null) {
   const c = state.combat;
   audio.play('victory', 1.0, 0.25);
 
@@ -2783,23 +3030,27 @@ function onCombatVictory(lastRes, finalAttackCards, wonByZoroCounter) {
     addLog(note);
   }
 
-  // Sanji post-win: 1 random card (+5 Power), or 2 random cards (+10 Power) if Awakened
-  const sanji = state.crew.find((m) => m.id === 'sanji');
-  if (sanji && finalAttackCards.length > 0) {
-    const count = sanji.awakened ? 2 : 1;
-    const pwrGain = sanji.awakened ? 10 : 5;
-    const picks = shuffle(finalAttackCards).slice(0, count);
-    const fedLabels = [];
-    picks.forEach((p) => {
-      const deckCard = state.deck.find((d) => d.uid === p.uid);
-      if (deckCard) {
-        deckCard.bonusPower += pwrGain;
-        fedLabels.push(`${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol}`);
-        addLog(`Sanji cooked for ${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol} (+${pwrGain} Power for the run)!`);
+  // Sanji post-win: if already animated & cooked on lethal attack, reuse those notes; otherwise cook now (e.g. Zoro counter win)
+  if (Array.isArray(preCookedNotes) && preCookedNotes.length > 0) {
+    state.postFightNotes.push(...preCookedNotes);
+  } else {
+    const sanji = state.crew.find((m) => m.id === 'sanji');
+    if (sanji && finalAttackCards.length > 0) {
+      const count = sanji.awakened ? 2 : 1;
+      const pwrGain = sanji.awakened ? 10 : 5;
+      const picks = shuffle(finalAttackCards).slice(0, count);
+      const fedLabels = [];
+      picks.forEach((p) => {
+        const deckCard = state.deck.find((d) => d.uid === p.uid);
+        if (deckCard) {
+          deckCard.bonusPower += pwrGain;
+          fedLabels.push(`${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol}`);
+          addLog(`Sanji cooked for ${rankLabel(deckCard.rank)}${SUITS[deckCard.suit].symbol} (+${pwrGain} Power for the run)!`);
+        }
+      });
+      if (fedLabels.length > 0) {
+        state.postFightNotes.push(`Sanji cooked! ${fedLabels.join(' & ')} permanently gained +${pwrGain} Power for the run.`);
       }
-    });
-    if (fedLabels.length > 0) {
-      state.postFightNotes.push(`Sanji cooked! ${fedLabels.join(' & ')} permanently gained +${pwrGain} Power for the run.`);
     }
   }
 
@@ -2901,6 +3152,15 @@ function renderPortView() {
   $('port-max-hull').textContent = state.maxHull;
   $('port-bounty').textContent = state.bounty.toLocaleString();
   $('port-coins').textContent = state.coins;
+  const activeBadge = $('port-crew-active-badge');
+  if (activeBadge) activeBadge.textContent = t('activeCrewCount', { n: state.crew.length });
+  const tavPrice = $('port-tavern-price-badge');
+  if (tavPrice) tavPrice.textContent = t('eachPrice', { n: PORT_PRICES.crew });
+  const fruitPrice = $('port-fruit-price-badge');
+  if (fruitPrice) fruitPrice.textContent = t('devilFruitsPrice', { n: PORT_PRICES.fruit });
+  const shipHullBadge = $('port-shipyard-hull-badge');
+  if (shipHullBadge) shipHullBadge.textContent = `${t('hullLabel').replace(/:$/, '')} ${state.hull}/${state.maxHull}`;
+
   const noteBanner = $('port-postfight-banner');
   if (noteBanner) {
     if (state.postFightNotes && state.postFightNotes.length > 0) {
@@ -2911,55 +3171,81 @@ function renderPortView() {
     }
   }
 
-  // Tavern
+  // Current Crew Roster Shelf (5 slots)
+  const curEl = $('port-current-crew');
+  curEl.innerHTML = '';
+  for (let slot = 0; slot < 5; slot++) {
+    const rawM = state.crew[slot];
+    if (rawM) {
+      const m = tCrew(rawM);
+      const art = document.createElement('article');
+      art.className = 'rounded-md bg-dark-surface-container border border-dark-secondary/40 px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm';
+      art.dataset.tipCrewId = rawM.id;
+      art.dataset.tipCrewProgress = String(rawM.progress || 0);
+      art.dataset.tipCrewAwakened = rawM.awakened ? '1' : '0';
+      art.innerHTML = `
+        <div class="flex flex-col gap-gutter-xs min-w-0">
+          <span class="font-label text-label-lg text-dark-on-surface truncate">${m.name}</span>
+          <span class="font-mono text-mono-sm ${rawM.awakened ? 'text-gold' : 'text-dark-secondary'} tabular-nums">${rawM.awakened ? t('awakenedBadge') : t('dreamProgressShort', { cur: rawM.progress || 0, max: rawM.dreamTarget })}</span>
+        </div>
+        <button type="button" class="px-gutter-sm py-gutter-xs rounded bg-dark-error-container text-dark-on-error-container font-label text-label-sm border border-dark-error/30 hover:brightness-110 cursor-pointer shrink-0">${t('dismissBtn')}</button>
+      `;
+      art.querySelector('button').addEventListener('click', () => {
+        state.crew = state.crew.filter((x) => x.id !== rawM.id);
+        renderPortView();
+      });
+      curEl.appendChild(art);
+    } else {
+      const empty = document.createElement('div');
+      empty.className = 'rounded-md bg-dark-surface-dim border border-dashed border-dark-outline-variant px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-xs';
+      empty.innerHTML = `
+        <span class="material-symbols-outlined text-body-md text-dark-outline" aria-hidden="true">person_add</span>
+        <span class="font-label text-label-sm text-dark-outline">${t('slotOpen', { n: slot + 1 })}</span>
+      `;
+      curEl.appendChild(empty);
+    }
+  }
+
+  // Tavern: Collectible Crew Cards (3-col grid)
   const crewEl = $('port-crew-stock');
   crewEl.innerHTML = '';
   if (state.portStock.tavern.length === 0) {
-    crewEl.innerHTML = `<div class="text-xs text-dark-outline">${t('noRecruits')}</div>`;
+    crewEl.innerHTML = `<div class="sm:col-span-3 flex items-center justify-center rounded-md bg-dark-surface-dim border border-dashed border-dark-outline-variant p-gutter-md text-body-sm text-dark-outline">${t('noRecruits')}</div>`;
   }
   state.portStock.tavern.forEach((rawM) => {
     const m = tCrew(rawM);
-    const div = document.createElement('div');
-    div.className = 'rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center justify-between gap-2';
-    div.dataset.tipCrewId = m.id;
-    div.dataset.tipCrewProgress = '0';
-    div.dataset.tipCrewAwakened = '0';
-    div.innerHTML = `
-      <div class="flex items-center gap-2 min-w-0">
-        <img src="${m.img}" alt="${m.name}" class="w-9 h-11 rounded object-cover object-top">
-        <div class="min-w-0">
-          <div class="font-bold text-xs text-dark-on-surface">${m.name}</div>
-          <div class="text-[10px] text-dark-on-surface-variant">${m.effectText}</div>
-          <div class="text-[10px] text-dark-secondary">${t('dreamLabel')} ${m.dreamText}</div>
+    const canRecruit = state.coins >= PORT_PRICES.crew && state.crew.length < 5;
+    const art = document.createElement('article');
+    art.className = 'h-full rounded-md bg-dark-surface-container-high border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm shadow-lg';
+    art.dataset.tipCrewId = m.id;
+    art.dataset.tipCrewProgress = '0';
+    art.dataset.tipCrewAwakened = '0';
+    art.innerHTML = `
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <img src="${m.img}" alt="${m.name}" class="w-14 h-14 rounded-sm object-cover object-top border-2 border-gold/60 shrink-0">
+          <div class="flex flex-col min-w-0">
+            <h3 class="font-title text-title-md text-dark-on-surface truncate">${m.name}</h3>
+            <span class="font-label text-label-sm text-gold truncate">${m.role || ''}</span>
+          </div>
         </div>
+        <p class="font-body text-body-sm text-dark-on-surface text-pretty">${m.effectText}</p>
+        <p class="font-body text-body-sm text-dark-secondary text-pretty pt-gutter-xs border-t border-dark-outline-variant/60">${t('dreamLabel')} ${m.dreamText}</p>
       </div>
-      <button type="button" ${state.coins >= PORT_PRICES.crew && state.crew.length < 5 ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-gold text-on-gold font-bold text-xs shrink-0 cursor-pointer disabled:opacity-40">${PORT_PRICES.crew}c</button>
+      <footer class="pt-gutter-xs">
+        <button type="button" ${canRecruit ? '' : 'disabled'} class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-gold text-on-gold font-label text-label-lg hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+          <span>${t('recruitBtnPrice', { n: PORT_PRICES.crew })}</span>
+        </button>
+      </footer>
     `;
-    div.querySelector('button').addEventListener('click', () => {
+    art.querySelector('button').addEventListener('click', () => {
       state.coins -= PORT_PRICES.crew;
       state.crew.push({ ...rawM, progress: 0, awakened: false });
       state.portStock.tavern = state.portStock.tavern.filter((x) => x.id !== m.id);
       audio.play('card_recruit');
       renderPortView();
     });
-    crewEl.appendChild(div);
-  });
-
-  // Current crew dismiss
-  const curEl = $('port-current-crew');
-  curEl.innerHTML = '';
-  state.crew.forEach((m) => {
-    const row = document.createElement('div');
-    row.className = 'flex items-center justify-between text-xs bg-dark-surface-container-low border border-dark-outline-variant/60 rounded px-2.5 py-1.5';
-    row.innerHTML = `
-      <span class="text-dark-on-surface">${m.name} (${m.awakened ? t('awakenedBadge') : `${m.progress}/${m.dreamTarget}`})</span>
-      <button type="button" class="text-[11px] text-dark-error hover:underline cursor-pointer">${t('dismissBtn')}</button>
-    `;
-    row.querySelector('button').addEventListener('click', () => {
-      state.crew = state.crew.filter((x) => x.id !== m.id);
-      renderPortView();
-    });
-    curEl.appendChild(row);
+    crewEl.appendChild(art);
   });
 
   // Black Market (Devil Fruits + Poneglyph)
@@ -2973,16 +3259,27 @@ function renderPortView() {
   stockFruits.forEach((fId, idx) => {
     if (!DEVIL_FRUITS[fId]) return;
     const f = tFruit(DEVIL_FRUITS[fId]);
-    const div = document.createElement('div');
-    div.className = 'rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-2.5 flex items-center justify-between gap-2 mb-2';
-    div.innerHTML = `
-      <div>
-        <div class="font-bold text-xs ${f.color}">${f.name}</div>
-        <div class="text-[10px] text-dark-on-surface-variant">${f.cardEffect}</div>
+    const canBuy = state.coins >= PORT_PRICES.fruit;
+    const art = document.createElement('article');
+    art.className = 'h-full rounded-md bg-dark-surface-container-high border border-gold/40 p-gutter-md flex flex-col justify-between gap-gutter-sm shadow-lg';
+    art.innerHTML = `
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-12 h-12 rounded-sm border flex items-center justify-center shrink-0 ${f.badge}">
+            <span class="material-symbols-outlined text-[24px]" aria-hidden="true">${FRUIT_ICONS[fId] || 'eco'}</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <h3 class="font-title text-title-md ${f.color} truncate">${f.name}</h3>
+            <span class="font-label text-label-sm text-dark-on-surface-variant truncate">${f.short || ''}</span>
+          </div>
+        </div>
+        <p class="font-body text-body-sm text-dark-on-surface text-pretty">${f.cardEffect}</p>
       </div>
-      <button type="button" ${state.coins >= PORT_PRICES.fruit ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-dark-primary-container text-dark-on-primary-container font-bold text-xs shrink-0 cursor-pointer disabled:opacity-40">${PORT_PRICES.fruit}c</button>
+      <button type="button" ${canBuy ? '' : 'disabled'} class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-dark-primary-container text-dark-on-primary-container font-label text-label-lg hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+        <span>${t('buyFruitBtn', { n: PORT_PRICES.fruit })}</span>
+      </button>
     `;
-    div.querySelector('button').addEventListener('click', () => {
+    art.querySelector('button').addEventListener('click', () => {
       state.coins -= PORT_PRICES.fruit;
       state.fruits.push(fId);
       if (Array.isArray(state.portStock.fruits)) {
@@ -2993,21 +3290,21 @@ function renderPortView() {
       audio.play('relic_trigger');
       renderPortView();
     });
-    fruitEl.appendChild(div);
+    fruitEl.appendChild(art);
   });
   const hasRobin = state.crew.some((m) => m.id === 'robin');
   const showPoneglyph = Boolean(state.portStock.poneglyph && hasRobin && state.poneglyphs < 3);
   if (showPoneglyph) {
-    const pDiv = document.createElement('div');
-    pDiv.className = 'rounded-lg bg-dark-surface-container-low border border-dark-secondary/40 p-2.5 flex items-center justify-between gap-2';
-    pDiv.innerHTML = `
-      <div>
-        <div class="font-bold text-xs text-dark-secondary">${t('poneglyphName', { n: state.poneglyphs })}</div>
-        <div class="text-[10px] text-dark-on-surface-variant">${t('poneglyphDesc')}</div>
+    const pArt = document.createElement('article');
+    pArt.className = 'sm:col-span-2 rounded-md bg-dark-surface-container-high border border-dark-secondary/40 p-gutter-md flex items-center justify-between gap-gutter-sm shadow-lg';
+    pArt.innerHTML = `
+      <div class="min-w-0">
+        <div class="font-title text-title-md text-dark-secondary">${t('poneglyphName', { n: state.poneglyphs })}</div>
+        <div class="font-body text-body-sm text-dark-on-surface-variant">${t('poneglyphDesc')}</div>
       </div>
-      <button type="button" ${state.coins >= 15 ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-xs shrink-0 cursor-pointer disabled:opacity-40">15c</button>
+      <button type="button" ${state.coins >= 15 ? '' : 'disabled'} class="px-gutter-md py-gutter-sm rounded bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-sm border border-dark-secondary/40 hover:brightness-110 shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">${t('buyBtnPrice', { n: 15 })}</button>
     `;
-    pDiv.querySelector('button').addEventListener('click', () => {
+    pArt.querySelector('button').addEventListener('click', () => {
       state.coins -= 15;
       state.poneglyphs += 1;
       state.portStock.poneglyph = false;
@@ -3015,10 +3312,10 @@ function renderPortView() {
       audio.play('synergy_bond');
       renderPortView();
     });
-    fruitEl.appendChild(pDiv);
+    fruitEl.appendChild(pArt);
   }
   if (stockFruits.length === 0 && !showPoneglyph) {
-    fruitEl.innerHTML = `<div class="text-xs text-dark-outline">${t('soldOut')}</div>`;
+    fruitEl.innerHTML = `<div class="sm:col-span-2 flex items-center justify-center rounded-md bg-dark-surface-dim border border-dashed border-dark-outline-variant p-gutter-md text-body-sm text-dark-outline">${t('soldOut')}</div>`;
   }
 
   // Training (3 random combos per Port, 1 upgrade each)
@@ -3028,7 +3325,7 @@ function renderPortView() {
     ? state.portStock.training
     : (state.portStock.training = shuffle(Object.keys(HAND_TYPES)).slice(0, 3));
   if (offeredTraining.length === 0) {
-    trainEl.innerHTML = `<div class="text-xs text-dark-outline">${t('soldOut')}</div>`;
+    trainEl.innerHTML = `<div class="sm:col-span-3 flex items-center justify-center rounded-md bg-dark-surface-dim border border-dashed border-dark-outline-variant p-gutter-md text-body-sm text-dark-outline">${t('soldOut')}</div>`;
   }
   offeredTraining
     .map((id) => HAND_TYPES[id])
@@ -3042,47 +3339,54 @@ function renderPortView() {
         .map((mc) => {
           const sInfo = SUITS[mc.s];
           return `
-            <div class="w-6 aspect-[5/7] rounded-[3px] bg-card-face text-card-ink border border-dark-outline-variant shadow flex flex-col items-center justify-between py-0.5 px-0.5 leading-none select-none shrink-0">
-              <span class="font-headline text-[9px] font-extrabold ${sInfo.color} self-start">${mc.r}</span>
-              <img src="${sInfo.icon}" alt="${tSuitName(mc.s)}" class="w-3 h-3 object-contain pointer-events-none select-none">
+            <div class="w-7 h-10 rounded-sm bg-card-face text-card-ink border border-dark-outline-variant shadow flex flex-col items-center justify-between py-0.5 px-0.5 leading-none select-none shrink-0">
+              <span class="font-mono text-[10px] font-bold ${sInfo.color} self-start tabular-nums">${mc.r}</span>
+              <img src="${sInfo.icon}" alt="${tSuitName(mc.s)}" class="w-3.5 h-3.5 object-contain pointer-events-none select-none">
             </div>`;
         })
         .join('');
-      const row = document.createElement('div');
-      row.className = 'flex items-center justify-between gap-2 bg-dark-surface-container-low border border-dark-outline-variant/60 rounded px-2.5 py-2 text-xs';
-      row.innerHTML = `
-        <div class="min-w-0 space-y-1">
-          <div class="text-dark-on-surface"><strong>${h.name}</strong> <span class="text-dark-secondary">Lv.${lv + 1}</span> <span class="font-mono text-gold">(${h.basePower + lv * 5}×${h.baseWill + lv * 1})</span></div>
-          <div class="flex items-center gap-1">${miniCards}</div>
+      const art = document.createElement('article');
+      art.className = 'rounded-md bg-dark-surface-container-high border border-dark-outline-variant p-gutter-md flex flex-col justify-between gap-gutter-sm';
+      art.innerHTML = `
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex items-baseline justify-between gap-gutter-xs">
+            <span class="font-label text-label-lg text-dark-on-surface truncate">${h.name}</span>
+            <span class="font-mono text-mono-sm text-dark-secondary tabular-nums shrink-0">Lv.${lv + 1}</span>
+          </div>
+          <span class="font-mono text-mono-md text-gold tabular-nums">${h.basePower + lv * 5} × ${h.baseWill + lv * 1}</span>
+          <div class="flex items-center gap-gutter-xs pt-gutter-xs flex-wrap">${miniCards}</div>
         </div>
-        <button type="button" ${state.coins >= cost ? '' : 'disabled'} class="px-2.5 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-[11px] shrink-0 cursor-pointer disabled:opacity-40">${cost}c</button>
+        <button type="button" ${state.coins >= cost ? '' : 'disabled'} class="w-full px-gutter-md py-gutter-xs rounded bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-sm border border-dark-secondary/40 hover:brightness-110 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">${t('trainBtnPrice', { n: cost })}</button>
       `;
-      row.querySelector('button').addEventListener('click', () => {
+      art.querySelector('button').addEventListener('click', () => {
         state.coins -= cost;
         state.handLevels[h.id] = lv + 1;
         state.portStock.training = state.portStock.training.filter((id) => id !== h.id);
         audio.play('synergy_bond');
         renderPortView();
       });
-      trainEl.appendChild(row);
+      trainEl.appendChild(art);
     });
 
   // Shipyard
   const shipEl = $('port-shipyard');
+  const isHullFull = state.hull >= state.maxHull;
+  const canRepair = state.coins >= PORT_PRICES.repairHull && !isHullFull;
+  const canMaxHull = state.coins >= PORT_PRICES.maxHull && !state.maxHullUpgraded;
   shipEl.innerHTML = `
-    <div class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
-      <div>
-        <div class="font-bold text-xs text-dark-tertiary">${t('repairHullTitle')}</div>
-        <div class="text-[11px] text-dark-on-surface-variant">${t('repairHullDesc', { hull: state.hull, max: state.maxHull })}</div>
+    <div class="rounded-md ${isHullFull ? 'bg-dark-surface-container-low border-dark-outline-variant' : 'bg-dark-surface-container-high border-dark-secondary/40'} border px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex flex-col min-w-0">
+        <span class="font-label text-label-lg ${isHullFull ? 'text-dark-on-surface-variant' : 'text-dark-tertiary'}">${t('repairHullTitle')}</span>
+        <span class="font-body text-body-sm ${isHullFull ? 'text-dark-outline' : 'text-dark-on-surface-variant'}">${isHullFull ? t('hullFullDesc', { hull: state.hull, max: state.maxHull }) : t('repairHullDesc', { hull: state.hull, max: state.maxHull })}</span>
       </div>
-      <button id="ship-repair-btn" type="button" ${state.coins >= PORT_PRICES.repairHull && state.hull < state.maxHull ? '' : 'disabled'} class="px-3 py-1 rounded bg-dark-secondary-container text-dark-on-secondary-container font-bold text-xs cursor-pointer disabled:opacity-40">${PORT_PRICES.repairHull}c</button>
+      <button id="ship-repair-btn" type="button" ${canRepair ? '' : 'disabled'} class="px-gutter-md py-gutter-xs rounded ${isHullFull ? 'bg-dark-surface-container-high text-dark-outline border-dark-outline-variant opacity-60' : 'bg-dark-secondary-container text-dark-on-secondary-container border-dark-secondary/40 hover:brightness-110'} font-label text-label-sm border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0">${isHullFull ? t('fullPriceBadge', { n: PORT_PRICES.repairHull }) : t('buyBtnPrice', { n: PORT_PRICES.repairHull })}</button>
     </div>
-    <div class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 flex items-center justify-between gap-2">
-      <div>
-        <div class="font-bold text-xs text-gold">${t('maxHullTitle')}</div>
-        <div class="text-[11px] text-dark-on-surface-variant">${t('maxHullDesc')}</div>
+    <div class="rounded-md ${state.maxHullUpgraded ? 'bg-dark-surface-container-low border-dark-outline-variant' : 'bg-dark-surface-container-high border-gold/40'} border px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div class="flex flex-col min-w-0">
+        <span class="font-label text-label-lg ${state.maxHullUpgraded ? 'text-dark-on-surface-variant' : 'text-on-gold-container'}">${t('maxHullTitle')}</span>
+        <span class="font-body text-body-sm ${state.maxHullUpgraded ? 'text-dark-outline' : 'text-dark-on-surface-variant'}">${t('maxHullDesc')}</span>
       </div>
-      <button id="ship-max-btn" type="button" ${state.coins >= PORT_PRICES.maxHull && !state.maxHullUpgraded ? '' : 'disabled'} class="px-3 py-1 rounded bg-gold text-on-gold font-bold text-xs cursor-pointer disabled:opacity-40">${state.maxHullUpgraded ? t('doneBtn') : `${PORT_PRICES.maxHull}c`}</button>
+      <button id="ship-max-btn" type="button" ${canMaxHull ? '' : 'disabled'} class="px-gutter-md py-gutter-sm rounded ${state.maxHullUpgraded ? 'bg-dark-surface-container-high text-dark-outline border border-dark-outline-variant opacity-60' : 'bg-gold text-on-gold hover:brightness-110 active:translate-y-0.5 transition-transform duration-state-change ease-state-change'} font-label text-label-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0">${state.maxHullUpgraded ? t('doneBtn') : t('buyBtnPrice', { n: PORT_PRICES.maxHull })}</button>
     </div>
   `;
   $('ship-repair-btn').addEventListener('click', () => {

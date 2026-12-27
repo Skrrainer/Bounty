@@ -482,6 +482,7 @@ export function resolveAttack(playedCards, context = {}) {
       bossRuleActive,
       anyBoundInAttack: false,
       crewContributions: [],
+      flatCrewSteps: [],
       crewMultipliers: [],
       breakdown: ['Usopp Lie caught — card dropped!'],
     };
@@ -539,6 +540,7 @@ export function resolveAttack(playedCards, context = {}) {
   let namiWillAdded = 0;
   const crewSlotEffects = new Map();
   const cardSteps = [];
+  const flatCrewSteps = [];
   const crewMultipliers = [];
   const anyBoundInAttack = !armamentActive && effectiveCards.some((c) => c.debuff === 'seastone_bind');
 
@@ -566,11 +568,6 @@ export function resolveAttack(playedCards, context = {}) {
     const card = effectiveCards[idx];
     const isBound = card.debuff === 'seastone_bind' && !armamentActive;
     if (isBound) {
-      continue;
-    }
-
-    if (arlongRuleActive && card.effectiveSuit === 'berries') {
-      breakdown.push(`${card.effectiveRank}♦ (Arlong: 0 PWR)`);
       continue;
     }
 
@@ -622,6 +619,10 @@ export function resolveAttack(playedCards, context = {}) {
       }
       if (bossRuleActive && bossRule?.id === 'alvida_rule' && card.effectiveRank % 2 === 1) {
         baseCardPwr = Math.max(1, baseCardPwr - 2);
+      }
+      if (arlongRuleActive && card.effectiveSuit === 'berries') {
+        baseCardPwr = 0;
+        if (proc === 0) breakdown.push(`${card.effectiveRank}♦ (Arlong: 0 PWR)`);
       }
       let cardPwrAdditions = 1;
       const crewTriggers = [];
@@ -706,7 +707,7 @@ export function resolveAttack(playedCards, context = {}) {
         burnedCardUids.push(card.uid);
         const neighbor = effectiveCards[idx + 1] || effectiveCards[idx - 1];
         if (neighbor && neighbor.uid !== card.uid) {
-          flameTransfers.push({ targetUid: neighbor.uid, amount: baseCardPwr });
+          flameTransfers.push({ sourceUid: card.uid, targetUid: neighbor.uid, amount: baseCardPwr });
           breakdown.push(`Flame-Flame burns card → +${baseCardPwr} PWR to neighbor`);
         } else {
           breakdown.push(`Flame-Flame burns card`);
@@ -742,10 +743,10 @@ export function resolveAttack(playedCards, context = {}) {
       let addW = 0;
       if (member.id === 'carrot' && maneuversUsedThisRound > 0) {
         addW = maneuversUsedThisRound * (member.awakened ? 2 : 1);
-        addPwr = maneuversUsedThisRound * (member.awakened ? 15 : 10);
+        addPwr = maneuversUsedThisRound * (member.awakened ? 12 : 8);
       } else if (member.id === 'bonney' && bossesDefeated > 0) {
-        addW = member.awakened ? Math.min(7, Math.floor(bossesDefeated / 3)) : Math.min(4, Math.floor(bossesDefeated / 5));
-        if (member.awakened) addPwr = bossesDefeated * 2;
+        addW = member.awakened ? Math.min(5, Math.floor(bossesDefeated / 4)) : Math.min(4, Math.floor(bossesDefeated / 5));
+        if (member.awakened) addPwr = bossesDefeated;
       } else if (member.id === 'kuma' && guardValue > 0) {
         addPwr = Math.floor(guardValue * (member.awakened ? 1 : 0.5));
         if (member.awakened) addW = Math.floor(guardValue / 15);
@@ -760,6 +761,7 @@ export function resolveAttack(playedCards, context = {}) {
       if (addPwr > 0 || addW > 0) {
         power += addPwr;
         will += addW;
+        flatCrewSteps.push({ slotIdx: s, pwrAdded: addPwr, willAdded: addW });
         const prev = crewSlotEffects.get(s) || { will: 0, coins: 0, pwr: 0 };
         prev.will += addW;
         prev.pwr = (prev.pwr || 0) + addPwr;
@@ -796,8 +798,10 @@ export function resolveAttack(playedCards, context = {}) {
         mult = 1.75;
       }
       if (mult > 1) {
+        const prevWill = will;
         will = Math.round(will * mult * 10) / 10;
-        crewMultipliers.push({ slotIdx: s, mult, label: `×${mult} Will` });
+        const willGained = Math.round((will - prevWill) * 10) / 10;
+        crewMultipliers.push({ slotIdx: s, mult, willGained, label: `×${mult} Will` });
         breakdown.push(`${member.name.split(' ').slice(-1)[0]}: ×${mult} Will`);
       }
     }
@@ -923,6 +927,7 @@ export function resolveAttack(playedCards, context = {}) {
     bossRuleActive,
     anyBoundInAttack,
     crewContributions,
+    flatCrewSteps,
     crewMultipliers,
     breakdown,
   };

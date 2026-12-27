@@ -257,6 +257,16 @@ test('New boss rules: Alvida, Don Krieg, Moria, Magellan, Katakuri, Awakened Luc
   assert.equal(namiAwk.will, 6); // 2 base + 4 (100 / 25)
   assert.equal(namiBaseCap.will, 7); // 2 base + 5 cap (250 / 50)
   assert.equal(namiAwkCap.will, 12); // 2 base + 10 cap (250 / 25)
+
+  // Arlong zeros ♦ Berries Power & Guard, but Nami still triggers Will & Coins on ♦ Berries
+  const arlongNami = resolveAttack([card(9, 'berries'), card(9, 'hearts')], {
+    bossRule: ARCS[5].boss.rule,
+    crew: [{ ...CREW_CATALOG.nami, awakened: false }],
+    coins: 100,
+  });
+  assert.equal(arlongNami.power, 19); // 10 base + 0 (9♦) + 9 (9♥)
+  assert.equal(arlongNami.will, 4);   // 2 base + 2 from Nami (100 / 50)
+  assert.equal(arlongNami.coinsEarned, 2);
 });
 
 test('17 Devil Fruits: Clone, Tremor, Barrier, Gold, Ice, Press, Magnet, Horm, Mochi, Azure Dragon', () => {
@@ -361,11 +371,11 @@ test('8 new Tavern Crewmates: Yamato, Carrot, Bonney, Sabo, Kuma, Mihawk, Raylei
   assert.equal(yamAwk.will, 10); // 4 * 2.5
   assert.equal(yamAwk.power, 90); // 30 + 30 + 30
 
-  // Carrot (2 maneuvers -> +2 Will, +20 PWR), Bonney (10 bosses -> +2 Will), Kuma (30 Guard), Rayleigh (4 Haki), Garp (Boss Rule active)
+  // Carrot (2 maneuvers -> +2 Will, +16 PWR), Bonney (10 bosses -> +2 Will), Kuma (30 Guard), Rayleigh (4 Haki), Garp (Boss Rule active)
   const pair = [card(10, 'blades'), card(10, 'hearts')];
   const multi = resolveAttack(pair, {
     crew: [
-      { ...CREW_CATALOG.carrot, awakened: false },   // +2 Will, +20 PWR (2 mnvs)
+      { ...CREW_CATALOG.carrot, awakened: false },   // +2 Will, +16 PWR (2 mnvs)
       { ...CREW_CATALOG.bonney, awakened: false },   // +2 Will (10/5)
       { ...CREW_CATALOG.kuma, awakened: false },     // +15 PWR (50% of 30)
       { ...CREW_CATALOG.rayleigh, awakened: false }, // +4 Will (4 Haki)
@@ -378,7 +388,7 @@ test('8 new Tavern Crewmates: Yamato, Carrot, Bonney, Sabo, Kuma, Mihawk, Raylei
     guardValue: 30,
     hakiTokens: 4,
   });
-  assert.equal(multi.power, 95); // 10 + 10 + 10 + 20 + 15 + 30
+  assert.equal(multi.power, 91); // 10 + 10 + 10 + 16 + 15 + 30
   assert.equal(multi.will, 13);  // 2 + 2 + 2 + 4 + 3
 
   // Sabo (All-Hands ×1.75) & Mihawk (1-3 cards ×1.5 + +2 Will per 9/10)
