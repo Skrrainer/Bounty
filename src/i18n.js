@@ -954,7 +954,7 @@ const PT_STAKES = {
   calm_belt: { name: 'Calm Belt', desc: 'Todos os Chefes têm +25% de Determinação.' },
   tight_deck: { name: 'Mão Reduzida', desc: 'Limite de 7 cartas na mão em vez de 8.' },
   skirmish: { name: 'Escaramuça', desc: 'Jogue no máximo 4 cartas por ataque.' },
-  pirate_king: { name: 'Rei dos Piratas', desc: '+15% Determinação · Limite de 7 cartas na mão.' },
+  pirate_king: { name: 'Rei dos Piratas', desc: '+30% Determinação · Limite de 7 cartas na mão.' },
 };
 
 export function tStake(stake) {

@@ -12,7 +12,7 @@ import {
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=97';
+} from './gameData.js?v=98';
 import {
   computeGuard,
   createStandardDeck,
@@ -38,7 +38,7 @@ import {
   tRule,
   tStake,
   tSuitName,
-} from './i18n.js?v=96';
+} from './i18n.js?v=98';
 
 const $ = (id) => document.getElementById(id);
 const FRUIT_ICONS = {
