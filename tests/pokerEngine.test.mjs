@@ -218,17 +218,24 @@ test('New boss rules: Alvida, Don Krieg, Moria, Magellan, Katakuri, Awakened Luc
   });
   assert.equal(kataRes.damage, 30); // 60 * 0.5
 
-  // Awakened Lucci: silences BOTH Slot N and Slot N+1 on Attack N
-  const awkLucciRes = resolveAttack([card(8, 'blades'), card(8, 'hearts')], {
+  // Awakened Lucci: 1st attack deals 35% less damage
+  const awkLucciRes = resolveAttack([card(10, 'blades'), card(10, 'hearts')], {
+    bossRule: ARCS[23].boss.rule,
+    attackNumber: 1,
+  });
+  assert.equal(awkLucciRes.damage, 39); // floor(60 * 0.65)
+
+  // Saturn: silences BOTH Slot N and Slot N+1 on Attack N
+  const saturnRes = resolveAttack([card(8, 'blades'), card(8, 'hearts')], {
     crew: [
       { ...CREW_CATALOG.zoro, awakened: false },
       { ...CREW_CATALOG.ace, awakened: false },
     ],
-    bossRule: ARCS[23].boss.rule,
+    bossRule: ARCS[24].boss.rule,
     attackNumber: 1,
   });
-  assert.deepEqual(awkLucciRes.silencedSlots, [0, 1]);
-  assert.equal(awkLucciRes.will, 2); // Both Zoro and Ace silenced
+  assert.deepEqual(saturnRes.silencedSlots, [0, 1]);
+  assert.equal(saturnRes.will, 2); // Both Zoro and Ace silenced
 
   // Gunko: ×0.75 Will
   const gunkoRes = resolveAttack([card(10, 'blades'), card(10, 'hearts')], {

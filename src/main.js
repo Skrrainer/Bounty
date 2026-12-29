@@ -7,11 +7,12 @@ import {
   HAND_TYPES,
   MAP_SPACE_TYPES,
   PORT_PRICES,
+  STAKES,
   SUITS,
   SUIT_ORDER,
   rankLabel,
   rankPower,
-} from './gameData.js?v=87';
+} from './gameData.js?v=97';
 import {
   computeGuard,
   createStandardDeck,
@@ -22,7 +23,7 @@ import {
   nextUid,
   resolveAttack,
   shuffle,
-} from './pokerEngine.js?v=87';
+} from './pokerEngine.js?v=96';
 import { audio } from './audioManager.js?v=56';
 import {
   applyStaticTranslations,
@@ -35,8 +36,9 @@ import {
   tFruit,
   tHand,
   tRule,
+  tStake,
   tSuitName,
-} from './i18n.js?v=85';
+} from './i18n.js?v=96';
 
 const $ = (id) => document.getElementById(id);
 const FRUIT_ICONS = {
@@ -61,9 +63,127 @@ const FRUIT_ICONS = {
 const SAVE_KEY = 'grand_line_gamble_save_v1';
 const ANIM_SPEED_KEY = 'grand_line_gamble_anim_speed';
 const BEST_BOUNTY_KEY = 'grand_line_gamble_best_bounty';
+const RUN_HISTORY_KEY = 'grand_line_gamble_run_history_v1';
+const STAKES_PROGRESS_KEY = 'grand_line_gamble_stakes_v1';
 const TUTORIAL_DONE_KEY = 'grand_line_gamble_tutorial_done';
 const PORT_TIP_DONE_KEY = 'grand_line_gamble_port_tip_done';
 const UNLOCKED_CAPTAINS_KEY = 'grand_line_gamble_unlocks_v1';
+
+function getStakesProgress() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STAKES_PROGRESS_KEY) || '{}');
+    return {
+      maxUnlockedTier: Math.max(1, Math.min(STAKES.length, Number(raw.maxUnlockedTier) || 1)),
+      clearedIds: Array.isArray(raw.clearedIds) ? raw.clearedIds : [],
+    };
+  } catch {
+    return { maxUnlockedTier: 1, clearedIds: [] };
+  }
+}
+
+function recordStakeVictory(stakeId) {
+  const stake = STAKES.find((s) => s.id === stakeId) || STAKES[0];
+  const prog = getStakesProgress();
+  if (!prog.clearedIds.includes(stake.id)) prog.clearedIds.push(stake.id);
+  const nextTier = Math.min(STAKES.length, stake.tier + 1);
+  const unlockedNew = nextTier > prog.maxUnlockedTier;
+  prog.maxUnlockedTier = Math.max(prog.maxUnlockedTier, nextTier);
+  try {
+    localStorage.setItem(STAKES_PROGRESS_KEY, JSON.stringify(prog));
+  } catch {}
+  return unlockedNew ? STAKES.find((s) => s.tier === nextTier) : null;
+}
+
+function getActiveStake() {
+  return STAKES.find((s) => s.id === state.stakeId) || STAKES[0];
+}
+
+function getMaxSelect(c, bossRuleActive) {
+  const baseMax = getActiveStake().maxSelect || 5;
+  return bossRuleActive && c?.enemy?.rule?.id === 'foxy_rule' ? Math.min(baseMax, 4) : baseMax;
+}
+
+function loadRunHistory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(RUN_HISTORY_KEY) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordRunHistory(won) {
+  const stage = won ? ARCS.length : Math.min(ARCS.length, (state.arcIndex || 0) + 1);
+  const bossObj = ARCS[Math.min(ARCS.length - 1, state.arcIndex || 0)]?.boss;
+  const entry = {
+    captainId: state.captainId || 'luffy',
+    stakeId: state.stakeId || 'grand_line',
+    stage,
+    bossName: bossObj?.name || '',
+    bounty: state.bounty || 0,
+    won: Boolean(won),
+    ts: Date.now(),
+  };
+  const history = loadRunHistory();
+  history.unshift(entry);
+  try {
+    localStorage.setItem(RUN_HISTORY_KEY, JSON.stringify(history.slice(0, 100)));
+  } catch {}
+}
+
+function renderRunLeaderboard() {
+  const bestEl = $('lb-best-list');
+  const recentEl = $('lb-recent-list');
+  if (!bestEl || !recentEl) return;
+
+  const history = loadRunHistory();
+  const renderRow = (entry, rankBadgeHtml) => {
+    const cap = CAPTAINS[entry.captainId] || CAPTAINS.luffy;
+    const st = STAKES.find((s) => s.id === entry.stakeId) || STAKES[0];
+    const stakePill = st.tier > 1 ? `<span class="font-mono text-[9px] font-bold px-1 py-0.5 rounded border ${st.badge} shrink-0">${st.short}</span>` : '';
+    const stageText = entry.won
+      ? `👑 ${t('lbCleared', { n: ARCS.length, total: ARCS.length })}`
+      : t('lbStageBoss', { n: entry.stage, total: ARCS.length, boss: entry.bossName || `#${entry.stage}` });
+    return `
+      <div class="flex items-center justify-between gap-2 rounded-md bg-dark-surface-container border border-dark-outline-variant/60 px-2.5 py-1.5 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          ${rankBadgeHtml}
+          <img src="${cap.img}" alt="${cap.name}" class="w-6 h-6 rounded-sm object-cover object-top border border-gold/40 shrink-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1 font-label text-[11px] text-dark-on-surface"><span class="truncate">${cap.name}</span>${stakePill}</div>
+            <div class="font-mono text-[10px] ${entry.won ? 'text-gold' : 'text-dark-on-surface-variant'} truncate">${stageText}</div>
+          </div>
+        </div>
+        <div class="font-mono text-[11px] font-bold text-on-gold-container tabular-nums shrink-0">${(entry.bounty || 0).toLocaleString()} ฿</div>
+      </div>
+    `;
+  };
+
+  if (history.length === 0) {
+    const emptyHtml = `<div class="text-xs text-dark-outline py-2 text-center">${t('lbEmpty')}</div>`;
+    bestEl.innerHTML = emptyHtml;
+    recentEl.innerHTML = emptyHtml;
+    return;
+  }
+
+  const top3 = [...history]
+    .sort((a, b) => Number(b.won) - Number(a.won) || (b.stage || 0) - (a.stage || 0) || (b.bounty || 0) - (a.bounty || 0))
+    .slice(0, 3);
+  const rankColors = ['text-gold', 'text-dark-on-surface', 'text-amber-500'];
+  bestEl.innerHTML = top3
+    .map((entry, idx) => renderRow(entry, `<span class="font-mono text-[11px] font-bold ${rankColors[idx] || 'text-dark-outline'} w-5 text-center shrink-0">#${idx + 1}</span>`))
+    .join('');
+
+  const last3 = history.slice(0, 3);
+  recentEl.innerHTML = last3
+    .map((entry) =>
+      renderRow(
+        entry,
+        `<span class="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded ${entry.won ? 'bg-gold text-on-gold' : 'bg-dark-error-container text-dark-on-error-container'} shrink-0">${entry.won ? t('lbWinBadge') : t('lbKoBadge')}</span>`
+      )
+    )
+    .join('');
+}
 
 function getUnlockedCaptains() {
   const unlocked = new Set(
@@ -118,6 +238,7 @@ function scaledMs(ms) {
 const state = {
   phase: 'captain', // 'captain' | 'route' | 'combat' | 'port'
   captainId: 'luffy',
+  stakeId: 'grand_line',
   arcIndex: 0,
   stepIndex: 0, // 0, 1, 2 -> then 3 = Boss
   shipCol: 2,   // 0..4 in the 5-column island grid
@@ -253,6 +374,7 @@ function bossNameOnly(arc) {
 
 let setupCaptainId = 'luffy';
 let setupStarterCrewId = 'zoro';
+let setupStakeId = 'grand_line';
 
 function renderCaptainSelection() {
   showView('captain');
@@ -370,19 +492,62 @@ function renderCaptainSelection() {
       ? t('setSail', { cap: capShort, crew: crewShort })
       : t('lockedCaptainBtn', { mission: selectedCap.unlockText || '' });
   }
+  // 3. Sea Tier (Stakes) selector
+  const stakesGrid = $('stakes-grid');
+  const stakeProg = getStakesProgress();
+  const selStakeObj = STAKES.find((s) => s.id === setupStakeId) || STAKES[0];
+  if (selStakeObj.tier > stakeProg.maxUnlockedTier) setupStakeId = 'grand_line';
+  if (stakesGrid) {
+    stakesGrid.innerHTML = '';
+    STAKES.forEach((rawS) => {
+      const s = tStake(rawS);
+      const isUnlocked = s.tier <= stakeProg.maxUnlockedTier;
+      const isCleared = stakeProg.clearedIds.includes(s.id);
+      const isSelected = setupStakeId === s.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = [
+        'rounded-lg p-2.5 text-left border-2 transition-all flex flex-col justify-between gap-1',
+        !isUnlocked
+          ? 'bg-dark-surface-container-low border-dark-outline-variant/50 opacity-55 cursor-not-allowed'
+          : isSelected
+          ? 'bg-dark-surface-container border-dark-primary ring-2 ring-dark-primary/40 shadow-lg cursor-pointer'
+          : 'bg-dark-surface-container-low border-dark-outline-variant hover:border-dark-primary/60 cursor-pointer',
+      ].join(' ');
+      btn.innerHTML = `
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border ${s.badge}">${s.short}</span>
+          ${isCleared ? `<span class="font-label text-[10px] text-gold">👑 ${t('stakeClearedBadge')}</span>` : !isUnlocked ? `<span class="material-symbols-outlined text-[14px] text-dark-outline" aria-hidden="true">lock</span>` : ''}
+        </div>
+        <div class="font-title text-label-lg ${isUnlocked ? s.color : 'text-dark-on-surface-variant'} leading-tight">${s.name}</div>
+        <div class="font-body text-[11px] text-dark-on-surface-variant leading-snug">${isUnlocked ? s.desc : t('stakeLockedHint', { n: s.tier - 1 })}</div>
+      `;
+      if (isUnlocked) {
+        btn.addEventListener('click', () => {
+          setupStakeId = s.id;
+          audio.play('card_slot');
+          renderCaptainSelection();
+        });
+      }
+      stakesGrid.appendChild(btn);
+    });
+  }
+
   const startBtn = $('start-run-btn');
   if (startBtn) {
     startBtn.disabled = !capUnlocked;
     startBtn.onclick = () => {
-      if (isCaptainUnlocked(setupCaptainId)) startRun(setupCaptainId, setupStarterCrewId);
+      if (isCaptainUnlocked(setupCaptainId)) startRun(setupCaptainId, setupStarterCrewId, setupStakeId);
     };
   }
+  renderRunLeaderboard();
 }
 
-function startRun(captainId, starterCrewId = 'zoro') {
+function startRun(captainId, starterCrewId = 'zoro', stakeId = 'grand_line') {
   audio.ensureLoaded();
   audio.play('card_recruit');
   state.captainId = captainId;
+  state.stakeId = stakeId || 'grand_line';
   state.arcIndex = 0;
   state.stepIndex = 0;
   state.shipCol = 2;
@@ -781,10 +946,11 @@ function openBossPrepModal() {
   const arc = ARCS[state.arcIndex];
   const boss = getArcBoss(state.arcIndex);
   const lr = tRule(boss.rule);
+  const scaledResolve = Math.round(boss.resolve * (getActiveStake().resolveMult || 1));
   $('prep-boss-name').textContent = `${arc.name} · ${boss.name}`;
   $('prep-boss-desc').textContent = t('bossPrepDesc', {
     arc: arc.name,
-    resolve: boss.resolve,
+    resolve: scaledResolve.toLocaleString(),
     strike: boss.strike,
     rule: lr.name,
     desc: lr.desc,
@@ -797,11 +963,14 @@ function startBossFight(makeAScene) {
   markSpaceVisited('boss');
   const arc = ARCS[state.arcIndex];
   const boss = getArcBoss(state.arcIndex);
-  const resolve = makeAScene ? Math.round(boss.resolve * 1.25) : boss.resolve;
+  const stake = getActiveStake();
+  const baseRes = Math.round(boss.resolve * (stake.resolveMult || 1));
+  const resolve = makeAScene ? Math.round(baseRes * 1.25) : baseRes;
   const strike = makeAScene ? boss.strike + 4 : boss.strike;
+  const stakeTag = stake.tier > 1 ? ` · ${stake.short}` : '';
 
   startCombat({
-    stageLabel: `Boss ${state.arcIndex + 1}/${ARCS.length} · ${arc.name}`,
+    stageLabel: `Boss ${state.arcIndex + 1}/${ARCS.length} · ${arc.name}${stakeTag}`,
     isBoss: true,
     isStormFight: false,
     bindCount: boss.bindCount || 0,
@@ -825,7 +994,7 @@ function getSilencedSlots(bossRuleActive, rule, attackNum) {
   if (!bossRuleActive || !rule) return set;
   if (rule.id === 'lucci_rule') {
     set.add(attackNum - 1);
-  } else if (rule.id === 'lucci_awk_rule') {
+  } else if (rule.id === 'saturn_rule') {
     set.add(attackNum - 1);
     set.add(attackNum);
   }
@@ -839,11 +1008,12 @@ function isSlotSilenced(silenced, idx) {
 }
 
 function getHandLimit(c) {
-  if (!c) return 8;
+  const base = getActiveStake().handSize || 8;
+  if (!c) return base;
   const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const active = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
-  if (active && c.enemy.rule?.id === 'caesar_rule') return 7;
-  return 8;
+  if (active && c.enemy.rule?.id === 'caesar_rule') return Math.max(5, base - 1);
+  return base;
 }
 
 function getEffectiveStrike(c, bossRuleActive, attackNum) {
@@ -851,6 +1021,9 @@ function getEffectiveStrike(c, bossRuleActive, attackNum) {
   let strike = c.currentStrike + (c.bellamyBonusStrike || 0);
   if (bossRuleActive && c.enemy.rule?.id === 'hody_rule' && (attackNum === 3 || attackNum === 4)) {
     strike += 5;
+  }
+  if (bossRuleActive && c.enemy.rule?.id === 'lucci_awk_rule') {
+    strike += (attackNum - 1) * 4;
   }
   return Math.max(1, strike);
 }
@@ -864,9 +1037,10 @@ function startCombat(encounter) {
   audio.play('card_slot');
   const isFirstFightTutorial = state.arcIndex === 0 && state.stepIndex === 0 && !encounter.isBoss;
   const drawPile = shuffle(state.deck.map((c) => ({ ...c, debuff: null, chosenSuit: null, chosenRank: null })));
-  const initialHandSize = encounter.enemy.rule?.id === 'caesar_rule' ? 7 : 8;
+  const baseHandSize = getActiveStake().handSize || 8;
+  const initialHandSize = encounter.enemy.rule?.id === 'caesar_rule' ? Math.max(5, baseHandSize - 1) : baseHandSize;
   const globalFruitsOffStart = Boolean(
-    encounter.isStormFight || encounter.enemy.rule?.id === 'saturn_rule' || encounter.enemy.rule?.id === 'blackbeard_rule'
+    encounter.isStormFight || encounter.enemy.rule?.id === 'gaban_rule' || encounter.enemy.rule?.id === 'blackbeard_rule'
   );
   const hand = [];
   if (!globalFruitsOffStart) {
@@ -934,6 +1108,73 @@ function startCombat(encounter) {
   showView('combat');
   renderCombat();
   maybeStartFirstTimeTutorial();
+  if (!isFirstFightTutorial && state.combat.enemy?.rule) {
+    showBossRuleSplash(state.combat.enemy);
+  }
+}
+
+let activeBossSplashCleanup = null;
+function showBossRuleSplash(enemy) {
+  if (!enemy?.rule) return;
+  if (activeBossSplashCleanup) activeBossSplashCleanup();
+
+  const lr = tRule(enemy.rule);
+  const overlay = document.createElement('div');
+  overlay.id = 'boss-rule-splash';
+  overlay.className =
+    'fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-scrim/65 backdrop-blur-[2px] cursor-pointer transition-opacity duration-200 opacity-0';
+  overlay.innerHTML = `
+    <div class="w-full max-w-md rounded-xl bg-dark-surface-container border-2 border-dark-primary shadow-2xl p-gutter-lg text-center space-y-3 transform transition-transform duration-200 scale-95">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-dark-primary-container text-dark-on-primary-container font-label text-label-sm uppercase tracking-wider">
+        <span class="material-symbols-outlined text-[16px]" aria-hidden="true">warning</span>
+        <span>${t('bossRuleSplashBadge')}</span>
+      </div>
+      <div class="flex flex-col items-center gap-2">
+        ${enemy.img ? `<img src="${enemy.img}" alt="${enemy.name}" class="w-16 h-16 rounded-md object-cover object-top border-2 border-gold/70 shadow-lg">` : ''}
+        <div class="font-headline text-headline-md text-gold leading-tight">${enemy.name}</div>
+      </div>
+      <div class="rounded-lg bg-dark-surface-container-low border border-dark-primary/40 px-4 py-3 space-y-1">
+        <div class="font-title text-title-md text-dark-primary">${lr.name}</div>
+        <p class="font-body text-body-md text-dark-on-surface text-pretty">${lr.desc}</p>
+      </div>
+      <div class="font-label text-[11px] text-dark-outline uppercase tracking-wider">${t('clickToDismiss')}</div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const cardEl = overlay.firstElementChild;
+
+  requestAnimationFrame(() => {
+    overlay.classList.remove('opacity-0');
+    overlay.classList.add('opacity-100');
+    if (cardEl) {
+      cardEl.classList.remove('scale-95');
+      cardEl.classList.add('scale-100');
+    }
+  });
+
+  let closed = false;
+  const dismiss = () => {
+    if (closed) return;
+    closed = true;
+    clearTimeout(autoTimer);
+    document.removeEventListener('keydown', onKey);
+    activeBossSplashCleanup = null;
+    overlay.classList.remove('opacity-100');
+    overlay.classList.add('opacity-0');
+    if (cardEl) {
+      cardEl.classList.remove('scale-100');
+      cardEl.classList.add('scale-95');
+    }
+    setTimeout(() => overlay.remove(), 180);
+  };
+  const onKey = (e) => {
+    if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') dismiss();
+  };
+
+  overlay.addEventListener('click', dismiss);
+  document.addEventListener('keydown', onKey);
+  const autoTimer = setTimeout(dismiss, Math.max(800, Math.round(1500 / Math.max(0.5, state.animSpeed || 1))));
+  activeBossSplashCleanup = dismiss;
 }
 
 function applyDoflamingoMarks() {
@@ -1026,10 +1267,10 @@ function renderCombat() {
   const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const bossRuleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
   const globalFruitsOff = Boolean(
-    c.isStormFight || (bossRuleActive && (c.enemy.rule?.id === 'blackbeard_rule' || c.enemy.rule?.id === 'saturn_rule'))
+    c.isStormFight || (bossRuleActive && (c.enemy.rule?.id === 'blackbeard_rule' || c.enemy.rule?.id === 'gaban_rule'))
   );
   const effectiveStrike = getEffectiveStrike(c, bossRuleActive, attackNum);
-  const maxSelect = bossRuleActive && c.enemy.rule?.id === 'foxy_rule' ? 4 : 5;
+  const maxSelect = getMaxSelect(c, bossRuleActive);
 
   $('combat-stage-badge').textContent = c.stageLabel;
   $('combat-hull').textContent = state.hull;
@@ -1053,8 +1294,8 @@ function renderCombat() {
   if (globalFruitsOff) {
     $('combat-hazard-badge').textContent = c.isStormFight
       ? 'Storm: Fruits Off'
-      : c.enemy.rule?.id === 'saturn_rule'
-      ? 'Saturn: Fruits Off'
+      : c.enemy.rule?.id === 'gaban_rule'
+      ? 'Gaban: Fruits Off'
       : 'Blackbeard: Fruits Off';
   }
 
@@ -1082,8 +1323,8 @@ function renderCombat() {
   enemyImgEl.src = c.enemy.img;
   $('enemy-name').textContent = c.enemy.name;
   $('enemy-title').textContent = c.enemy.title;
-  $('enemy-resolve').textContent = c.resolve;
-  $('enemy-resolve-max').textContent = c.maxResolve;
+  $('enemy-resolve').textContent = c.resolve.toLocaleString();
+  $('enemy-resolve-max').textContent = c.maxResolve.toLocaleString();
   $('enemy-resolve-bar').style.width = `${Math.max(0, Math.min(100, (c.resolve / c.maxResolve) * 100))}%`;
   $('enemy-strike').textContent = effectiveStrike;
 
@@ -1870,7 +2111,7 @@ function onCardClick(card) {
   c.redrawUids = c.redrawUids.filter((id) => id !== card.uid);
   const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const bossRuleActive = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
-  const maxSelect = bossRuleActive && c.enemy.rule?.id === 'foxy_rule' ? 4 : 5;
+  const maxSelect = getMaxSelect(c, bossRuleActive);
   const idx = c.selectedUids.indexOf(card.uid);
   if (idx >= 0) {
     c.selectedUids.splice(idx, 1);
@@ -2462,7 +2703,7 @@ async function executeAttack() {
   const chopperGuardNow = getChopperGuardBonus(silencedNow);
   const effectiveStrikeNow = getEffectiveStrike(c, bossRuleActiveNow, attackNum);
   const globalFruitsOffNow = Boolean(
-    c.isStormFight || (bossRuleActiveNow && (c.enemy.rule?.id === 'blackbeard_rule' || c.enemy.rule?.id === 'saturn_rule'))
+    c.isStormFight || (bossRuleActiveNow && (c.enemy.rule?.id === 'blackbeard_rule' || c.enemy.rule?.id === 'gaban_rule'))
   );
   const keptBeforeAttack = c.hand.filter((card) => !c.selectedUids.includes(card.uid));
   const preGuardRes = computeGuard(keptBeforeAttack, {
@@ -2553,7 +2794,7 @@ async function executeAttack() {
 
   // Animate damage hitting the enemy Resolve bar in sync with impact SFX
   audio.play(res.damage >= 250 ? 'clash_heavy' : 'clash_impact', 1.0, 0.55);
-  $('enemy-resolve').textContent = c.resolve;
+  $('enemy-resolve').textContent = c.resolve.toLocaleString();
   $('enemy-resolve-bar').style.width = `${Math.max(0, Math.min(100, (c.resolve / c.maxResolve) * 100))}%`;
   const enemyStage = $('enemy-stage');
   if (enemyStage) {
@@ -2778,7 +3019,7 @@ async function executeAttack() {
   if (res.bossRuleActive && c.enemy.rule?.id === 'kaido_rule') {
     const heal = Math.floor(c.maxResolve * 0.1);
     c.resolve = Math.min(c.maxResolve, c.resolve + heal);
-    $('enemy-resolve').textContent = c.resolve;
+    $('enemy-resolve').textContent = c.resolve.toLocaleString();
     $('enemy-resolve-bar').style.width = `${Math.max(0, Math.min(100, (c.resolve / c.maxResolve) * 100))}%`;
     if (enemyStage) floatNumberOn(enemyStage, `🐉 +${heal} Resolve`, 'bg-dark-secondary text-dark-on-secondary');
     addLog(`Kaido Dragon Scales: Regained ${heal} Resolve!`);
@@ -2955,7 +3196,7 @@ async function executeManeuver() {
   const attackNum = (c.maxAttacks || 4) + 1 - c.attacksLeft;
   const ruleActiveM = isBossRuleActiveForAttack(c.enemy.rule, attackNum, state.crew, c.conquerorActive);
   const akainuActive = ruleActiveM && c.enemy.rule?.id === 'akainu_rule';
-  const fruitsOffM = Boolean(c.isStormFight || (ruleActiveM && (c.enemy.rule?.id === 'saturn_rule' || c.enemy.rule?.id === 'blackbeard_rule')));
+  const fruitsOffM = Boolean(c.isStormFight || (ruleActiveM && (c.enemy.rule?.id === 'gaban_rule' || c.enemy.rule?.id === 'blackbeard_rule')));
 
   // Visual cues BEFORE cards leave hand: Rumble-Rumble (+3 PERM PWR) & Akainu Magma Purge (🔥 PURGED!)
   const handElM = $('hand-cards');
@@ -3121,6 +3362,15 @@ function advanceAfterCombat(wasBoss) {
 
 function endRun(won, desc) {
   clearSavedGame();
+  recordRunHistory(won);
+  let finalDesc = desc;
+  if (won) {
+    const unlockedStake = recordStakeVictory(state.stakeId || 'grand_line');
+    if (unlockedStake) {
+      const ls = tStake(unlockedStake);
+      finalDesc = `${desc} ${t('stakeUnlockedNote', { name: `${ls.short} ${ls.name}` })}`;
+    }
+  }
   audio.play(won ? 'victory' : 'defeat', 1.0, won ? 0.25 : 0.6);
 
   let prevBest = 0;
@@ -3134,7 +3384,7 @@ function endRun(won, desc) {
   } catch {}
 
   $('end-title').textContent = won ? t('victoryTitle') : t('defeatedTitle');
-  $('end-desc').textContent = desc;
+  $('end-desc').textContent = finalDesc;
   const runBountyEl = $('end-run-bounty');
   if (runBountyEl) runBountyEl.textContent = `${state.bounty.toLocaleString()} ฿`;
   const bestBountyEl = $('end-best-bounty');

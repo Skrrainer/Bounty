@@ -410,7 +410,7 @@ export function resolveAttack(playedCards, context = {}) {
 
   const bossRuleActive = isBossRuleActiveForAttack(bossRule, attackNumber, crew, conquerorActive);
   const globalFruitsOff = Boolean(
-    isStormFight || (bossRuleActive && (bossRule?.id === 'blackbeard_rule' || bossRule?.id === 'saturn_rule'))
+    isStormFight || (bossRuleActive && (bossRule?.id === 'blackbeard_rule' || bossRule?.id === 'gaban_rule'))
   );
   const arlongRuleActive = Boolean(bossRuleActive && bossRule?.id === 'arlong_rule');
   const moriaRuleActive = Boolean(bossRuleActive && bossRule?.id === 'moria_rule');
@@ -418,7 +418,7 @@ export function resolveAttack(playedCards, context = {}) {
   const silencedSlots = new Set();
   if (bossRuleActive && bossRule?.id === 'lucci_rule') {
     silencedSlots.add(attackNumber - 1);
-  } else if (bossRuleActive && bossRule?.id === 'lucci_awk_rule') {
+  } else if (bossRuleActive && bossRule?.id === 'saturn_rule') {
     silencedSlots.add(attackNumber - 1);
     silencedSlots.add(attackNumber);
   }
@@ -876,9 +876,9 @@ export function resolveAttack(playedCards, context = {}) {
     rawDamage *= 0.5;
     breakdown.push(`Katakuri: -50% DMG`);
   }
-  if (bossRuleActive && bossRule?.id === 'gaban_rule' && activePlayedCards.length <= 2) {
-    rawDamage *= 0.5;
-    breakdown.push(`Gaban: -50% DMG`);
+  if (bossRuleActive && bossRule?.id === 'lucci_awk_rule' && attackNumber === 1) {
+    rawDamage *= 0.65;
+    breakdown.push(`Awakened Lucci: -35% DMG`);
   }
   if (bossRuleActive && bossRule?.id === 'hody_rule' && attackNumber === 4) {
     rawDamage *= 1.15;

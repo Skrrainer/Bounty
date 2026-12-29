@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="google" content="notranslate">
   <title>Grand Line Gamble — Battle Arena</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
@@ -217,12 +218,39 @@ globalThis.tailwind.config = {
       <div id="mobile-crew-detail" class="md:hidden rounded-md bg-dark-surface-container border border-dark-secondary/40 px-2.5 py-2 text-[11px] space-y-0.5 leading-snug"></div>
     </section>
 
+    <section class="space-y-1.5 md:space-y-2">
+      <div data-i18n="step3Stake" class="font-label text-[11px] md:text-label-sm uppercase tracking-wider text-dark-primary">3. Sea Tier (Unlock higher tiers by beating Boss #27)</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 md:gap-gutter-sm" id="stakes-grid"></div>
+    </section>
+
     <div class="flex justify-center pt-1">
       <button id="start-run-btn" type="button" class="w-full md:w-auto inline-flex items-center justify-center gap-gutter-sm px-6 md:px-gutter-xl py-3 md:py-gutter-md rounded-lg bg-dark-primary-container text-dark-on-primary-container font-headline text-title-md md:text-headline-md shadow-2xl border border-dark-primary/50 hover:brightness-110 active:translate-y-0.5 transition-transform cursor-pointer">
         <span class="material-symbols-outlined text-title-md md:text-headline-md" aria-hidden="true">sailing</span>
         <span id="start-run-label">Set Sail — Luffy &amp; Zoro</span>
       </button>
     </div>
+
+    <section id="run-leaderboard" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-gutter-md">
+      <div class="rounded-lg bg-dark-surface-container-low border border-gold/30 p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm uppercase tracking-wider text-gold">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">emoji_events</span>
+            <span data-i18n="lbBestTitle">All-Time Best (Top 3)</span>
+          </span>
+        </div>
+        <div id="lb-best-list" class="space-y-1.5"></div>
+      </div>
+
+      <div class="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-1.5 font-label text-label-sm uppercase tracking-wider text-dark-secondary">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">history</span>
+            <span data-i18n="lbRecentTitle">Last 3 Runs</span>
+          </span>
+        </div>
+        <div id="lb-recent-list" class="space-y-1.5"></div>
+      </div>
+    </section>
 
     <footer class="hidden md:grid grid-cols-2 md:grid-cols-4 gap-gutter-md text-body-sm text-dark-on-surface-variant bg-dark-surface-container-low border border-dark-outline-variant rounded-lg p-gutter-md">
       <div><strong data-i18n="footer1Title" class="text-gold block mb-gutter-xs">Attack or Guard</strong><span data-i18n="footer1Body">Played cards attack; kept cards form your Guard against enemy Strikes.</span></div>
@@ -287,7 +315,7 @@ globalThis.tailwind.config = {
 
         <span role="status" data-i18n-tip-title="tipHullTitle" data-i18n-tip="tipHullBody" data-tip-title="Ship Hull" data-tip="Your ship's health. If your kept Guard is lower than the enemy's Strike, you lose 1 Hull. At 0 Hull, the run ends." class="inline-flex items-center gap-1 px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40 shrink-0">
           <span class="material-symbols-outlined text-[13px] sm:text-body-sm" aria-hidden="true">directions_boat</span>
-          <span class="font-mono text-[11px] sm:text-mono-sm tabular-nums"><span data-i18n="hullLabel" class="hidden sm:inline">Hull:</span> <strong id="combat-hull">5</strong> / <strong id="combat-max-hull">5</strong></span>
+          <span translate="no" class="font-mono text-[11px] sm:text-mono-sm tabular-nums"><span data-i18n="hullLabel" class="hidden sm:inline">Hull:</span> <strong id="combat-hull">5</strong><span class="font-sans opacity-75 mx-0.5">/</span><strong id="combat-max-hull">5</strong></span>
         </span>
 
         <div class="flex items-center gap-2 sm:gap-gutter-md px-2 sm:px-gutter-md py-0.5 sm:py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
@@ -328,7 +356,7 @@ globalThis.tailwind.config = {
         <div class="w-full max-w-2xl mx-auto flex flex-col gap-1">
           <div class="flex items-baseline justify-between gap-gutter-sm">
             <span data-i18n="enemyResolve" class="font-label text-[11px] lg:text-label-lg text-dark-on-surface-variant uppercase tracking-wider">Enemy Resolve</span>
-            <span class="font-mono text-mono-md lg:text-mono-lg text-dark-primary tabular-nums"><span id="enemy-resolve">300</span> / <span id="enemy-resolve-max">300</span></span>
+            <span translate="no" class="font-mono text-mono-md lg:text-mono-lg text-dark-primary tabular-nums inline-flex items-baseline"><span id="enemy-resolve">300</span><span class="font-sans opacity-75 mx-1">/</span><span id="enemy-resolve-max">300</span></span>
           </div>
           <div class="w-full h-3 lg:h-5 rounded-full bg-dark-surface-dim border border-dark-outline-variant overflow-hidden p-0.5 lg:p-gutter-xs">
             <div id="enemy-resolve-bar" class="h-full w-full rounded-full bg-dark-primary-container transition-all duration-state-change ease-state-change"></div>
@@ -381,7 +409,7 @@ globalThis.tailwind.config = {
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-gutter-sm">
               <h2 data-i18n="crewSlotsTitle" class="font-title text-title-md text-dark-on-surface uppercase tracking-wider">Crew Slots</h2>
-              <span class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high text-gold border border-gold/30 tabular-nums"><span id="combat-crew-count">1</span> / 5 <span data-i18n="crewActive">Active</span></span>
+              <span translate="no" class="font-mono text-mono-sm px-gutter-sm py-gutter-xs rounded-full bg-dark-surface-container-high text-gold border border-gold/30 tabular-nums"><span id="combat-crew-count">1</span><span class="font-sans opacity-75 mx-0.5">/</span>5 <span data-i18n="crewActive">Active</span></span>
             </div>
             <span data-i18n="crewOrderHint" class="hidden lg:inline font-body text-body-sm text-dark-on-surface-variant">Crew triggers score left to right during Attack &amp; Guard</span>
             <button id="crew-drawer-close" type="button" data-i18n="doneBtn" class="lg:hidden px-3 py-1 rounded bg-dark-surface-container-high text-dark-on-surface font-label text-label-sm border border-dark-outline-variant cursor-pointer">Done</button>
@@ -461,7 +489,7 @@ globalThis.tailwind.config = {
                   <span class="material-symbols-outlined text-body-md lg:text-title-md text-dark-secondary" aria-hidden="true">shield</span>
                   <span data-i18n="guardLabel" class="font-label text-[11px] lg:text-label-lg text-dark-on-surface">Guard</span>
                 </div>
-                <span class="font-mono text-[11px] lg:text-mono-md text-dark-secondary tabular-nums"><span id="preview-guard">0</span> / <span id="preview-strike-val">16</span></span>
+                <span translate="no" class="font-mono text-[11px] lg:text-mono-md text-dark-secondary tabular-nums inline-flex items-baseline"><span id="preview-guard">0</span><span class="font-sans opacity-75 mx-0.5">/</span><span id="preview-strike-val">16</span></span>
               </div>
               <div class="flex items-center justify-between gap-1">
                 <span id="preview-dream-hint" class="font-label text-[10px] lg:text-label-sm text-dark-on-secondary-container truncate">Blocks Strike</span>
@@ -473,11 +501,11 @@ globalThis.tailwind.config = {
             <div class="grid grid-cols-2 gap-1.5 lg:gap-gutter-sm">
               <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-1.5 lg:px-gutter-md py-1 flex flex-col items-center justify-center">
                 <span data-i18n="atkShort" class="font-label text-[9px] lg:text-label-sm text-dark-on-surface-variant uppercase">Atk</span>
-                <span class="font-mono text-[12px] lg:text-mono-md text-dark-primary tabular-nums"><span id="attacks-left">4</span> / <span id="attacks-max">4</span></span>
+                <span translate="no" class="font-mono text-[12px] lg:text-mono-md text-dark-primary tabular-nums inline-flex items-baseline"><span id="attacks-left">4</span><span class="font-sans opacity-75 mx-0.5">/</span><span id="attacks-max">4</span></span>
               </div>
               <div class="rounded bg-dark-surface-container-high border border-dark-outline-variant px-1.5 lg:px-gutter-md py-1 flex flex-col items-center justify-center">
                 <span data-i18n="mnvShort" class="font-label text-[9px] lg:text-label-sm text-dark-on-surface-variant uppercase">Mnv</span>
-                <span class="font-mono text-[12px] lg:text-mono-md text-dark-secondary tabular-nums"><span id="maneuvers-left">2</span> / 2</span>
+                <span translate="no" class="font-mono text-[12px] lg:text-mono-md text-dark-secondary tabular-nums inline-flex items-baseline"><span id="maneuvers-left">2</span><span class="font-sans opacity-75 mx-0.5">/</span>2</span>
               </div>
             </div>
           </div>
@@ -548,7 +576,7 @@ globalThis.tailwind.config = {
 
         <span role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container border border-dark-secondary/40">
           <span class="material-symbols-outlined text-body-sm" aria-hidden="true">directions_boat</span>
-          <span class="font-mono text-mono-sm tabular-nums"><span data-i18n="hullLabel">Hull:</span> <strong id="port-hull">5</strong>/<strong id="port-max-hull">5</strong></span>
+          <span translate="no" class="font-mono text-mono-sm tabular-nums"><span data-i18n="hullLabel">Hull:</span> <strong id="port-hull">5</strong><span class="font-sans opacity-75 mx-0.5">/</span><strong id="port-max-hull">5</strong></span>
         </span>
 
         <div class="flex items-center gap-gutter-md px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
@@ -824,6 +852,6 @@ globalThis.tailwind.config = {
     <div id="game-tooltip-crew" hidden class="space-y-2"></div>
   </div>
 
-  <script type="module" src="src/main.js?v=89"></script>
+  <script type="module" src="src/main.js?v=97"></script>
 </body>
 </html>

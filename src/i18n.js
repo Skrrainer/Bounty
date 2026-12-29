@@ -183,6 +183,19 @@ export const UI_STRINGS = {
     sanjiDreamHint: '★ All-Blue (Advances Sanji Dream!)',
     extraCountTag: '+{n} Extra',
     gear2Tag: 'Gear 2nd ×1.5',
+    bossRuleSplashBadge: 'Boss Rule',
+    clickToDismiss: 'Click anywhere to dismiss',
+    lbBestTitle: 'All-Time Best (Top 3)',
+    lbRecentTitle: 'Last 3 Runs',
+    lbEmpty: 'No completed voyages yet.',
+    lbCleared: 'Cleared {n}/{total}',
+    lbStageBoss: 'Boss {n}/{total} · {boss}',
+    lbWinBadge: 'WIN',
+    lbKoBadge: 'KO',
+    step3Stake: '3. Sea Tier (Unlock higher tiers by beating Boss #27)',
+    stakeLockedHint: 'Clear Tier {n} to unlock',
+    stakeClearedBadge: 'Cleared',
+    stakeUnlockedNote: 'New Sea Tier Unlocked: {name}!',
 
     // Port Shop
     portHarbor: 'Port Harbor',
@@ -464,6 +477,19 @@ export const UI_STRINGS = {
     sanjiDreamHint: '★ All-Blue (Avança Sonho do Sanji!)',
     extraCountTag: '+{n} Extra',
     gear2Tag: 'Gear 2nd ×1.5',
+    bossRuleSplashBadge: 'Regra do Chefe',
+    clickToDismiss: 'Clique em qualquer lugar para fechar',
+    lbBestTitle: 'Melhores de Todos (Top 3)',
+    lbRecentTitle: 'Últimas 3 Tentativas',
+    lbEmpty: 'Nenhuma viagem concluída ainda.',
+    lbCleared: 'Zerado {n}/{total}',
+    lbStageBoss: 'Chefe {n}/{total} · {boss}',
+    lbWinBadge: 'VIT',
+    lbKoBadge: 'DER',
+    step3Stake: '3. Nível do Mar (Desbloqueie vencendo o Chefe #27)',
+    stakeLockedHint: 'Vença o Nível {n} para liberar',
+    stakeClearedBadge: 'Zerado',
+    stakeUnlockedNote: 'Novo Nível do Mar Liberado: {name}!',
 
     // Port Shop
     portHarbor: 'Porto',
@@ -857,9 +883,9 @@ const PT_RULES = {
   cracker_rule: { name: 'Soldados de Biscoito', desc: 'Seu 1º ataque causa 50% menos dano enquanto quebra a armadura dele.' },
   katakuri_rule: { name: 'Visão do Futuro', desc: 'Jogar o mesmo tipo de combo duas vezes seguidas causa 50% menos dano.' },
   kaido_rule: { name: 'Escamas de Dragão', desc: 'Recupera 10% da Determinação máxima após cada ataque que sobreviver.' },
-  lucci_awk_rule: { name: 'Leopardo Despertado', desc: 'Silencia AMBOS os espaços N e N+1 no seu N-ésimo ataque.' },
-  saturn_rule: { name: 'Olhar Abissal', desc: 'Todos os efeitos de Akuma no Mi ficam DESATIVADOS e 1 carta começa Presa.' },
-  gaban_rule: { name: 'Devorador de Montanhas', desc: 'Ataques com 1 ou 2 cartas causam 50% menos dano.' },
+  lucci_awk_rule: { name: 'Rokushiki Despertado', desc: 'Seu 1º ataque causa 35% menos dano, e o Golpe aumenta em +4 a cada turno.' },
+  saturn_rule: { name: 'Olhar Abissal', desc: 'Silencia AMBOS os espaços N e N+1 no seu N-ésimo ataque.' },
+  gaban_rule: { name: 'Devorador de Montanhas', desc: 'Todos os efeitos de Akuma no Mi ficam DESATIVADOS e 1 carta começa Presa.' },
   gunko_rule: { name: 'Destino Arrow-Arrow', desc: 'Marca 1 carta obrigatória no ataque E reduz toda Vontade em 25% (×0.75).' },
   blackbeard_rule: { name: 'Vórtice Sombrio', desc: 'Todos os efeitos de Akuma no Mi ficam desativados.' },
 };
@@ -921,6 +947,22 @@ export function tRule(rule) {
     return { ...rule, ...PT_RULES[rule.id] };
   }
   return rule;
+}
+
+const PT_STAKES = {
+  grand_line: { name: 'Grand Line', desc: 'Viagem padrão de 27 chefes.' },
+  calm_belt: { name: 'Calm Belt', desc: 'Todos os Chefes têm +25% de Determinação.' },
+  tight_deck: { name: 'Mão Reduzida', desc: 'Limite de 7 cartas na mão em vez de 8.' },
+  skirmish: { name: 'Escaramuça', desc: 'Jogue no máximo 4 cartas por ataque.' },
+  pirate_king: { name: 'Rei dos Piratas', desc: '+15% Determinação · Limite de 7 cartas na mão.' },
+};
+
+export function tStake(stake) {
+  if (!stake) return stake;
+  if (currentLang === 'pt-BR' && PT_STAKES[stake.id]) {
+    return { ...stake, ...PT_STAKES[stake.id] };
+  }
+  return stake;
 }
 
 export function tDebuff(d) {
